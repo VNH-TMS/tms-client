@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "TMS Client - Hello World Demo",
-  description: "Hello world demo for the TMS client frontend ###",
+  description: "Hello world demo for the TMS client frontend",
 };
 
 export default function RootLayout({
