@@ -12,7 +12,7 @@ export default function Home() {
       <div className={styles.container}>
         <header className={styles.header}>
           <h1 className={styles.title}>TMS Client</h1>
-          <p className={styles.subtitle}>Hello World demo for tms-client</p>
+          <p className={styles.subtitle}>Hello World demo for tms-client #### </p>
         </header>
 
         <section className={styles.infoSection}>
