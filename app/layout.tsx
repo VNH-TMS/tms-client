@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TMS Client - Hello World Demo",
-  description: "Hello world demo for the TMS client frontend",
+  title: "TMS Client | Sign in",
+  description: "Custom branded login and registration for the TMS client application",
 };
 
 export default function RootLayout({

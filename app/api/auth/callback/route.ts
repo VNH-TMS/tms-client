@@ -1,0 +1,108 @@
+import { NextResponse, NextRequest } from "next/server";
+import { getSessionCookiePrefix, exchangeCodeForTokens } from "../../../../lib/keycloak";
+
+/**
+ * Callback handler after user authenticates with Keycloak
+ * Keycloak redirects here with authorization code
+ */
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const code = searchParams.get("code");
+  const error = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+  const kcActionStatus = searchParams.get("kc_action_status");
+  const codeVerifier = request.cookies.get("pkce_code_verifier")?.value;
+  const origin = request.nextUrl.origin;
+
+  console.log("[Callback] Received parameters:", {
+    hasCode: !!code,
+    hasError: !!error,
+    hasCodeVerifier: !!codeVerifier,
+    kcActionStatus,
+  });
+
+  // Check for errors from Keycloak
+  if (error || kcActionStatus === "error") {
+    const message =
+      errorDescription ||
+      searchParams.get("error") ||
+      (kcActionStatus === "error" ? "Registration or authentication failed" : "Authentication failed");
+    
+    console.error("[Callback] Auth error:", message);
+    
+    return NextResponse.redirect(
+      new URL(`/?error=${encodeURIComponent(message)}`, origin).toString()
+    );
+  }
+
+  if (!code) {
+    console.error("[Callback] No authorization code received");
+    return NextResponse.redirect(new URL("/?error=No%20authorization%20code%20received", origin).toString());
+  }
+
+  if (!codeVerifier) {
+    console.error("[Callback] Missing PKCE code_verifier from cookies");
+    return NextResponse.redirect(new URL("/?error=Missing%20PKCE%20code%20verifier", origin).toString());
+  }
+
+  // Exchange code for tokens with PKCE
+  const result = await exchangeCodeForTokens(code, `${origin}/api/auth/callback`, codeVerifier);
+
+  if (!result.ok) {
+    console.error("[Callback] Token exchange failed:", result.message);
+    return NextResponse.redirect(
+      new URL(`/?error=${encodeURIComponent(result.message)}`, origin).toString()
+    );
+  }
+
+  console.log("[Callback] Authentication successful, setting cookies and redirecting");
+
+  // Create response with success message
+  const response = NextResponse.redirect(new URL("/?success=Authentication%20successful", origin));
+
+  // Set session cookies
+  const tokens = result.tokens as Record<string, unknown>;
+  const cookiePrefix = getSessionCookiePrefix();
+  const secure = process.env.NODE_ENV === "production";
+  const accessToken = typeof tokens.access_token === "string" ? tokens.access_token : undefined;
+  const refreshToken = typeof tokens.refresh_token === "string" ? tokens.refresh_token : undefined;
+  const idToken = typeof tokens.id_token === "string" ? tokens.id_token : undefined;
+  const expiresIn = typeof tokens.expires_in === "number" ? tokens.expires_in : undefined;
+  const refreshExpiresIn =
+    typeof tokens.refresh_expires_in === "number" ? tokens.refresh_expires_in : undefined;
+
+  if (accessToken) {
+    response.cookies.set(`${cookiePrefix}access_token`, accessToken, {
+      httpOnly: true,
+      secure,
+      sameSite: "lax",
+      path: "/",
+      maxAge: expiresIn,
+    });
+  }
+
+  if (refreshToken) {
+    response.cookies.set(`${cookiePrefix}refresh_token`, refreshToken, {
+      httpOnly: true,
+      secure,
+      sameSite: "lax",
+      path: "/",
+      maxAge: refreshExpiresIn,
+    });
+  }
+
+  if (idToken) {
+    response.cookies.set(`${cookiePrefix}id_token`, idToken, {
+      httpOnly: true,
+      secure,
+      sameSite: "lax",
+      path: "/",
+      maxAge: expiresIn,
+    });
+  }
+
+  // Clear PKCE code_verifier cookie
+  response.cookies.delete("pkce_code_verifier");
+
+  return response;
+}
