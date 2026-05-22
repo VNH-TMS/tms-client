@@ -141,7 +141,7 @@ function LoginPage() {
           <p className={styles.noteLabel}>Authentication flow</p>
           <p>
             This app uses OAuth 2.0 Authorization Code Flow with PKCE. When you sign in or register,
-            you'll be redirected to Keycloak for secure authentication, then back to this app with session
+            you&apos;ll be redirected to Keycloak for secure authentication, then back to this app with session
             tokens.
           </p>
         </div>
