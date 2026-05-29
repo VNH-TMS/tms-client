@@ -19,6 +19,8 @@ export async function GET(request: NextRequest) {
     hasError: !!error,
     hasCodeVerifier: !!codeVerifier,
     kcActionStatus,
+    baseUrl,
+    origin: request.nextUrl.origin,
   });
 
   // Check for errors from Keycloak
