@@ -4,6 +4,7 @@ import { randomBytes } from "crypto";
 const KEYCLOAK_URL = process.env.NEXT_PUBLIC_KEYCLOAK_URL || "https://auth.clound.io.vn/auth";
 const KEYCLOAK_REALM = process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "tms";
 const KEYCLOAK_CLIENT_ID = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "tms-client";
+const APP_BASE_URL = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
 
 /**
  * Generate PKCE code_challenge from code_verifier
@@ -31,8 +32,8 @@ function generatePKCE(): { codeVerifier: string; codeChallenge: string } {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const action = searchParams.get("action") || "login"; // "login" or "register"
-  const redirectUri =
-    searchParams.get("redirectUri") || `${request.nextUrl.origin}/api/auth/callback`;
+  const baseUrl = (APP_BASE_URL || request.nextUrl.origin).replace(/\/$/, "");
+  const redirectUri = searchParams.get("redirectUri") || `${baseUrl}/api/auth/callback`;
 
   // Generate PKCE
   const { codeVerifier, codeChallenge } = generatePKCE();

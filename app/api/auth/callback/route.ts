@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const errorDescription = searchParams.get("error_description");
   const kcActionStatus = searchParams.get("kc_action_status");
   const codeVerifier = request.cookies.get("pkce_code_verifier")?.value;
-  const origin = request.nextUrl.origin;
+  const baseUrl = (process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/$/, "");
 
   console.log("[Callback] Received parameters:", {
     hasCode: !!code,
@@ -33,38 +33,40 @@ export async function GET(request: NextRequest) {
     console.error("[Callback] Auth error:", message);
 
     return NextResponse.redirect(
-      new URL(`/?error=${encodeURIComponent(message)}`, origin).toString()
+      new URL(`/?error=${encodeURIComponent(message)}`, baseUrl).toString()
     );
   }
 
   if (!code) {
     console.error("[Callback] No authorization code received");
     return NextResponse.redirect(
-      new URL("/?error=No%20authorization%20code%20received", origin).toString()
+      new URL("/?error=No%20authorization%20code%20received", baseUrl).toString()
     );
   }
 
   if (!codeVerifier) {
     console.error("[Callback] Missing PKCE code_verifier from cookies");
     return NextResponse.redirect(
-      new URL("/?error=Missing%20PKCE%20code%20verifier", origin).toString()
+      new URL("/?error=Missing%20PKCE%20code%20verifier", baseUrl).toString()
     );
   }
 
   // Exchange code for tokens with PKCE
-  const result = await exchangeCodeForTokens(code, `${origin}/api/auth/callback`, codeVerifier);
+  const result = await exchangeCodeForTokens(code, `${baseUrl}/api/auth/callback`, codeVerifier);
 
   if (!result.ok) {
     console.error("[Callback] Token exchange failed:", result.message);
     return NextResponse.redirect(
-      new URL(`/?error=${encodeURIComponent(result.message)}`, origin).toString()
+      new URL(`/?error=${encodeURIComponent(result.message)}`, baseUrl).toString()
     );
   }
 
   console.log("[Callback] Authentication successful, setting cookies and redirecting");
 
   // Create response with success message
-  const response = NextResponse.redirect(new URL("/?success=Authentication%20successful", origin));
+  const response = NextResponse.redirect(
+    new URL("/?success=Authentication%20successful", baseUrl)
+  );
 
   // Set session cookies
   const tokens = result.tokens as Record<string, unknown>;
