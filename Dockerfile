@@ -3,8 +3,8 @@ FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-# Enable corepack for pnpm
-RUN corepack enable
+# Enable corepack and pin pnpm for deterministic installs
+RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
 # Copy package files
 COPY package.json pnpm-lock.yaml* ./
