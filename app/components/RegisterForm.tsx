@@ -154,11 +154,7 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
         />
       </div>
 
-      <button
-        type="submit"
-        className={styles.primaryButton}
-        disabled={loading}
-      >
+      <button type="submit" className={styles.primaryButton} disabled={loading}>
         {loading ? "Creating account..." : "Create Account"}
       </button>
 

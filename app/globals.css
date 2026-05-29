@@ -19,7 +19,12 @@ html {
 body {
   background: transparent;
   color: #111827;
-  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    "Montserrat",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   font-weight: 400;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
@@ -42,7 +47,7 @@ a {
 
 ::selection {
   background: rgba(153, 15, 250, 0.25);
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 ::-webkit-scrollbar {
@@ -55,10 +60,10 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #990FFA, #E60076);
+  background: linear-gradient(135deg, #990ffa, #e60076);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #7C0BB5, #D10062);
+  background: linear-gradient(135deg, #7c0bb5, #d10062);
 }

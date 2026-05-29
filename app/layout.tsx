@@ -6,11 +6,7 @@ export const metadata: Metadata = {
   description: "Custom branded login and registration for the TMS client application",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>{children}</body>

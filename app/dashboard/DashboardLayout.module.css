@@ -10,7 +10,7 @@
   top: 0;
   z-index: 100;
   background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  border-bottom: 2px solid #990FFA;
+  border-bottom: 2px solid #990ffa;
   box-shadow: 0 4px 16px rgba(153, 15, 250, 0.12);
 }
 
@@ -36,8 +36,8 @@
   height: 40px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #990FFA 0%, #E60076 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #990ffa 0%, #e60076 100%);
+  color: #ffffff;
   font-weight: 800;
   font-size: 0.9rem;
   border-radius: 8px;
@@ -51,13 +51,17 @@
   color: #111827;
   font-weight: 700;
   letter-spacing: -0.02em;
-  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Space Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 .subtitle {
   margin: 0.25rem 0 0 0;
   font-size: 0.85rem;
-  color: #6B7280;
+  color: #6b7280;
   font-weight: 500;
   font-family: "Montserrat", sans-serif;
 }
@@ -67,8 +71,8 @@
   height: 40px;
   padding: 8px;
   background: linear-gradient(135deg, rgba(230, 0, 118, 0.1), rgba(220, 38, 38, 0.08));
-  border: 1.5px solid #E60076;
-  color: #E60076;
+  border: 1.5px solid #e60076;
+  color: #e60076;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -79,9 +83,9 @@
 }
 
 .logoutBtn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #E60076 0%, #DC2626 100%);
-  border-color: #E60076;
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #e60076 0%, #dc2626 100%);
+  border-color: #e60076;
+  color: #ffffff;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(230, 0, 118, 0.3);
 }
@@ -103,8 +107,8 @@
 }
 
 .footer {
-  background: linear-gradient(135deg, #FFFFFF 0%, #f8fafc 100%);
-  border-top: 2px solid #990FFA;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-top: 2px solid #990ffa;
   padding: 2rem;
   box-shadow: 0 -4px 16px rgba(153, 15, 250, 0.08);
 }
@@ -133,7 +137,7 @@
 }
 
 .footerLinks a {
-  color: #990FFA;
+  color: #990ffa;
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
@@ -141,7 +145,7 @@
 }
 
 .footerLinks a:hover {
-  color: #E60076;
+  color: #e60076;
   text-decoration: underline;
 }
 

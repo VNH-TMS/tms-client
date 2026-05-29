@@ -26,10 +26,12 @@ export async function GET(request: NextRequest) {
     const message =
       errorDescription ||
       searchParams.get("error") ||
-      (kcActionStatus === "error" ? "Registration or authentication failed" : "Authentication failed");
-    
+      (kcActionStatus === "error"
+        ? "Registration or authentication failed"
+        : "Authentication failed");
+
     console.error("[Callback] Auth error:", message);
-    
+
     return NextResponse.redirect(
       new URL(`/?error=${encodeURIComponent(message)}`, origin).toString()
     );
@@ -37,12 +39,16 @@ export async function GET(request: NextRequest) {
 
   if (!code) {
     console.error("[Callback] No authorization code received");
-    return NextResponse.redirect(new URL("/?error=No%20authorization%20code%20received", origin).toString());
+    return NextResponse.redirect(
+      new URL("/?error=No%20authorization%20code%20received", origin).toString()
+    );
   }
 
   if (!codeVerifier) {
     console.error("[Callback] Missing PKCE code_verifier from cookies");
-    return NextResponse.redirect(new URL("/?error=Missing%20PKCE%20code%20verifier", origin).toString());
+    return NextResponse.redirect(
+      new URL("/?error=Missing%20PKCE%20code%20verifier", origin).toString()
+    );
   }
 
   // Exchange code for tokens with PKCE

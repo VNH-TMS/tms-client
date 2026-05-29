@@ -116,7 +116,7 @@ export async function loginWithPassword(request: LoginRequest) {
 async function getAdminAccessToken(config: KeycloakConfig) {
   if (!config.adminClientId || !config.adminClientSecret) {
     throw new Error(
-      "Missing admin client credentials. Set KEYCLOAK_ADMIN_CLIENT_ID and KEYCLOAK_ADMIN_CLIENT_SECRET.",
+      "Missing admin client credentials. Set KEYCLOAK_ADMIN_CLIENT_ID and KEYCLOAK_ADMIN_CLIENT_SECRET."
     );
   }
 

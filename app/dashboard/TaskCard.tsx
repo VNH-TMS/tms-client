@@ -67,10 +67,7 @@ export default function TaskCard({ task, onStatusChange, isLoading = false }: Ta
       </div>
 
       <div className={styles.footer}>
-        <span
-          className={styles.status}
-          style={{ color: getStatusColor(task.executionStatus) }}
-        >
+        <span className={styles.status} style={{ color: getStatusColor(task.executionStatus) }}>
           {task.executionStatus}
         </span>
 

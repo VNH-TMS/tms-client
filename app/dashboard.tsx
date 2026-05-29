@@ -99,8 +99,8 @@ export default function Dashboard() {
         </div>
 
         <p className={styles.heroCopy}>
-          You&apos;re successfully authenticated. Choose a module below to access TMS services and manage your
-          tasks, teams, and communications.
+          You&apos;re successfully authenticated. Choose a module below to access TMS services and
+          manage your tasks, teams, and communications.
         </p>
 
         <div className={styles.formHint} style={{ marginTop: "1rem" }}>
@@ -153,13 +153,23 @@ export default function Dashboard() {
                 }}
               >
                 <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>{div.icon}</div>
-                <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: "0 0 0.5rem 0" }}>{div.name}</h3>
-                <p style={{ fontSize: "0.85rem", color: "#a0aec0", margin: 0 }}>{div.description}</p>
+                <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: "0 0 0.5rem 0" }}>
+                  {div.name}
+                </h3>
+                <p style={{ fontSize: "0.85rem", color: "#a0aec0", margin: 0 }}>
+                  {div.description}
+                </p>
               </button>
             ))}
           </div>
 
-          <div style={{ marginTop: "2rem", paddingTop: "2rem", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+          <div
+            style={{
+              marginTop: "2rem",
+              paddingTop: "2rem",
+              borderTop: "1px solid rgba(255,255,255,0.1)",
+            }}
+          >
             <button
               onClick={() => {
                 logout();

@@ -25,24 +25,15 @@ export async function POST(request: NextRequest) {
 
     // Validate input
     if (!fullName) {
-      return NextResponse.json(
-        { ok: false, message: "Full name is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, message: "Full name is required" }, { status: 400 });
     }
 
     if (!username) {
-      return NextResponse.json(
-        { ok: false, message: "Username is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, message: "Username is required" }, { status: 400 });
     }
 
     if (!email) {
-      return NextResponse.json(
-        { ok: false, message: "Email is required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, message: "Email is required" }, { status: 400 });
     }
 
     if (!password || password.length < 8) {
@@ -53,19 +44,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (password !== passwordConfirm) {
-      return NextResponse.json(
-        { ok: false, message: "Passwords do not match" },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, message: "Passwords do not match" }, { status: 400 });
     }
 
     // Email validation (basic)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { ok: false, message: "Invalid email format" },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, message: "Invalid email format" }, { status: 400 });
     }
 
     // Register user via Keycloak Admin API
@@ -77,10 +62,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!result.ok) {
-      return NextResponse.json(
-        { ok: false, message: result.message },
-        { status: result.status }
-      );
+      return NextResponse.json({ ok: false, message: result.message }, { status: result.status });
     }
 
     // After successful registration, attempt automatic login
@@ -143,9 +125,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[Register API] Error:", error);
     const message = error instanceof Error ? error.message : "Registration failed";
-    return NextResponse.json(
-      { ok: false, message },
-      { status: 500 }
-    );
+    return NextResponse.json({ ok: false, message }, { status: 500 });
   }
 }

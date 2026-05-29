@@ -8,8 +8,8 @@
 
 .header {
   padding: 2rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #f8fafc 100%);
-  border-bottom: 2px solid #990FFA;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 2px solid #990ffa;
   box-shadow: 0 4px 16px rgba(153, 15, 250, 0.08);
 }
 
@@ -19,11 +19,15 @@
   color: #111827;
   margin: 0 0 0.5rem 0;
   letter-spacing: -0.02em;
-  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Space Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 .header p {
-  color: #6B7280;
+  color: #6b7280;
   font-size: 1rem;
   margin: 0;
   font-weight: 500;
@@ -33,9 +37,9 @@
   margin: 1rem;
   padding: 1rem;
   background: linear-gradient(135deg, rgba(220, 38, 38, 0.1), rgba(230, 0, 118, 0.08));
-  border: 1.5px solid #DC2626;
+  border: 1.5px solid #dc2626;
   border-radius: 8px;
-  color: #DC2626;
+  color: #dc2626;
   font-weight: 600;
 }
 
@@ -46,14 +50,14 @@
   justify-content: center;
   min-height: 400px;
   gap: 1rem;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 .spinner {
   width: 40px;
   height: 40px;
   border: 3px solid rgba(153, 15, 250, 0.2);
-  border-top-color: #990FFA;
+  border-top-color: #990ffa;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -111,7 +115,7 @@
   align-items: center;
   padding: 1.25rem;
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-  border-bottom: 2px solid #990FFA;
+  border-bottom: 2px solid #990ffa;
   gap: 0.75rem;
 }
 
@@ -120,7 +124,11 @@
   font-weight: 700;
   color: #111827;
   margin: 0;
-  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Space Grotesk",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 .count {
@@ -129,7 +137,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: linear-gradient(135deg, #990FFA, #E60076);
+  background: linear-gradient(135deg, #990ffa, #e60076);
   color: white;
   font-weight: 700;
   font-size: 0.85rem;
@@ -169,7 +177,7 @@
   align-items: center;
   justify-content: center;
   min-height: 200px;
-  color: #9CA3AF;
+  color: #9ca3af;
   font-size: 0.95rem;
   text-align: center;
   font-style: italic;
@@ -180,14 +188,14 @@
   justify-content: center;
   gap: 1rem;
   padding: 2rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #f8fafc 100%);
-  border-top: 2px solid #990FFA;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-top: 2px solid #990ffa;
   box-shadow: 0 -4px 16px rgba(153, 15, 250, 0.08);
 }
 
 .refreshBtn {
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #990FFA, #E60076);
+  background: linear-gradient(135deg, #990ffa, #e60076);
   border: none;
   color: white;
   font-weight: 700;
@@ -199,7 +207,7 @@
 }
 
 .refreshBtn:hover {
-  background: linear-gradient(135deg, #7C0BB5, #D10062);
+  background: linear-gradient(135deg, #7c0bb5, #d10062);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(153, 15, 250, 0.35);
 }

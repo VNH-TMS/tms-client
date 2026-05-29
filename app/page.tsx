@@ -15,7 +15,8 @@ type LoginMode = "oauth" | "register";
 const features = [
   {
     title: "Keycloak-powered auth",
-    description: "Secure authentication through Keycloak's OAuth 2.0 Authorization Code Flow with PKCE.",
+    description:
+      "Secure authentication through Keycloak's OAuth 2.0 Authorization Code Flow with PKCE.",
   },
   {
     title: "Seamless redirect",
@@ -36,24 +37,24 @@ const stats = [
 async function startAuthFlow(action: "login" | "register") {
   try {
     console.log(`Starting auth flow with action: ${action}`);
-    
+
     const response = await fetch(`/api/auth/start?action=${action}`);
     console.log(`Auth start response status: ${response.status}`);
-    
+
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`Auth start failed with status ${response.status}: ${errorText}`);
       throw new Error(`Failed to start auth flow: ${response.status}`);
     }
-    
+
     const data = await response.json();
     console.log("Auth start response:", data);
-    
+
     if (!data.authUrl) {
       console.error("No authUrl in response", data);
       throw new Error("Invalid response from auth start endpoint");
     }
-    
+
     console.log(`Redirecting to: ${data.authUrl}`);
     window.location.href = data.authUrl;
   } catch (error) {
@@ -115,8 +116,8 @@ function LoginPage() {
         </div>
 
         <p className={styles.heroCopy}>
-          Sign in to your account or create a new one. Your session will be secured with
-          httpOnly cookies after authentication.
+          Sign in to your account or create a new one. Your session will be secured with httpOnly
+          cookies after authentication.
         </p>
 
         <div className={styles.statGrid}>
@@ -141,8 +142,8 @@ function LoginPage() {
           <p className={styles.noteLabel}>Authentication flow</p>
           <p>
             This app uses OAuth 2.0 Authorization Code Flow with PKCE. When you sign in or register,
-            you&apos;ll be redirected to Keycloak for secure authentication, then back to this app with session
-            tokens.
+            you&apos;ll be redirected to Keycloak for secure authentication, then back to this app
+            with session tokens.
           </p>
         </div>
       </section>

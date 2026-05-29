@@ -10,7 +10,11 @@ const KEYCLOAK_CLIENT_ID = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "tms-cl
  */
 function generatePKCE(): { codeVerifier: string; codeChallenge: string } {
   // Generate random code_verifier (43-128 characters)
-  const codeVerifier = randomBytes(32).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+  const codeVerifier = randomBytes(32)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
 
   // Create SHA256 hash of code_verifier
   const crypto = require("crypto");
@@ -27,7 +31,8 @@ function generatePKCE(): { codeVerifier: string; codeChallenge: string } {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const action = searchParams.get("action") || "login"; // "login" or "register"
-  const redirectUri = searchParams.get("redirectUri") || `${request.nextUrl.origin}/api/auth/callback`;
+  const redirectUri =
+    searchParams.get("redirectUri") || `${request.nextUrl.origin}/api/auth/callback`;
 
   // Generate PKCE
   const { codeVerifier, codeChallenge } = generatePKCE();
@@ -43,6 +48,8 @@ export async function GET(request: NextRequest) {
 
   if (action === "register") {
     authParams.append("kc_action", "register");
+  } else {
+    authParams.append("prompt", "login");
   }
 
   const authUrl = `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/auth?${authParams.toString()}`;

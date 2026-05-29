@@ -51,7 +51,7 @@
 
 .description {
   font-size: 0.85rem;
-  color: #6B7280;
+  color: #6b7280;
   margin: 0.5rem 0;
   line-height: 1.4;
   display: -webkit-box;
@@ -64,7 +64,7 @@
   display: flex;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: #9CA3AF;
+  color: #9ca3af;
   margin: 0.75rem 0;
   flex-wrap: wrap;
 }
@@ -73,7 +73,7 @@
   background: rgba(96, 165, 250, 0.1);
   padding: 0.25rem 0.5rem;
   border-radius: 4px;
-  color: #0284C7;
+  color: #0284c7;
 }
 
 .footer {
@@ -92,7 +92,7 @@
 }
 
 .actionBtn {
-  background: linear-gradient(135deg, #990FFA, #E60076);
+  background: linear-gradient(135deg, #990ffa, #e60076);
   border: none;
   color: white;
   width: 28px;
@@ -109,7 +109,7 @@
 }
 
 .actionBtn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #7C0BB5, #D10062);
+  background: linear-gradient(135deg, #7c0bb5, #d10062);
   transform: scale(1.15);
   box-shadow: 0 4px 12px rgba(153, 15, 250, 0.3);
 }
