@@ -1,87 +1,101 @@
+"use client";
+
 import { Task } from "@/lib/services/taskService";
 import styles from "./TaskCard.module.css";
 
 interface TaskCardProps {
   task: Task;
-  onStatusChange: (taskId: string, newStatus: "Todo" | "Processing" | "Done") => void;
+  onStatusChange: (taskId: string, newStatus: "todo" | "processing" | "done") => void;
+  onDelete: (taskId: string) => void;
   isLoading?: boolean;
 }
 
-export default function TaskCard({ task, onStatusChange, isLoading = false }: TaskCardProps) {
-  const getStatusColor = (status: string) => {
+export default function TaskCard({ task, onStatusChange, onDelete, isLoading = false }: TaskCardProps) {
+  const getNextActions = (status: string): { label: string; status: "todo" | "processing" | "done"; icon: string }[] => {
     switch (status) {
-      case "Todo":
-        return "#6B7280";
-      case "Processing":
-        return "#F59E0B";
-      case "Done":
-        return "#10B981";
+      case "todo":
+        return [{ label: "Bắt đầu", status: "processing", icon: "▶" }];
+      case "processing":
+        return [
+          { label: "Hoàn thành", status: "done", icon: "✓" },
+          { label: "Quay lại", status: "todo", icon: "↩" },
+        ];
+      case "done":
+        return [{ label: "Mở lại", status: "processing", icon: "↻" }];
       default:
-        return "#6B7280";
+        return [];
     }
   };
 
-  const getPriorityColor = (priority?: string) => {
-    switch (priority) {
-      case "High":
-        return "#EF4444";
-      case "Medium":
-        return "#F97316";
-      case "Low":
-        return "#10B981";
-      default:
-        return "#6B7280";
+  const getStatusLabel = (status: string): string => {
+    switch (status) {
+      case "todo": return "Cần làm";
+      case "processing": return "Đang làm";
+      case "done": return "Hoàn thành";
+      default: return status;
     }
   };
 
-  const getNextStatus = (current: string): "Todo" | "Processing" | "Done" | null => {
-    if (current === "Todo") return "Processing";
-    if (current === "Processing") return "Done";
-    return null;
-  };
-
-  const nextStatus = getNextStatus(task.executionStatus);
+  const actions = getNextActions(task.executionStatus);
+  const timeAgo = getTimeAgo(task.createdAt);
 
   return (
-    <div className={styles.card}>
-      <div className={styles.cardHeader}>
+    <div className={`${styles.card} ${styles[task.executionStatus]}`}>
+      <div className={styles.cardContent}>
         <h3 className={styles.title}>{task.title}</h3>
-        {task.priority && (
-          <span
-            className={styles.priorityBadge}
-            style={{ backgroundColor: getPriorityColor(task.priority) }}
-          >
-            {task.priority}
+        {task.description && <p className={styles.description}>{task.description}</p>}
+
+        <div className={styles.meta}>
+          <span className={`${styles.statusBadge} ${styles[`badge_${task.executionStatus}`]}`}>
+            {getStatusLabel(task.executionStatus)}
           </span>
-        )}
+          <span className={styles.time} title={new Date(task.createdAt).toLocaleString("vi-VN")}>
+            {timeAgo}
+          </span>
+        </div>
       </div>
 
-      {task.description && <p className={styles.description}>{task.description}</p>}
-
-      <div className={styles.meta}>
-        {task.dueDate && (
-          <span className={styles.dueDate}>
-            📅 {new Date(task.dueDate).toLocaleDateString("vi-VN")}
-          </span>
-        )}
-      </div>
-
-      <div className={styles.footer}>
-        <span className={styles.status} style={{ color: getStatusColor(task.executionStatus) }}>
-          {task.executionStatus}
-        </span>
-
-        {nextStatus && (
+      <div className={styles.actions}>
+        {actions.map((action) => (
           <button
-            className={styles.actionBtn}
-            onClick={() => onStatusChange(task.id, nextStatus)}
+            key={action.status}
+            className={`${styles.actionBtn} ${styles[`action_${action.status}`]}`}
+            onClick={() => onStatusChange(task.id, action.status)}
             disabled={isLoading}
-            title={`Move to ${nextStatus}`}
+            title={action.label}
           >
-            {isLoading ? "..." : "→"}
+            <span className={styles.actionIcon}>{action.icon}</span>
+            <span className={styles.actionLabel}>{action.label}</span>
           </button>
-        )}
+        ))}
+        <button
+          className={styles.deleteBtn}
+          onClick={() => {
+            if (confirm(`Xóa task "${task.title}"?`)) {
+              onDelete(task.id);
+            }
+          }}
+          disabled={isLoading}
+          title="Xóa"
+        >
+          ✕
+        </button>
       </div>
     </div>
   );
+}
+
+function getTimeAgo(dateString: string): string {
+  const now = new Date();
+  const date = new Date(dateString);
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return "Vừa xong";
+  if (diffMins < 60) return `${diffMins} phút trước`;
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  if (diffDays < 7) return `${diffDays} ngày trước`;
+  return date.toLocaleDateString("vi-VN");
 }

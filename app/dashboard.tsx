@@ -128,8 +128,11 @@ export default function Dashboard() {
               <button
                 key={div.id}
                 onClick={() => {
-                  // Navigate to module (placeholder)
-                  alert(`Opening ${div.name}...`);
+                  if (div.id === "task") {
+                    window.location.href = "/dashboard";
+                  } else {
+                    alert(`Module "${div.name}" chưa sẵn sàng.`);
+                  }
                 }}
                 style={{
                   border: `1px solid ${div.color}33`,
