@@ -90,7 +90,7 @@ export default function TasksBoard() {
     // Add a slight delay to show visual feedback
     requestAnimationFrame(() => {
       const el = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
-      if (el) el.classList.add(styles.dragging);
+      if (el && styles.dragging) el.classList.add(styles.dragging);
     });
   };
 
@@ -98,7 +98,7 @@ export default function TasksBoard() {
     // Remove dragging class
     if (draggedTaskId) {
       const el = document.querySelector(`[data-task-id="${draggedTaskId}"]`) as HTMLElement;
-      if (el) el.classList.remove(styles.dragging);
+      if (el && styles.dragging) el.classList.remove(styles.dragging);
     }
     setDraggedTaskId(null);
     setDragOverColumn(null);
