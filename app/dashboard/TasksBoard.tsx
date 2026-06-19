@@ -337,7 +337,7 @@ export default function TasksBoard() {
                 {/* Drop hint when dragging over empty area */}
                 {draggedTaskId && dragOverColumn === col.status && isDragValid && (
                   <div className={styles.dropHint}>
-                    Thả vào đây để chuyển sang "{col.label}"
+                    Thả vào đây để chuyển sang &ldquo;{col.label}&rdquo;
                   </div>
                 )}
               </div>
