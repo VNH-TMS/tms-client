@@ -63,7 +63,7 @@ function getUserId(): string {
       const parts = token.split(".");
       if (parts.length >= 2) {
         // Decode base64url → base64 → JSON
-        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
         const payload = JSON.parse(atob(base64));
         const userId = payload.sub || payload.user_id;
         if (userId) {
