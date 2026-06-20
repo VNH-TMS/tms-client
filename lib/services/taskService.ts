@@ -42,29 +42,42 @@ export interface CreateTaskDto {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
 
 /**
- * Lấy user ID từ JWT cookie hoặc dùng mock ID cho dev
+ * Lấy user ID từ JWT cookie (Keycloak)
+ * Thử đọc từ tms_id_token hoặc tms_access_token
  */
 function getUserId(): string {
   if (typeof document === "undefined") return "";
 
   const cookies = document.cookie.split("; ");
-  const idTokenCookie = cookies.find((c) => c.startsWith("tms_id_token="));
 
-  if (idTokenCookie) {
+  // Thử cả 2 loại token
+  const tokenNames = ["tms_id_token", "tms_access_token"];
+
+  for (const name of tokenNames) {
+    const cookie = cookies.find((c) => c.startsWith(`${name}=`));
+    if (!cookie) continue;
+
     try {
-      const token = idTokenCookie.split("=")[1];
-      const parts = token?.split(".");
-      if (parts && parts[1]) {
-        const payload = JSON.parse(atob(parts[1]));
-        return payload.sub || payload.user_id || "";
+      // Cookie value có thể chứa nhiều dấu '=' (base64), nên chỉ split lần đầu
+      const token = cookie.substring(name.length + 1);
+      const parts = token.split(".");
+      if (parts.length >= 2) {
+        // Decode base64url → base64 → JSON
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(base64));
+        const userId = payload.sub || payload.user_id;
+        if (userId) {
+          return userId;
+        }
       }
     } catch (error) {
-      console.error("Failed to parse token for user ID:", error);
+      console.warn(`Failed to parse ${name}:`, error);
     }
   }
 
-  // Fallback mock ID cho development
-  return "550e8400-e29b-41d4-a716-446655440000";
+  // Không tìm được user ID → để trống (backend sẽ trả 401)
+  console.warn("No user ID found in JWT cookies");
+  return "";
 }
 
 /**
