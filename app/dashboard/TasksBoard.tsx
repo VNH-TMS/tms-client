@@ -51,6 +51,11 @@ export default function TasksBoard() {
     currentColumn: StatusType | null;
   }>({ taskId: null, startX: 0, startY: 0, isDragging: false, ghostEl: null, currentColumn: null });
 
+  // Mobile drop zone state
+  const [showDropZones, setShowDropZones] = useState(false);
+  const [hoverDropZone, setHoverDropZone] = useState<StatusType | null>(null);
+  const dropZoneRefs = useRef<Map<StatusType, HTMLDivElement>>(new Map());
+
   const boardRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Map<StatusType, HTMLDivElement>>(new Map());
 
@@ -169,7 +174,21 @@ export default function TasksBoard() {
   };
 
   // ── Mobile Touch ──
-  const getColumnAtPoint = (x: number, y: number): StatusType | null => {
+  const getDropZoneAtPoint = (x: number, y: number): StatusType | null => {
+    // Check mobile drop zones first
+    if (isMobile) {
+      const zones: StatusType[] = ["todo", "processing", "done"];
+      for (const status of zones) {
+        const zoneEl = dropZoneRefs.current.get(status);
+        if (!zoneEl) continue;
+        const rect = zoneEl.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          return status;
+        }
+      }
+      return null;
+    }
+    // Desktop: check columns
     const columns: StatusType[] = ["todo", "processing", "done"];
     for (const status of columns) {
       const colEl = columnRefs.current.get(status);
@@ -210,7 +229,7 @@ export default function TasksBoard() {
         const ghost = document.createElement("div");
         ghost.style.cssText = `
           position: fixed; pointer-events: none; z-index: 9999;
-          width: ${taskEl.offsetWidth}px; opacity: 0.9;
+          width: ${Math.min(taskEl.offsetWidth, 200)}px; opacity: 0.9;
           transform: rotate(3deg) scale(1.05); box-shadow: 0 20px 50px rgba(0,0,0,0.2);
           border-radius: 14px; overflow: hidden; background: #fff;
         `;
@@ -219,6 +238,7 @@ export default function TasksBoard() {
         state.ghostEl = ghost;
       }
       setDraggedTaskId(state.taskId);
+      if (isMobile) setShowDropZones(true);
     }
 
     if (state.isDragging) {
@@ -227,9 +247,10 @@ export default function TasksBoard() {
         state.ghostEl.style.left = `${touch.clientX - 40}px`;
         state.ghostEl.style.top = `${touch.clientY - 30}px`;
       }
-      const colStatus = getColumnAtPoint(touch.clientX, touch.clientY);
+      const colStatus = getDropZoneAtPoint(touch.clientX, touch.clientY);
       if (colStatus !== state.currentColumn) {
         state.currentColumn = colStatus;
+        setHoverDropZone(colStatus);
         if (colStatus && state.taskId) {
           const task = tasks.find((t) => t.id === state.taskId);
           if (task) {
@@ -258,6 +279,8 @@ export default function TasksBoard() {
     setDraggedTaskId(null);
     setDragOverColumn(null);
     setIsDragValid(false);
+    setShowDropZones(false);
+    setHoverDropZone(null);
     touchStateRef.current = { taskId: null, startX: 0, startY: 0, isDragging: false, ghostEl: null, currentColumn: null };
   }, [handleStatusChange]);
 
@@ -413,6 +436,39 @@ export default function TasksBoard() {
       ) : isMobile ? (
         /* ═══ MOBILE: Tab Layout ═══ */
         <>
+          {/* Drop zones overlay (visible when dragging) */}
+          {showDropZones && draggedTaskId && (
+            <div className={styles.dropZonesOverlay}>
+              {TAB_CONFIG.map((tab) => {
+                const draggedTask = tasks.find((t) => t.id === draggedTaskId);
+                const isValid = draggedTask
+                  ? VALID_TRANSITIONS[draggedTask.executionStatus]?.includes(tab.status) ?? false
+                  : false;
+                const isCurrentStatus = draggedTask?.executionStatus === tab.status;
+                const isHovered = hoverDropZone === tab.status;
+
+                return (
+                  <div
+                    key={tab.status}
+                    ref={(el) => { if (el) dropZoneRefs.current.set(tab.status, el); }}
+                    className={`${styles.dropZone} ${
+                      isCurrentStatus ? styles.dropZoneCurrent
+                        : isHovered && isValid ? styles.dropZoneValid
+                        : isHovered && !isValid ? styles.dropZoneInvalid
+                        : isValid ? styles.dropZoneAvailable
+                        : styles.dropZoneDisabled
+                    }`}
+                  >
+                    <span className={styles.dropZoneIcon}>{tab.icon}</span>
+                    <span className={styles.dropZoneLabel}>{tab.label}</span>
+                    {isCurrentStatus && <span className={styles.dropZoneHint}>Hiện tại</span>}
+                    {isHovered && isValid && <span className={styles.dropZoneHint}>Thả vào đây!</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {/* Tab bar */}
           <div className={styles.tabBar}>
             {TAB_CONFIG.map((tab) => (
