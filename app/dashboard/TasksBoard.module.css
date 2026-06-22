@@ -293,17 +293,15 @@
   gap: 2rem;
   padding: 2rem 3rem;
   flex: 1;
-  overflow-y: hidden;
+  overflow-y: auto;
   align-items: start;
-  height: calc(100vh - 150px);
 }
 
 @media (max-width: 1024px) {
   .boardContainer {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 1.5rem;
     padding: 1.5rem;
-    overflow-y: auto;
   }
 }
 
@@ -312,8 +310,10 @@
     grid-template-columns: 1fr;
     gap: 1rem;
     padding: 1rem;
+    overflow-y: auto;
+    height: auto;
   }
-  .header { padding: 1.25rem; }
+  .header { padding: 1rem; }
 }
 
 /* ── Columns ── */
@@ -328,7 +328,13 @@
   overflow: hidden;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  height: 100%;
+  min-height: 180px;
+}
+
+@media (max-width: 640px) {
+  .column {
+    min-height: 120px;
+  }
 }
 
 .column:hover {
