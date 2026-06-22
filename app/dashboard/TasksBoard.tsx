@@ -20,11 +20,21 @@ const VALID_TRANSITIONS: Record<StatusType, StatusType[]> = {
   done: ["processing"],
 };
 
+const TAB_CONFIG: { status: StatusType; label: string; icon: string }[] = [
+  { status: "todo", label: "Cần làm", icon: "📋" },
+  { status: "processing", label: "Đang làm", icon: "⚙️" },
+  { status: "done", label: "Hoàn thành", icon: "✅" },
+];
+
 export default function TasksBoard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
+
+  // Mobile tab state
+  const [activeTab, setActiveTab] = useState<StatusType>("todo");
+  const [isMobile, setIsMobile] = useState(false);
 
   // Drag state (desktop)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -50,6 +60,14 @@ export default function TasksBoard() {
   const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
+  // Detect mobile
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 640);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
   const loadTasks = useCallback(async () => {
     try {
       setLoading(true);
@@ -68,12 +86,11 @@ export default function TasksBoard() {
     loadTasks();
   }, [loadTasks]);
 
-  // ── Optimistic status change (instant UI update) ──
+  // ── Optimistic status change ──
   const handleStatusChange = useCallback(async (taskId: string, newStatus: StatusType) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
 
-    // Validate transition
     if (!VALID_TRANSITIONS[task.executionStatus]?.includes(newStatus)) {
       setError(`Không thể chuyển từ "${getStatusLabel(task.executionStatus)}" sang "${getStatusLabel(newStatus)}"`);
       return;
@@ -81,7 +98,7 @@ export default function TasksBoard() {
 
     const previousStatus = task.executionStatus;
 
-    // ✅ OPTIMISTIC: update UI IMMEDIATELY
+    // Optimistic update
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, executionStatus: newStatus } : t))
     );
@@ -89,10 +106,9 @@ export default function TasksBoard() {
     setError(null);
 
     try {
-      // Call API in background
       await updateTaskStatus(taskId, newStatus);
     } catch (err) {
-      // ❌ ROLLBACK on failure
+      // Rollback
       setTasks((prev) =>
         prev.map((t) => (t.id === taskId ? { ...t, executionStatus: previousStatus } : t))
       );
@@ -102,12 +118,11 @@ export default function TasksBoard() {
     }
   }, [tasks]);
 
-  // ── Desktop Drag & Drop handlers ──
+  // ── Desktop Drag & Drop ──
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     setDraggedTaskId(taskId);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", taskId);
-
     requestAnimationFrame(() => {
       const el = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
       if (el && styles.dragging) el.classList.add(styles.dragging);
@@ -127,10 +142,8 @@ export default function TasksBoard() {
   const handleDragOver = (e: React.DragEvent, columnStatus: StatusType) => {
     e.preventDefault();
     if (!draggedTaskId) return;
-
     const task = tasks.find((t) => t.id === draggedTaskId);
     if (!task) return;
-
     const isValid = VALID_TRANSITIONS[task.executionStatus]?.includes(columnStatus) ?? false;
     e.dataTransfer.dropEffect = isValid ? "move" : "none";
     setDragOverColumn(columnStatus);
@@ -150,13 +163,12 @@ export default function TasksBoard() {
     e.preventDefault();
     const taskId = e.dataTransfer.getData("text/plain");
     if (!taskId) return;
-
     setDragOverColumn(null);
     setIsDragValid(false);
     handleStatusChange(taskId, columnStatus);
   };
 
-  // ── Mobile Touch handlers ──
+  // ── Mobile Touch ──
   const getColumnAtPoint = (x: number, y: number): StatusType | null => {
     const columns: StatusType[] = ["todo", "processing", "done"];
     for (const status of columns) {
@@ -173,76 +185,51 @@ export default function TasksBoard() {
   const handleTouchStart = (e: React.TouchEvent, taskId: string) => {
     const touch = e.touches[0];
     if (!touch) return;
-
     touchStateRef.current = {
-      taskId,
-      startX: touch.clientX,
-      startY: touch.clientY,
-      isDragging: false,
-      ghostEl: null,
-      currentColumn: null,
+      taskId, startX: touch.clientX, startY: touch.clientY,
+      isDragging: false, ghostEl: null, currentColumn: null,
     };
   };
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
-
     const state = touchStateRef.current;
     if (!state.taskId) return;
 
     const dx = Math.abs(touch.clientX - state.startX);
     const dy = Math.abs(touch.clientY - state.startY);
 
-    // Start dragging after 10px movement
     if (!state.isDragging && (dx > 10 || dy > 10)) {
       state.isDragging = true;
-
-      // Prevent page scroll while dragging
       e.preventDefault();
-
-      // Create ghost element
       const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement;
       if (taskEl) {
         taskEl.style.opacity = "0.4";
         taskEl.style.transform = "scale(0.95)";
-
         const ghost = document.createElement("div");
         ghost.style.cssText = `
-          position: fixed;
-          pointer-events: none;
-          z-index: 9999;
-          width: ${taskEl.offsetWidth}px;
-          opacity: 0.9;
-          transform: rotate(3deg) scale(1.05);
-          transition: transform 0.1s;
-          box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-          border-radius: 16px;
-          overflow: hidden;
+          position: fixed; pointer-events: none; z-index: 9999;
+          width: ${taskEl.offsetWidth}px; opacity: 0.9;
+          transform: rotate(3deg) scale(1.05); box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+          border-radius: 14px; overflow: hidden; background: #fff;
         `;
         ghost.innerHTML = taskEl.innerHTML;
-        ghost.style.background = "#fff";
         document.body.appendChild(ghost);
         state.ghostEl = ghost;
       }
-
       setDraggedTaskId(state.taskId);
     }
 
     if (state.isDragging) {
       e.preventDefault();
-
-      // Move ghost
       if (state.ghostEl) {
         state.ghostEl.style.left = `${touch.clientX - 40}px`;
         state.ghostEl.style.top = `${touch.clientY - 30}px`;
       }
-
-      // Detect column under finger
       const colStatus = getColumnAtPoint(touch.clientX, touch.clientY);
       if (colStatus !== state.currentColumn) {
         state.currentColumn = colStatus;
-
         if (colStatus && state.taskId) {
           const task = tasks.find((t) => t.id === state.taskId);
           if (task) {
@@ -260,42 +247,24 @@ export default function TasksBoard() {
 
   const handleTouchEnd = useCallback(() => {
     const state = touchStateRef.current;
-
-    // Cleanup ghost
-    if (state.ghostEl) {
-      state.ghostEl.remove();
-      state.ghostEl = null;
-    }
-
-    // Restore original card
+    if (state.ghostEl) { state.ghostEl.remove(); state.ghostEl = null; }
     if (state.taskId) {
       const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement;
-      if (taskEl) {
-        taskEl.style.opacity = "";
-        taskEl.style.transform = "";
-      }
+      if (taskEl) { taskEl.style.opacity = ""; taskEl.style.transform = ""; }
     }
-
-    // Drop into column
     if (state.isDragging && state.taskId && state.currentColumn) {
       handleStatusChange(state.taskId, state.currentColumn);
     }
-
-    // Reset
     setDraggedTaskId(null);
     setDragOverColumn(null);
     setIsDragValid(false);
-    touchStateRef.current = {
-      taskId: null, startX: 0, startY: 0,
-      isDragging: false, ghostEl: null, currentColumn: null,
-    };
+    touchStateRef.current = { taskId: null, startX: 0, startY: 0, isDragging: false, ghostEl: null, currentColumn: null };
   }, [handleStatusChange]);
 
   // ── Create task ──
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-
     try {
       setIsCreating(true);
       setError(null);
@@ -303,7 +272,6 @@ export default function TasksBoard() {
         title: newTitle.trim(),
         description: newDescription.trim() || undefined,
       });
-
       setTasks((prev) => [created, ...prev]);
       setNewTitle("");
       setNewDescription("");
@@ -333,11 +301,58 @@ export default function TasksBoard() {
   const processingTasks = tasks.filter((t) => t.executionStatus === "processing");
   const doneTasks = tasks.filter((t) => t.executionStatus === "done");
 
+  const tasksByStatus: Record<StatusType, Task[]> = {
+    todo: todoTasks,
+    processing: processingTasks,
+    done: doneTasks,
+  };
+
   const columns: { status: StatusType; label: string; icon: string; tasks: Task[] }[] = [
     { status: "todo", label: "Cần làm", icon: "📋", tasks: todoTasks },
     { status: "processing", label: "Đang làm", icon: "⚙️", tasks: processingTasks },
     { status: "done", label: "Hoàn thành", icon: "✅", tasks: doneTasks },
   ];
+
+  const renderTaskCard = (task: Task) => (
+    <div
+      key={task.id}
+      data-task-id={task.id}
+      draggable={!isMobile}
+      onDragStart={(e) => handleDragStart(e, task.id)}
+      onDragEnd={handleDragEnd}
+      onTouchStart={(e) => handleTouchStart(e, task.id)}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className={styles.draggableWrapper}
+    >
+      <TaskCard
+        task={task}
+        onStatusChange={handleStatusChange}
+        onDelete={handleDelete}
+        isLoading={updatingTaskId === task.id}
+      />
+    </div>
+  );
+
+  const renderEmptyState = (status: StatusType) => (
+    <div className={styles.emptyState}>
+      <span className={styles.emptyIcon}>
+        {status === "todo" ? "📝" : status === "processing" ? "🚀" : "🎯"}
+      </span>
+      <p>
+        {status === "todo"
+          ? "Chưa có task nào"
+          : status === "processing"
+          ? "Chưa có task đang xử lý"
+          : "Chưa có task hoàn thành"}
+      </p>
+      {status === "todo" && (
+        <button className={styles.emptyAction} onClick={() => setShowCreateForm(true)}>
+          + Tạo task đầu tiên
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className={styles.board}>
@@ -347,14 +362,10 @@ export default function TasksBoard() {
           <h1>My Tasks</h1>
           <p>Kéo thả task giữa các cột để thay đổi trạng thái</p>
         </div>
+        {/* Desktop only: header buttons */}
         <div className={styles.headerActions}>
-          <button onClick={loadTasks} className={styles.refreshBtn} title="Làm mới">
-            ↻
-          </button>
-          <button
-            onClick={() => setShowCreateForm(!showCreateForm)}
-            className={styles.createBtn}
-          >
+          <button onClick={loadTasks} className={styles.refreshBtn} title="Làm mới">↻</button>
+          <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
             + Tạo task mới
           </button>
         </div>
@@ -371,42 +382,21 @@ export default function TasksBoard() {
       {/* Create form modal */}
       {showCreateForm && (
         <div className={styles.createFormOverlay} onClick={() => setShowCreateForm(false)}>
-          <form
-            className={styles.createForm}
-            onSubmit={handleCreateTask}
-            onClick={(e) => e.stopPropagation()}
-          >
+          <form className={styles.createForm} onSubmit={handleCreateTask} onClick={(e) => e.stopPropagation()}>
             <h3>Tạo task mới</h3>
             <input
-              type="text"
-              placeholder="Tiêu đề task *"
-              value={newTitle}
+              type="text" placeholder="Tiêu đề task *" value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              className={styles.input}
-              autoFocus
-              required
-              maxLength={255}
+              className={styles.input} autoFocus required maxLength={255}
             />
             <textarea
-              placeholder="Mô tả (tùy chọn)"
-              value={newDescription}
+              placeholder="Mô tả (tùy chọn)" value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
-              className={styles.textarea}
-              rows={3}
+              className={styles.textarea} rows={3}
             />
             <div className={styles.formActions}>
-              <button
-                type="button"
-                onClick={() => setShowCreateForm(false)}
-                className={styles.cancelBtn}
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={isCreating || !newTitle.trim()}
-                className={styles.submitBtn}
-              >
+              <button type="button" onClick={() => setShowCreateForm(false)} className={styles.cancelBtn}>Hủy</button>
+              <button type="submit" disabled={isCreating || !newTitle.trim()} className={styles.submitBtn}>
                 {isCreating ? "Đang tạo..." : "Tạo task"}
               </button>
             </div>
@@ -414,13 +404,52 @@ export default function TasksBoard() {
         </div>
       )}
 
-      {/* Kanban board with drag & drop */}
+      {/* Content */}
       {loading ? (
         <div className={styles.loadingContainer}>
           <div className={styles.spinner} />
           <p>Đang tải tasks...</p>
         </div>
+      ) : isMobile ? (
+        /* ═══ MOBILE: Tab Layout ═══ */
+        <>
+          {/* Tab bar */}
+          <div className={styles.tabBar}>
+            {TAB_CONFIG.map((tab) => (
+              <button
+                key={tab.status}
+                className={`${styles.tab} ${activeTab === tab.status ? styles.tabActive : ""}`}
+                onClick={() => setActiveTab(tab.status)}
+              >
+                <span className={styles.tabIcon}>{tab.icon}</span>
+                <span className={styles.tabLabel}>{tab.label}</span>
+                <span className={styles.tabBadge}>{tasksByStatus[tab.status].length}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Active tab content */}
+          <div className={styles.mobileContent}>
+            {tasksByStatus[activeTab].length === 0
+              ? renderEmptyState(activeTab)
+              : tasksByStatus[activeTab].map(renderTaskCard)
+            }
+          </div>
+
+          {/* Mobile stats */}
+          <div className={styles.mobileStats}>
+            <span>Tổng: <strong>{tasks.length}</strong></span>
+            <span>•</span>
+            <span>{getStatusLabel(activeTab)}: <strong>{tasksByStatus[activeTab].length}</strong></span>
+          </div>
+
+          {/* FAB */}
+          <button className={styles.fab} onClick={() => setShowCreateForm(true)} title="Tạo task mới">
+            <span>+</span>
+          </button>
+        </>
       ) : (
+        /* ═══ DESKTOP: 3-Column Grid ═══ */
         <div className={styles.boardContainer} ref={boardRef}>
           {columns.map((col) => (
             <div
@@ -428,9 +457,7 @@ export default function TasksBoard() {
               ref={(el) => { if (el) columnRefs.current.set(col.status, el); }}
               className={`${styles.column} ${
                 dragOverColumn === col.status
-                  ? isDragValid
-                    ? styles.dropTargetValid
-                    : styles.dropTargetInvalid
+                  ? isDragValid ? styles.dropTargetValid : styles.dropTargetInvalid
                   : ""
               }`}
               onDragOver={(e) => handleDragOver(e, col.status)}
@@ -441,53 +468,11 @@ export default function TasksBoard() {
                 <h2>{col.icon} {col.label}</h2>
                 <span className={styles.count}>{col.tasks.length}</span>
               </div>
-
               <div className={styles.cardsList}>
-                {col.tasks.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      {col.status === "todo" ? "📝" : col.status === "processing" ? "🚀" : "🎯"}
-                    </span>
-                    <p>
-                      {col.status === "todo"
-                        ? "Chưa có task nào"
-                        : col.status === "processing"
-                        ? "Chưa có task đang xử lý"
-                        : "Chưa có task hoàn thành"}
-                    </p>
-                    {col.status === "todo" && (
-                      <button
-                        className={styles.emptyAction}
-                        onClick={() => setShowCreateForm(true)}
-                      >
-                        + Tạo task đầu tiên
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  col.tasks.map((task) => (
-                    <div
-                      key={task.id}
-                      data-task-id={task.id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, task.id)}
-                      onDragEnd={handleDragEnd}
-                      onTouchStart={(e) => handleTouchStart(e, task.id)}
-                      onTouchMove={handleTouchMove}
-                      onTouchEnd={handleTouchEnd}
-                      className={styles.draggableWrapper}
-                    >
-                      <TaskCard
-                        task={task}
-                        onStatusChange={handleStatusChange}
-                        onDelete={handleDelete}
-                        isLoading={updatingTaskId === task.id}
-                      />
-                    </div>
-                  ))
-                )}
-
-                {/* Drop hint when dragging over empty area */}
+                {col.tasks.length === 0
+                  ? renderEmptyState(col.status)
+                  : col.tasks.map(renderTaskCard)
+                }
                 {draggedTaskId && dragOverColumn === col.status && isDragValid && (
                   <div className={styles.dropHint}>
                     Thả vào đây để chuyển sang &ldquo;{col.label}&rdquo;
@@ -499,8 +484,8 @@ export default function TasksBoard() {
         </div>
       )}
 
-      {/* Stats footer */}
-      {!loading && (
+      {/* Desktop stats footer */}
+      {!loading && !isMobile && (
         <div className={styles.statsBar}>
           <span>Tổng: <strong>{tasks.length}</strong></span>
           <span>Cần làm: <strong>{todoTasks.length}</strong></span>
