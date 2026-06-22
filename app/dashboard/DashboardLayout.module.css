@@ -163,6 +163,15 @@
     display: none;
   }
 
+  .body {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .footer {
+    padding: 1rem;
+  }
+
   .footerContent {
     flex-direction: column;
     align-items: flex-start;
