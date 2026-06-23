@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Dashboard from "./dashboard";
@@ -225,18 +225,120 @@ function LoginPage() {
   );
 }
 
+/* ── Welcome Loading Screen ── */
+function WelcomeScreen({ userName }: { userName: string }) {
+  return (
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 9999,
+      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+      background: "linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)",
+      color: "#ffffff", fontFamily: "'Plus Jakarta Sans', 'Outfit', sans-serif",
+    }}>
+      <div style={{
+        width: 80, height: 80, borderRadius: 20,
+        background: "linear-gradient(135deg, #990ffa 0%, #e60076 100%)",
+        display: "grid", placeItems: "center",
+        fontSize: "1.5rem", fontWeight: 900, color: "#fff",
+        boxShadow: "0 20px 60px rgba(153, 15, 250, 0.4)",
+        marginBottom: "2rem",
+        animation: "welcomePulse 1.5s ease infinite",
+      }}>TMS</div>
+
+      <h1 style={{
+        fontSize: "clamp(1.5rem, 4vw, 2.5rem)", fontWeight: 800,
+        background: "linear-gradient(135deg, #c7d2fe, #e0e7ff, #f0abfc)",
+        WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+        marginBottom: "0.5rem", textAlign: "center",
+      }}>
+        Xin chào, {userName}! 👋
+      </h1>
+
+      <p style={{
+        fontSize: "1rem", color: "rgba(255,255,255,0.6)",
+        marginBottom: "2.5rem", textAlign: "center",
+      }}>
+        Đang chuẩn bị bảng điều khiển của bạn...
+      </p>
+
+      <div style={{
+        width: 200, height: 4, borderRadius: 4,
+        background: "rgba(255,255,255,0.1)", overflow: "hidden",
+      }}>
+        <div style={{
+          width: "60%", height: "100%", borderRadius: 4,
+          background: "linear-gradient(90deg, #6366f1, #d946ef, #6366f1)",
+          backgroundSize: "200% 100%",
+          animation: "welcomeBar 1.2s ease infinite",
+        }} />
+      </div>
+
+      <style>{`
+        @keyframes welcomePulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+        @keyframes welcomeBar {
+          0% { background-position: 200% 0; width: 30%; }
+          50% { width: 70%; }
+          100% { background-position: -200% 0; width: 30%; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 export default function Home() {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
+  const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
+  const [welcomeName, setWelcomeName] = useState("User");
 
   useEffect(() => {
-    setAuthenticated(isAuthenticated());
-    setIsInitialized(true);
+    const auth = isAuthenticated();
+
+    if (auth) {
+      // Parse user name for welcome screen
+      const cookies = document.cookie.split("; ");
+      const idTokenCookie = cookies.find((c) => c.startsWith("tms_id_token="));
+      if (idTokenCookie) {
+        try {
+          const token = idTokenCookie.split("=")[1];
+          const parts = token?.split(".");
+          if (parts && parts[1]) {
+            const payload = JSON.parse(atob(parts[1]));
+            const firstName = payload.given_name || "";
+            const lastName = payload.family_name || "";
+            setWelcomeName(`${firstName} ${lastName}`.trim() || payload.name || "User");
+          }
+        } catch { /* ignore */ }
+      }
+      setAuthState("authenticated");
+    } else {
+      // Check if we're returning from Keycloak with ?success= param
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("success")) {
+        // Show welcome loading while cookies are being set
+        setAuthState("loading");
+        // Re-check auth after a short delay (cookies may take a moment)
+        const timer = setTimeout(() => {
+          if (isAuthenticated()) {
+            setAuthState("authenticated");
+          } else {
+            setAuthState("unauthenticated");
+          }
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+      setAuthState("unauthenticated");
+    }
   }, []);
 
-  if (!isInitialized) {
-    return null; // Don't render anything while checking auth
+  if (authState === "loading") {
+    return <WelcomeScreen userName={welcomeName} />;
   }
 
-  return authenticated ? <Dashboard /> : <LoginPage />;
+  if (authState === "authenticated") {
+    return <Dashboard />;
+  }
+
+  return <LoginPage />;
 }
+
