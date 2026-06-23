@@ -289,50 +289,19 @@ function WelcomeScreen({ userName }: { userName: string }) {
 
 export default function Home() {
   const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
-  const [welcomeName, setWelcomeName] = useState("User");
 
   useEffect(() => {
-    const auth = isAuthenticated();
-
-    if (auth) {
-      // Parse user name for welcome screen
-      const cookies = document.cookie.split("; ");
-      const idTokenCookie = cookies.find((c) => c.startsWith("tms_id_token="));
-      if (idTokenCookie) {
-        try {
-          const token = idTokenCookie.split("=")[1];
-          const parts = token?.split(".");
-          if (parts && parts[1]) {
-            const payload = JSON.parse(atob(parts[1]));
-            const firstName = payload.given_name || "";
-            const lastName = payload.family_name || "";
-            setWelcomeName(`${firstName} ${lastName}`.trim() || payload.name || "User");
-          }
-        } catch { /* ignore */ }
-      }
+    // Callback now redirects to /dashboard directly,
+    // so if we're on "/" and authenticated, just show dashboard
+    if (isAuthenticated()) {
       setAuthState("authenticated");
     } else {
-      // Check if we're returning from Keycloak with ?success= param
-      const params = new URLSearchParams(window.location.search);
-      if (params.has("success")) {
-        // Show welcome loading while cookies are being set
-        setAuthState("loading");
-        // Re-check auth after a short delay (cookies may take a moment)
-        const timer = setTimeout(() => {
-          if (isAuthenticated()) {
-            setAuthState("authenticated");
-          } else {
-            setAuthState("unauthenticated");
-          }
-        }, 500);
-        return () => clearTimeout(timer);
-      }
       setAuthState("unauthenticated");
     }
   }, []);
 
   if (authState === "loading") {
-    return <WelcomeScreen userName={welcomeName} />;
+    return null;
   }
 
   if (authState === "authenticated") {
@@ -341,4 +310,3 @@ export default function Home() {
 
   return <LoginPage />;
 }
-

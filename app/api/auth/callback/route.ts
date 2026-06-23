@@ -65,9 +65,9 @@ export async function GET(request: NextRequest) {
 
   console.log("[Callback] Authentication successful, setting cookies and redirecting");
 
-  // Create response with success message
+  // Redirect directly to dashboard (no flash of login page)
   const response = NextResponse.redirect(
-    new URL("/?success=Authentication%20successful", baseUrl)
+    new URL("/dashboard", baseUrl)
   );
 
   // Set session cookies
@@ -109,6 +109,28 @@ export async function GET(request: NextRequest) {
       path: "/",
       maxAge: expiresIn,
     });
+
+    // Parse id_token to extract user name (server-side, since id_token is httpOnly)
+    try {
+      const parts = idToken.split(".");
+      if (parts[1]) {
+        const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
+        const firstName = payload.given_name || "";
+        const lastName = payload.family_name || "";
+        const displayName = `${firstName} ${lastName}`.trim() || payload.name || payload.preferred_username || "User";
+
+        // Set non-httpOnly cookie so client-side JS can read the user name
+        response.cookies.set(`${cookiePrefix}user_name`, displayName, {
+          httpOnly: false,  // Client JS needs to read this
+          secure,
+          sameSite: "lax",
+          path: "/",
+          maxAge: expiresIn,
+        });
+      }
+    } catch (e) {
+      console.error("[Callback] Failed to parse id_token for user name:", e);
+    }
   }
 
   // Clear PKCE code_verifier cookie
