@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Dashboard from "./dashboard";
 import RegisterForm from "./components/RegisterForm";
 import styles from "./page.module.css";
 
@@ -288,25 +287,7 @@ function WelcomeScreen({ userName }: { userName: string }) {
 }
 
 export default function Home() {
-  const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
-
-  useEffect(() => {
-    // Callback now redirects to /dashboard directly,
-    // so if we're on "/" and authenticated, just show dashboard
-    if (isAuthenticated()) {
-      setAuthState("authenticated");
-    } else {
-      setAuthState("unauthenticated");
-    }
-  }, []);
-
-  if (authState === "loading") {
-    return null;
-  }
-
-  if (authState === "authenticated") {
-    return <Dashboard />;
-  }
-
+  // Middleware redirects authenticated users to /dashboard
+  // So if we're here, user is NOT authenticated → show login
   return <LoginPage />;
 }
