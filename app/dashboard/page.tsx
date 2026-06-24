@@ -14,18 +14,11 @@ function getUserInfo(): { name: string; exp: number } {
     ? decodeURIComponent(nameCookie.split("=").slice(1).join("="))
     : "User";
 
-  // Try to read token expiry from access_token (if readable)
+  // Read token expiry from non-httpOnly cookie (set by callback route)
   let exp = 0;
-  const accessCookie = cookies.find((c) => c.startsWith("tms_access_token="));
-  if (accessCookie) {
-    try {
-      const token = accessCookie.split("=").slice(1).join("=");
-      const parts = token.split(".");
-      if (parts[1]) {
-        const payload = JSON.parse(atob(parts[1]));
-        exp = payload.exp || 0;
-      }
-    } catch { /* token is httpOnly or unreadable, skip */ }
+  const expCookie = cookies.find((c) => c.startsWith("tms_token_exp="));
+  if (expCookie) {
+    exp = parseInt(expCookie.split("=")[1], 10) || 0;
   }
 
   return { name, exp };
@@ -35,8 +28,12 @@ export default function Dashboard() {
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // Auto-logout when token expires
+  // Auto-logout
   const autoLogout = useCallback(async () => {
+    // Prevent double-logout
+    if (sessionStorage.getItem("logging_out")) return;
+    sessionStorage.setItem("logging_out", "1");
+
     try {
       await logout();
     } catch {
@@ -44,6 +41,7 @@ export default function Dashboard() {
       document.cookie = "tms_id_token=; path=/; max-age=0";
       document.cookie = "tms_refresh_token=; path=/; max-age=0";
       document.cookie = "tms_user_name=; path=/; max-age=0";
+      document.cookie = "tms_token_exp=; path=/; max-age=0";
     }
     window.location.href = "/";
   }, []);
@@ -52,7 +50,7 @@ export default function Dashboard() {
     const userInfo = getUserInfo();
     setUserName(userInfo.name);
 
-    // Auto-logout timer if we can read token expiry
+    // 1. Timer-based auto-logout using tms_token_exp cookie
     if (userInfo.exp > 0) {
       const nowSec = Math.floor(Date.now() / 1000);
       const remainingSec = userInfo.exp - nowSec;
@@ -63,16 +61,24 @@ export default function Dashboard() {
       }
 
       const timer = setTimeout(() => autoLogout(), remainingSec * 1000);
+      // Check every 15s as backup
       const interval = setInterval(() => {
         const now = Math.floor(Date.now() / 1000);
         if (now >= userInfo.exp) autoLogout();
-      }, 30000);
+      }, 15000);
 
       return () => {
         clearTimeout(timer);
         clearInterval(interval);
       };
     }
+  }, [autoLogout]);
+
+  // 2. Listen for 401 errors from any API call → auto-logout
+  useEffect(() => {
+    const handler = () => autoLogout();
+    window.addEventListener("auth:unauthorized", handler);
+    return () => window.removeEventListener("auth:unauthorized", handler);
   }, [autoLogout]);
 
   const handleLogout = async () => {

@@ -89,6 +89,18 @@ export async function GET(request: NextRequest) {
       path: "/",
       maxAge: expiresIn,
     });
+
+    // Set non-httpOnly cookie with token expiry timestamp for client-side auto-logout
+    if (expiresIn) {
+      const expTimestamp = Math.floor(Date.now() / 1000) + expiresIn;
+      response.cookies.set(`${cookiePrefix}token_exp`, String(expTimestamp), {
+        httpOnly: false,  // Client JS needs to read this for auto-logout timer
+        secure,
+        sameSite: "lax",
+        path: "/",
+        maxAge: expiresIn,
+      });
+    }
   }
 
   if (refreshToken) {

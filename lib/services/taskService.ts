@@ -28,6 +28,23 @@ export interface CreateTaskDto {
 }
 
 /**
+ * Wrapper around fetch that auto-fires 'auth:unauthorized' event on 401
+ * This triggers auto-logout from the Dashboard component
+ */
+async function authFetch(url: string, options?: RequestInit): Promise<Response> {
+  const res = await fetch(url, options);
+
+  if (res.status === 401) {
+    // Dispatch event to trigger auto-logout
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+    }
+  }
+
+  return res;
+}
+
+/**
  * Fetch personal tasks (paginated)
  */
 export async function fetchPersonalTasks(
@@ -43,7 +60,7 @@ export async function fetchPersonalTasks(
     sortOrder,
   });
 
-  const res = await fetch(`/api/tasks/personal?${params}`, {
+  const res = await authFetch(`/api/tasks/personal?${params}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   });
@@ -62,7 +79,7 @@ export async function fetchPersonalTasks(
  * Create a personal task
  */
 export async function createTask(dto: CreateTaskDto): Promise<Task> {
-  const res = await fetch("/api/tasks/personal", {
+  const res = await authFetch("/api/tasks/personal", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(dto),
@@ -85,7 +102,7 @@ export async function updateTaskStatus(
   taskId: string,
   executionStatus: "todo" | "processing" | "done"
 ): Promise<Task> {
-  const res = await fetch(`/api/tasks/personal/${taskId}/status`, {
+  const res = await authFetch(`/api/tasks/personal/${taskId}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ executionStatus }),
@@ -108,7 +125,7 @@ export async function updateTask(
   taskId: string,
   data: Partial<CreateTaskDto>
 ): Promise<Task> {
-  const res = await fetch(`/api/tasks/personal/${taskId}`, {
+  const res = await authFetch(`/api/tasks/personal/${taskId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -128,7 +145,7 @@ export async function updateTask(
  * Delete a personal task
  */
 export async function deleteTask(taskId: string): Promise<void> {
-  const res = await fetch(`/api/tasks/personal/${taskId}`, {
+  const res = await authFetch(`/api/tasks/personal/${taskId}`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
   });

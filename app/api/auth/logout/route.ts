@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
   response.cookies.set(`${cookiePrefix}refresh_token`, "", { path: "/", maxAge: 0 });
   response.cookies.set(`${cookiePrefix}id_token`, "", { path: "/", maxAge: 0 });
   response.cookies.set(`${cookiePrefix}user_name`, "", { path: "/", maxAge: 0 });
+  response.cookies.set(`${cookiePrefix}token_exp`, "", { path: "/", maxAge: 0 });
 
   const params = new URLSearchParams();
   params.append("client_id", KEYCLOAK_CLIENT_ID);
