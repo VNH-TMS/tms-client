@@ -264,7 +264,8 @@ export default function TasksBoard() {
         }
       }
     }
-  }, [tasks]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, isMobile]);
 
   const handleTouchEnd = useCallback(() => {
     const state = touchStateRef.current;

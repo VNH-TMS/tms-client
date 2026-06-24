@@ -18,7 +18,7 @@ function getUserInfo(): { name: string; exp: number } {
   let exp = 0;
   const expCookie = cookies.find((c) => c.startsWith("tms_token_exp="));
   if (expCookie) {
-    exp = parseInt(expCookie.split("=")[1], 10) || 0;
+    exp = parseInt(expCookie.split("=")[1] ?? "0", 10) || 0;
   }
 
   return { name, exp };
