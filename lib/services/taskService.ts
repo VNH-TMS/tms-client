@@ -28,16 +28,21 @@ export interface CreateTaskDto {
 }
 
 /**
- * Wrapper around fetch that auto-fires 'auth:unauthorized' event on 401
- * This triggers auto-logout from the Dashboard component
+ * Wrapper around fetch that auto-redirects on auth failures (401, 403, 530)
+ * Forces redirect to login page when token is expired/invalid
  */
 async function authFetch(url: string, options?: RequestInit): Promise<Response> {
   const res = await fetch(url, options);
 
-  if (res.status === 401) {
-    // Dispatch event to trigger auto-logout
+  // Detect auth failures: 401 Unauthorized, 403 Forbidden, 530 (gateway auth error)
+  if (res.status === 401 || res.status === 403 || res.status === 530) {
     if (typeof window !== "undefined") {
+      // Dispatch event for Dashboard listener
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+      // Also force redirect as safety net
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 500);
     }
   }
 

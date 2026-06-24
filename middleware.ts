@@ -1,35 +1,78 @@
 import { NextResponse, NextRequest } from "next/server";
 
 /**
+ * Parse JWT token and check if it's expired.
+ * Returns true if token exists AND is still valid.
+ */
+function isTokenValid(token: string | undefined): boolean {
+  if (!token) return false;
+
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+
+    // Decode JWT payload (base64url → base64 → JSON)
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(
+      Buffer.from(base64, "base64").toString("utf-8")
+    );
+
+    // Check expiry: exp is Unix timestamp in seconds
+    if (payload.exp) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      // Add 5 second buffer to account for clock skew
+      return nowSec < payload.exp - 5;
+    }
+
+    // No exp claim → treat as valid
+    return true;
+  } catch {
+    // Invalid JWT → treat as expired
+    return false;
+  }
+}
+
+/**
+ * Clear all auth cookies
+ */
+function clearAuthCookies(response: NextResponse): void {
+  const cookies = [
+    "tms_access_token",
+    "tms_id_token",
+    "tms_refresh_token",
+    "tms_user_name",
+    "tms_token_exp",
+  ];
+  for (const name of cookies) {
+    response.cookies.set(name, "", { path: "/", maxAge: 0 });
+  }
+}
+
+/**
  * Next.js Middleware — runs server-side on every matched request.
- * Can read httpOnly cookies (unlike client-side JS).
+ * Checks httpOnly JWT cookies and validates token expiry.
  *
- * - /dashboard: require auth → redirect to / if no token
- * - /: if authenticated → redirect to /dashboard
+ * - /dashboard: require valid token → redirect to / if expired/missing
+ * - /: if valid token → redirect to /dashboard
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const accessToken = request.cookies.get("tms_access_token")?.value;
-  const hasAuth = !!accessToken;
+  const tokenValid = isTokenValid(accessToken);
 
-  // Protected routes: redirect to login if not authenticated
+  // Protected routes: redirect to login if token missing or expired
   if (pathname.startsWith("/dashboard")) {
-    if (!hasAuth) {
+    if (!tokenValid) {
       const loginUrl = new URL("/", request.url);
-      // Clear any stale cookies
       const response = NextResponse.redirect(loginUrl);
-      response.cookies.set("tms_access_token", "", { path: "/", maxAge: 0 });
-      response.cookies.set("tms_id_token", "", { path: "/", maxAge: 0 });
-      response.cookies.set("tms_refresh_token", "", { path: "/", maxAge: 0 });
-      response.cookies.set("tms_user_name", "", { path: "/", maxAge: 0 });
-      response.cookies.set("tms_token_exp", "", { path: "/", maxAge: 0 });
+      clearAuthCookies(response);
       return response;
     }
   }
 
-  // Home page: redirect to dashboard if already authenticated
+  // Home page: redirect to dashboard if authenticated
   if (pathname === "/") {
-    if (hasAuth) {
+    if (tokenValid) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
@@ -38,6 +81,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Only run middleware on these paths (not on API routes, static files, etc.)
   matcher: ["/", "/dashboard/:path*"],
 };
