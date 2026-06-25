@@ -9,7 +9,7 @@ function isTokenValid(token: string | undefined): boolean {
 
   try {
     const parts = token.split(".");
-    if (parts.length !== 3) return false;
+    if (parts.length !== 3 || !parts[1]) return false;
 
     // Decode JWT payload (base64url → base64 → JSON)
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
