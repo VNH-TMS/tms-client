@@ -90,6 +90,66 @@ export async function exchangeCodeForTokens(
     };
   }
 }
+
+/**
+ * Refresh access token using refresh_token grant
+ */
+export async function refreshAccessToken(
+  refreshToken: string,
+): Promise<TokenExchangeResult> {
+  try {
+    const tokenEndpoint = `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`;
+
+    const params = new URLSearchParams();
+    params.append("grant_type", "refresh_token");
+    params.append("client_id", KEYCLOAK_CLIENT_ID);
+    params.append("refresh_token", refreshToken);
+
+    if (KEYCLOAK_CLIENT_SECRET) {
+      params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
+    }
+
+    const response = await fetch(tokenEndpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: params.toString(),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error_description: "Token refresh failed" }));
+      return {
+        ok: false,
+        message: error.error_description || error.error || "Token refresh failed",
+        status: response.status,
+      };
+    }
+
+    const tokens = await response.json();
+
+    return {
+      ok: true,
+      message: "Token refresh successful",
+      status: 200,
+      tokens: {
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        id_token: tokens.id_token,
+        expires_in: tokens.expires_in,
+        refresh_expires_in: tokens.refresh_expires_in,
+      },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Network error";
+    return {
+      ok: false,
+      message,
+      status: 500,
+    };
+  }
+}
+
 /**
  * Authenticate user with username and password using Keycloak's Token Endpoint
  */

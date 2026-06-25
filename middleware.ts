@@ -52,17 +52,23 @@ function clearAuthCookies(response: NextResponse): void {
  * Next.js Middleware — runs server-side on every matched request.
  * Checks httpOnly JWT cookies and validates token expiry.
  *
- * - /dashboard: require valid token → redirect to / if expired/missing
+ * - /dashboard: require valid token OR refresh token → redirect to / if both missing/expired
  * - /: if valid token → redirect to /dashboard
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const accessToken = request.cookies.get("tms_access_token")?.value;
+  const refreshToken = request.cookies.get("tms_refresh_token")?.value;
   const tokenValid = isTokenValid(accessToken);
 
-  // Protected routes: redirect to login if token missing or expired
+  // Protected routes: redirect to login if no valid token AND no refresh token
   if (pathname.startsWith("/dashboard")) {
     if (!tokenValid) {
+      // If we still have a refresh token, let the page load so client-side can refresh
+      if (refreshToken) {
+        return NextResponse.next();
+      }
+      // No refresh token either → must re-login
       const loginUrl = new URL("/", request.url);
       const response = NextResponse.redirect(loginUrl);
       clearAuthCookies(response);

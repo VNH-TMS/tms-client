@@ -1,36 +1,51 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { logout } from "../../lib/auth";
 import TasksBoard from "./TasksBoard";
 import styles from "./DashboardLayout.module.css";
 
-function getUserInfo(): { name: string; exp: number } {
+// How many seconds before expiry should we attempt a refresh
+const REFRESH_BEFORE_EXPIRY_SEC = 30;
+// How many seconds of inactivity before we consider user "idle"
+const IDLE_THRESHOLD_SEC = 120;
+
+function getTokenExp(): number {
   const cookies = document.cookie.split("; ");
-
-  // Read display name from non-httpOnly cookie (set by callback route)
-  const nameCookie = cookies.find((c) => c.startsWith("tms_user_name="));
-  const name = nameCookie
-    ? decodeURIComponent(nameCookie.split("=").slice(1).join("="))
-    : "User";
-
-  // Read token expiry from non-httpOnly cookie (set by callback route)
-  let exp = 0;
   const expCookie = cookies.find((c) => c.startsWith("tms_token_exp="));
   if (expCookie) {
-    exp = parseInt(expCookie.split("=")[1] ?? "0", 10) || 0;
+    return parseInt(expCookie.split("=")[1] ?? "0", 10) || 0;
   }
+  return 0;
+}
 
-  return { name, exp };
+function getUserName(): string {
+  const cookies = document.cookie.split("; ");
+  const nameCookie = cookies.find((c) => c.startsWith("tms_user_name="));
+  return nameCookie
+    ? decodeURIComponent(nameCookie.split("=").slice(1).join("="))
+    : "User";
 }
 
 export default function Dashboard() {
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const lastActivityRef = useRef<number>(Date.now());
+  const tokenExpRef = useRef<number>(0);
+  const refreshingRef = useRef<boolean>(false);
+  const loggedOutRef = useRef<boolean>(false);
 
-  // Auto-logout
+  // Track user activity
+  const updateActivity = useCallback(() => {
+    lastActivityRef.current = Date.now();
+  }, []);
+
+  // Auto-logout (force redirect)
   const autoLogout = useCallback(async () => {
     // Prevent double-logout
+    if (loggedOutRef.current) return;
+    loggedOutRef.current = true;
+
     if (sessionStorage.getItem("logging_out")) return;
     sessionStorage.setItem("logging_out", "1");
 
@@ -46,35 +61,97 @@ export default function Dashboard() {
     window.location.href = "/";
   }, []);
 
+  // Attempt to refresh the token via server-side API
+  const attemptRefresh = useCallback(async (): Promise<boolean> => {
+    if (refreshingRef.current) return false;
+    refreshingRef.current = true;
+
+    try {
+      const res = await fetch("/api/auth/refresh", { method: "POST" });
+      if (!res.ok) {
+        console.warn("[Auth] Token refresh failed, status:", res.status);
+        return false;
+      }
+
+      const data = await res.json();
+      if (data.ok && data.tokenExp) {
+        // Update our ref with the new expiry
+        tokenExpRef.current = data.tokenExp;
+        console.log("[Auth] Token refreshed, new expiry:", new Date(data.tokenExp * 1000).toLocaleTimeString());
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("[Auth] Refresh error:", err);
+      return false;
+    } finally {
+      refreshingRef.current = false;
+    }
+  }, []);
+
+  // Main token lifecycle manager
   useEffect(() => {
-    const userInfo = getUserInfo();
-    setUserName(userInfo.name);
+    setUserName(getUserName());
+    tokenExpRef.current = getTokenExp();
 
-    // 1. Timer-based auto-logout using tms_token_exp cookie
-    if (userInfo.exp > 0) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const remainingSec = userInfo.exp - nowSec;
+    // If no token expiry info, nothing to manage
+    if (tokenExpRef.current <= 0) return;
 
-      if (remainingSec <= 0) {
+    // Check if already expired on mount
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (nowSec >= tokenExpRef.current) {
+      autoLogout();
+      return;
+    }
+
+    // Activity listeners for tracking user engagement
+    const events = ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"];
+    events.forEach((event) => window.addEventListener(event, updateActivity, { passive: true }));
+
+    // Check token status every 5 seconds
+    const intervalId = setInterval(async () => {
+      if (loggedOutRef.current) return;
+
+      const now = Math.floor(Date.now() / 1000);
+      const exp = tokenExpRef.current;
+      const remaining = exp - now;
+
+      // Token already expired → force logout immediately
+      if (remaining <= 0) {
+        console.log("[Auth] Token expired → auto-logout");
         autoLogout();
         return;
       }
 
-      const timer = setTimeout(() => autoLogout(), remainingSec * 1000);
-      // Check every 15s as backup
-      const interval = setInterval(() => {
-        const now = Math.floor(Date.now() / 1000);
-        if (now >= userInfo.exp) autoLogout();
-      }, 15000);
+      // Token about to expire → decide based on user activity
+      if (remaining <= REFRESH_BEFORE_EXPIRY_SEC) {
+        const idleSec = (Date.now() - lastActivityRef.current) / 1000;
 
-      return () => {
-        clearTimeout(timer);
-        clearInterval(interval);
-      };
-    }
-  }, [autoLogout]);
+        if (idleSec < IDLE_THRESHOLD_SEC) {
+          // User is active → try to refresh
+          console.log("[Auth] Token expiring soon, user active → refreshing...");
+          const success = await attemptRefresh();
+          if (!success) {
+            // Refresh failed (refresh token also expired) → logout
+            console.log("[Auth] Refresh failed → auto-logout");
+            autoLogout();
+          }
+        } else {
+          // User is idle → wait until token actually expires, then logout
+          // (they might come back in the next few seconds)
+          console.log(`[Auth] Token expiring in ${remaining}s, user idle for ${Math.round(idleSec)}s`);
+        }
+      }
+    }, 5000);
 
-  // 2. Listen for 401 errors from any API call → auto-logout
+    // Cleanup
+    return () => {
+      clearInterval(intervalId);
+      events.forEach((event) => window.removeEventListener(event, updateActivity));
+    };
+  }, [autoLogout, updateActivity, attemptRefresh]);
+
+  // Listen for 401 errors from any API call → auto-logout
   useEffect(() => {
     const handler = () => autoLogout();
     window.addEventListener("auth:unauthorized", handler);
