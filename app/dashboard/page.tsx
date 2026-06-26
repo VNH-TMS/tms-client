@@ -42,23 +42,23 @@ export default function Dashboard() {
 
   // Auto-logout (force redirect)
   const autoLogout = useCallback(async () => {
-    // Prevent double-logout
+    // Prevent double-logout using ref only
     if (loggedOutRef.current) return;
     loggedOutRef.current = true;
 
-    if (sessionStorage.getItem("logging_out")) return;
-    sessionStorage.setItem("logging_out", "1");
+    console.log("[Auth] Executing auto-logout...");
 
     try {
       await logout();
     } catch {
+      // Fallback: clear cookies manually
       document.cookie = "tms_access_token=; path=/; max-age=0";
       document.cookie = "tms_id_token=; path=/; max-age=0";
       document.cookie = "tms_refresh_token=; path=/; max-age=0";
       document.cookie = "tms_user_name=; path=/; max-age=0";
       document.cookie = "tms_token_exp=; path=/; max-age=0";
+      window.location.href = "/";
     }
-    window.location.href = "/";
   }, []);
 
   // Attempt to refresh the token via server-side API
@@ -77,7 +77,7 @@ export default function Dashboard() {
       if (data.ok && data.tokenExp) {
         // Update our ref with the new expiry
         tokenExpRef.current = data.tokenExp;
-        console.log("[Auth] Token refreshed, new expiry:", new Date(data.tokenExp * 1000).toLocaleTimeString());
+        console.log("[Auth] Token refreshed successfully, new expiry:", new Date(data.tokenExp * 1000).toLocaleTimeString());
         return true;
       }
       return false;
@@ -91,16 +91,39 @@ export default function Dashboard() {
 
   // Main token lifecycle manager
   useEffect(() => {
+    // Reset logout guard on every mount (fixes bug where second login
+    // in same tab session would never auto-logout)
+    loggedOutRef.current = false;
+
     setUserName(getUserName());
     tokenExpRef.current = getTokenExp();
 
-    // If no token expiry info, nothing to manage
-    if (tokenExpRef.current <= 0) return;
+    console.log("[Auth] Dashboard mounted, token exp:", tokenExpRef.current > 0
+      ? new Date(tokenExpRef.current * 1000).toLocaleTimeString()
+      : "none");
+
+    // If no token expiry info, try to refresh on mount (maybe access_token cookie expired
+    // but refresh_token still valid)
+    if (tokenExpRef.current <= 0) {
+      attemptRefresh().then((success) => {
+        if (!success) {
+          console.log("[Auth] No token and refresh failed → logout");
+          autoLogout();
+        }
+      });
+      return;
+    }
 
     // Check if already expired on mount
     const nowSec = Math.floor(Date.now() / 1000);
     if (nowSec >= tokenExpRef.current) {
-      autoLogout();
+      // Token expired but maybe we can refresh
+      attemptRefresh().then((success) => {
+        if (!success) {
+          console.log("[Auth] Token expired on mount, refresh failed → logout");
+          autoLogout();
+        }
+      });
       return;
     }
 
@@ -116,10 +139,14 @@ export default function Dashboard() {
       const exp = tokenExpRef.current;
       const remaining = exp - now;
 
-      // Token already expired → force logout immediately
+      // Token already expired → try refresh, then force logout
       if (remaining <= 0) {
-        console.log("[Auth] Token expired → auto-logout");
-        autoLogout();
+        console.log("[Auth] Token expired → attempting refresh before logout...");
+        const success = await attemptRefresh();
+        if (!success) {
+          console.log("[Auth] Refresh failed → auto-logout NOW");
+          autoLogout();
+        }
         return;
       }
 
@@ -137,23 +164,41 @@ export default function Dashboard() {
             autoLogout();
           }
         } else {
-          // User is idle → wait until token actually expires, then logout
-          // (they might come back in the next few seconds)
-          console.log(`[Auth] Token expiring in ${remaining}s, user idle for ${Math.round(idleSec)}s`);
+          // User is idle → don't refresh, let token expire naturally
+          console.log(`[Auth] Token expiring in ${remaining}s, user idle for ${Math.round(idleSec)}s → will logout when expired`);
         }
       }
     }, 5000);
 
+    // Also check when tab becomes visible again (user switches back)
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && !loggedOutRef.current) {
+        const now = Math.floor(Date.now() / 1000);
+        const exp = tokenExpRef.current;
+        if (now >= exp) {
+          console.log("[Auth] Tab visible, token expired → refresh or logout");
+          attemptRefresh().then((success) => {
+            if (!success) autoLogout();
+          });
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
     // Cleanup
     return () => {
       clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
       events.forEach((event) => window.removeEventListener(event, updateActivity));
     };
   }, [autoLogout, updateActivity, attemptRefresh]);
 
   // Listen for 401 errors from any API call → auto-logout
   useEffect(() => {
-    const handler = () => autoLogout();
+    const handler = () => {
+      console.log("[Auth] Received auth:unauthorized event → logout");
+      autoLogout();
+    };
     window.addEventListener("auth:unauthorized", handler);
     return () => window.removeEventListener("auth:unauthorized", handler);
   }, [autoLogout]);
