@@ -99,6 +99,41 @@
   cursor: not-allowed;
 }
 
+/* Navigation Tabs */
+.navTabs {
+  display: flex;
+  gap: 0.25rem;
+  background: #f3f4f6;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.navTab {
+  padding: 0.5rem 1.25rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.navTab:hover:not(.navTabActive) {
+  color: #374151;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.navTabActive {
+  background: linear-gradient(135deg, #990ffa 0%, #7c3aed 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(153, 15, 250, 0.3);
+}
+
 .body {
   flex: 1;
   overflow-y: auto;

@@ -1,0 +1,273 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import {
+  Group,
+  fetchMyGroups,
+  createGroup,
+} from "@/lib/services/groupService";
+import GroupDetailModal from "./GroupDetailModal";
+import styles from "./GroupsBoard.module.css";
+
+export default function GroupsBoard() {
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Create form
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+
+  // Detail modal
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+
+  const loadGroups = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await fetchMyGroups();
+      setGroups(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không thể tải danh sách nhóm"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadGroups();
+  }, [loadGroups]);
+
+  // Create group
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    try {
+      setIsCreating(true);
+      setError(null);
+      const created = await createGroup({
+        name: newName.trim(),
+        description: newDescription.trim() || undefined,
+      });
+      setGroups((prev) => [created, ...prev]);
+      setNewName("");
+      setNewDescription("");
+      setShowCreateForm(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể tạo nhóm");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  // When detail modal closes, refresh list (in case of deletions/edits)
+  const handleModalClose = () => {
+    setSelectedGroupId(null);
+    loadGroups();
+  };
+
+  // Separate groups by role
+  const ownedGroups = groups.filter((g) => g.myRole === "owner");
+  const joinedGroups = groups.filter((g) => g.myRole === "staff");
+
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const renderGroupCard = (group: Group) => (
+    <div
+      key={group.id}
+      className={styles.groupCard}
+      onClick={() => setSelectedGroupId(group.id)}
+    >
+      <div className={styles.cardHeader}>
+        <h3 className={styles.groupName}>{group.name}</h3>
+        <span
+          className={`${styles.roleBadge} ${
+            group.myRole === "owner" ? styles.roleOwner : styles.roleStaff
+          }`}
+        >
+          {group.myRole === "owner" ? "👑 Owner" : "👤 Staff"}
+        </span>
+      </div>
+
+      {group.description && (
+        <p className={styles.groupDesc}>{group.description}</p>
+      )}
+
+      <div className={styles.cardFooter}>
+        <div className={styles.memberInfo}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          {group.memberCount} thành viên
+        </div>
+        <span className={styles.dateInfo}>
+          Tạo: {formatDate(group.createdAt)}
+        </span>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={styles.board}>
+      {/* Header */}
+      <div className={styles.header}>
+        <div className={styles.headerText}>
+          <h1>My Groups</h1>
+          <p>Quản lý các nhóm bạn sở hữu hoặc tham gia</p>
+        </div>
+        <div className={styles.headerActions}>
+          <button onClick={loadGroups} className={styles.refreshBtn} title="Làm mới">
+            ↻
+          </button>
+          <button
+            onClick={() => setShowCreateForm(!showCreateForm)}
+            className={styles.createBtn}
+          >
+            + Tạo nhóm mới
+          </button>
+        </div>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className={styles.errorAlert}>
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className={styles.dismissBtn}>
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Create form modal */}
+      {showCreateForm && (
+        <div
+          className={styles.createFormOverlay}
+          onClick={() => setShowCreateForm(false)}
+        >
+          <form
+            className={styles.createForm}
+            onSubmit={handleCreate}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3>Tạo nhóm mới</h3>
+            <input
+              type="text"
+              placeholder="Tên nhóm *"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className={styles.input}
+              autoFocus
+              required
+              maxLength={255}
+            />
+            <textarea
+              placeholder="Mô tả nhóm (tùy chọn)"
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              className={styles.textarea}
+              rows={3}
+            />
+            <div className={styles.formActions}>
+              <button
+                type="button"
+                onClick={() => setShowCreateForm(false)}
+                className={styles.cancelBtn}
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={isCreating || !newName.trim()}
+                className={styles.submitBtn}
+              >
+                {isCreating ? "Đang tạo..." : "Tạo nhóm"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Content */}
+      {loading ? (
+        <div className={styles.loadingContainer}>
+          <div className={styles.spinner} />
+          <p>Đang tải danh sách nhóm...</p>
+        </div>
+      ) : groups.length === 0 ? (
+        <div className={styles.emptyState}>
+          <span className={styles.emptyIcon}>👥</span>
+          <p>Bạn chưa tham gia nhóm nào</p>
+          <button
+            className={styles.emptyAction}
+            onClick={() => setShowCreateForm(true)}
+          >
+            + Tạo nhóm đầu tiên
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Owned groups */}
+          {ownedGroups.length > 0 && (
+            <>
+              <div className={styles.sectionTitle}>
+                <span>👑</span> Nhóm tôi quản lý
+                <span className={styles.sectionBadge}>{ownedGroups.length}</span>
+              </div>
+              <div className={styles.groupsGrid}>
+                {ownedGroups.map(renderGroupCard)}
+              </div>
+            </>
+          )}
+
+          {/* Joined groups */}
+          {joinedGroups.length > 0 && (
+            <>
+              <div className={styles.sectionTitle}>
+                <span>👤</span> Nhóm tôi tham gia
+                <span className={styles.sectionBadge}>{joinedGroups.length}</span>
+              </div>
+              <div className={styles.groupsGrid}>
+                {joinedGroups.map(renderGroupCard)}
+              </div>
+            </>
+          )}
+
+          {/* Stats */}
+          <div className={styles.statsBar}>
+            <span>
+              Tổng nhóm: <strong>{groups.length}</strong>
+            </span>
+            <span>
+              Quản lý: <strong>{ownedGroups.length}</strong>
+            </span>
+            <span>
+              Tham gia: <strong>{joinedGroups.length}</strong>
+            </span>
+          </div>
+        </>
+      )}
+
+      {/* Detail modal */}
+      {selectedGroupId && (
+        <GroupDetailModal
+          groupId={selectedGroupId}
+          onClose={handleModalClose}
+        />
+      )}
+    </div>
+  );
+}

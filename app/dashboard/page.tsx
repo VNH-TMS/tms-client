@@ -3,7 +3,10 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { logout } from "../../lib/auth";
 import TasksBoard from "./TasksBoard";
+import GroupsBoard from "./GroupsBoard";
 import styles from "./DashboardLayout.module.css";
+
+type ViewType = "tasks" | "groups";
 
 // How many seconds before expiry should we attempt a refresh
 const REFRESH_BEFORE_EXPIRY_SEC = 30;
@@ -30,6 +33,7 @@ function getUserName(): string {
 export default function Dashboard() {
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [activeView, setActiveView] = useState<ViewType>("tasks");
   const lastActivityRef = useRef<number>(Date.now());
   const tokenExpRef = useRef<number>(0);
   const refreshingRef = useRef<boolean>(false);
@@ -224,9 +228,26 @@ export default function Dashboard() {
             <div className={styles.logo}>TMS</div>
             <div>
               <h1>Welcome, {userName}</h1>
-              <p className={styles.subtitle}>Manage your tasks</p>
+              <p className={styles.subtitle}>Manage your tasks & groups</p>
             </div>
           </div>
+
+          {/* Navigation Tabs */}
+          <nav className={styles.navTabs}>
+            <button
+              className={`${styles.navTab} ${activeView === "tasks" ? styles.navTabActive : ""}`}
+              onClick={() => setActiveView("tasks")}
+            >
+              📋 Tasks
+            </button>
+            <button
+              className={`${styles.navTab} ${activeView === "groups" ? styles.navTabActive : ""}`}
+              onClick={() => setActiveView("groups")}
+            >
+              👥 Groups
+            </button>
+          </nav>
+
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
@@ -249,9 +270,9 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Body - Tasks Board */}
+      {/* Body - Dynamic View */}
       <main className={styles.body}>
-        <TasksBoard />
+        {activeView === "tasks" ? <TasksBoard /> : <GroupsBoard />}
       </main>
 
       {/* Footer */}
