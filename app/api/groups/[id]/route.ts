@@ -1,29 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getUserIdFromCookie, fetchWithTimeout } from "../../lib/proxyUtils";
 
 const GROUP_API = process.env.NEXT_PUBLIC_GROUP_API_URL || "http://localhost:3020";
-
-function getUserIdFromCookie(request: NextRequest): string | null {
-  const tokenNames = ["tms_id_token", "tms_access_token"];
-
-  for (const name of tokenNames) {
-    const token = request.cookies.get(name)?.value;
-    if (!token) continue;
-
-    try {
-      const parts = token.split(".");
-      if (parts.length >= 2) {
-        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(Buffer.from(base64, "base64").toString());
-        const userId = payload.sub || payload.user_id;
-        if (userId) return userId;
-      }
-    } catch (err) {
-      console.warn(`[GroupProxy] Failed to parse token:`, err);
-    }
-  }
-
-  return null;
-}
 
 // GET /api/groups/:id → proxy to tms-group GET /groups/:id
 export async function GET(
@@ -38,7 +16,7 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const response = await fetch(`${GROUP_API}/groups/${id}`, {
+    const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}`, {
       headers: {
         "x-user-id": userId,
         "Content-Type": "application/json",
@@ -48,9 +26,10 @@ export async function GET(
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
-    console.error("[GroupProxy] GET/:id error:", err);
+    const isTimeout = err instanceof DOMException && err.name === "AbortError";
+    console.error("[GroupProxy] GET/:id error:", isTimeout ? "TIMEOUT" : err);
     return NextResponse.json(
-      { error: "Không thể kết nối tới Group Service" },
+      { error: isTimeout ? "Timeout" : "Không thể kết nối tới Group Service" },
       { status: 502 }
     );
   }
@@ -70,7 +49,7 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const response = await fetch(`${GROUP_API}/groups/${id}`, {
+    const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}`, {
       method: "PATCH",
       headers: {
         "x-user-id": userId,
@@ -82,9 +61,10 @@ export async function PATCH(
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
-    console.error("[GroupProxy] PATCH/:id error:", err);
+    const isTimeout = err instanceof DOMException && err.name === "AbortError";
+    console.error("[GroupProxy] PATCH/:id error:", isTimeout ? "TIMEOUT" : err);
     return NextResponse.json(
-      { error: "Không thể kết nối tới Group Service" },
+      { error: isTimeout ? "Timeout" : "Không thể kết nối tới Group Service" },
       { status: 502 }
     );
   }
@@ -103,7 +83,7 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    const response = await fetch(`${GROUP_API}/groups/${id}`, {
+    const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}`, {
       method: "DELETE",
       headers: {
         "x-user-id": userId,
@@ -111,12 +91,17 @@ export async function DELETE(
       },
     });
 
+    if (response.status === 204) {
+      return NextResponse.json({ success: true }, { status: 200 });
+    }
+
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
-    console.error("[GroupProxy] DELETE/:id error:", err);
+    const isTimeout = err instanceof DOMException && err.name === "AbortError";
+    console.error("[GroupProxy] DELETE/:id error:", isTimeout ? "TIMEOUT" : err);
     return NextResponse.json(
-      { error: "Không thể kết nối tới Group Service" },
+      { error: isTimeout ? "Timeout" : "Không thể kết nối tới Group Service" },
       { status: 502 }
     );
   }

@@ -28,25 +28,33 @@ export interface CreateTaskDto {
 }
 
 /**
- * Wrapper around fetch that auto-redirects on auth failures (401, 403, 530)
- * Forces redirect to login page when token is expired/invalid
+ * Wrapper around fetch with timeout + auto-redirect on auth failures
  */
 async function authFetch(url: string, options?: RequestInit): Promise<Response> {
-  const res = await fetch(url, options);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-  // Detect auth failures: 401 Unauthorized, 403 Forbidden, 530 (gateway auth error)
-  if (res.status === 401 || res.status === 403 || res.status === 530) {
-    if (typeof window !== "undefined") {
-      // Dispatch event for Dashboard listener
-      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
-      // Also force redirect as safety net
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 500);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+
+    if (res.status === 401 || res.status === 403 || res.status === 530) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 500);
+      }
     }
-  }
 
-  return res;
+    return res;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error("Kết nối tới server quá lâu, vui lòng thử lại");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 /**

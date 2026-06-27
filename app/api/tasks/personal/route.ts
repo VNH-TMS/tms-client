@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getUserIdFromCookie, fetchWithTimeout } from "../../lib/proxyUtils";
 
 /**
  * API Proxy for personal tasks
@@ -7,30 +8,6 @@ import { NextRequest, NextResponse } from "next/server";
  */
 
 const TASK_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
-
-function getUserIdFromCookie(request: NextRequest): string | null {
-  // Try id_token first, then access_token
-  const tokenNames = ["tms_id_token", "tms_access_token"];
-
-  for (const name of tokenNames) {
-    const token = request.cookies.get(name)?.value;
-    if (!token) continue;
-
-    try {
-      const parts = token.split(".");
-      if (parts.length >= 2) {
-        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(Buffer.from(base64, "base64").toString());
-        const userId = payload.sub || payload.user_id;
-        if (userId) return userId;
-      }
-    } catch (err) {
-      console.warn(`[TaskProxy] Failed to parse ${name}:`, err);
-    }
-  }
-
-  return null;
-}
 
 // GET /api/tasks/personal → proxy to tms-task GET /tasks/personal
 export async function GET(request: NextRequest) {
@@ -47,7 +24,7 @@ export async function GET(request: NextRequest) {
   const url = `${TASK_API}/tasks/personal${queryString ? `?${queryString}` : ""}`;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       headers: {
         "x-user-id": userId,
         "Content-Type": "application/json",
@@ -57,9 +34,10 @@ export async function GET(request: NextRequest) {
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
-    console.error("[TaskProxy] GET error:", err);
+    const isTimeout = err instanceof DOMException && err.name === "AbortError";
+    console.error("[TaskProxy] GET error:", isTimeout ? "TIMEOUT" : err);
     return NextResponse.json(
-      { error: "Không thể kết nối tới Task Service" },
+      { error: isTimeout ? "Task Service timeout" : "Không thể kết nối tới Task Service" },
       { status: 502 }
     );
   }
@@ -77,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const response = await fetch(`${TASK_API}/tasks/personal`, {
+    const response = await fetchWithTimeout(`${TASK_API}/tasks/personal`, {
       method: "POST",
       headers: {
         "x-user-id": userId,
@@ -89,9 +67,10 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
-    console.error("[TaskProxy] POST error:", err);
+    const isTimeout = err instanceof DOMException && err.name === "AbortError";
+    console.error("[TaskProxy] POST error:", isTimeout ? "TIMEOUT" : err);
     return NextResponse.json(
-      { error: "Không thể kết nối tới Task Service" },
+      { error: isTimeout ? "Task Service timeout" : "Không thể kết nối tới Task Service" },
       { status: 502 }
     );
   }
