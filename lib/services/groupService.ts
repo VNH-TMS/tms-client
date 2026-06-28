@@ -225,3 +225,46 @@ export async function removeGroupMember(
     );
   }
 }
+
+/**
+ * Join a group via invite link (self-join)
+ */
+export async function joinGroup(groupId: string): Promise<{ message: string; groupName: string }> {
+  const res = await authFetch(`/api/groups/${groupId}/join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(
+      body.message || `Failed to join group (${res.status})`
+    );
+  }
+
+  return res.json();
+}
+
+/**
+ * Search users by username/name from Keycloak
+ */
+export interface SearchUser {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  displayName: string;
+}
+
+export async function searchUsers(query: string): Promise<SearchUser[]> {
+  if (!query || query.length < 1) return [];
+
+  const res = await authFetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+
+  if (!res.ok) {
+    return [];
+  }
+
+  return res.json();
+}

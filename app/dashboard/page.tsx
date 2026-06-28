@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { logout } from "../../lib/auth";
+import { joinGroup } from "../../lib/services/groupService";
 import TasksBoard from "./TasksBoard";
 import GroupsBoard from "./GroupsBoard";
 import styles from "./DashboardLayout.module.css";
@@ -31,13 +33,16 @@ function getUserName(): string {
 }
 
 export default function Dashboard() {
+  const searchParams = useSearchParams();
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeView, setActiveView] = useState<ViewType>("tasks");
+  const [joinMessage, setJoinMessage] = useState<string | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
   const tokenExpRef = useRef<number>(0);
   const refreshingRef = useRef<boolean>(false);
   const loggedOutRef = useRef<boolean>(false);
+  const joinHandledRef = useRef<boolean>(false);
 
   // Track user activity
   const updateActivity = useCallback(() => {
@@ -207,6 +212,28 @@ export default function Dashboard() {
     return () => window.removeEventListener("auth:unauthorized", handler);
   }, [autoLogout]);
 
+  // Handle invite link: ?join=GROUP_ID
+  useEffect(() => {
+    const joinGroupId = searchParams.get("join");
+    if (!joinGroupId || joinHandledRef.current) return;
+    joinHandledRef.current = true;
+
+    // Switch to groups tab and join
+    setActiveView("groups");
+    (async () => {
+      try {
+        const result = await joinGroup(joinGroupId);
+        setJoinMessage(`✅ ${result.message}${result.groupName ? ` — ${result.groupName}` : ""}`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Không thể tham gia nhóm";
+        setJoinMessage(`⚠️ ${msg}`);
+      }
+      // Clear URL param without reload
+      window.history.replaceState({}, "", "/dashboard");
+      setTimeout(() => setJoinMessage(null), 5000);
+    })();
+  }, [searchParams]);
+
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -269,6 +296,23 @@ export default function Dashboard() {
           </button>
         </div>
       </header>
+
+      {/* Join message */}
+      {joinMessage && (
+        <div style={{
+          padding: "12px 20px",
+          margin: "0 auto",
+          maxWidth: 600,
+          background: joinMessage.startsWith("✅") ? "#ecfdf5" : "#fef2f2",
+          border: `1px solid ${joinMessage.startsWith("✅") ? "#a7f3d0" : "#fecaca"}`,
+          borderRadius: 10,
+          textAlign: "center",
+          fontWeight: 500,
+          marginTop: 12,
+        }}>
+          {joinMessage}
+        </div>
+      )}
 
       {/* Body - Dynamic View */}
       <main className={styles.body}>

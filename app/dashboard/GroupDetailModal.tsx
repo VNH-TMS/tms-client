@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Group,
   GroupMember,
@@ -10,6 +10,8 @@ import {
   removeGroupMember,
   updateGroup,
   deleteGroup,
+  searchUsers,
+  SearchUser,
 } from "@/lib/services/groupService";
 import styles from "./GroupDetailModal.module.css";
 
@@ -37,6 +39,29 @@ function getUserIdFromCookie(): string | null {
   return null;
 }
 
+/**
+ * Extract username from JWT cookie
+ */
+function getUsernameFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const cookies = document.cookie.split("; ");
+  const tokenNames = ["tms_id_token", "tms_access_token"];
+  for (const name of tokenNames) {
+    const cookie = cookies.find((c) => c.startsWith(`${name}=`));
+    if (!cookie) continue;
+    const token = cookie.split("=").slice(1).join("=");
+    try {
+      const parts = token.split(".");
+      if (parts.length >= 2) {
+        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(base64));
+        return payload.preferred_username || payload.name || null;
+      }
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
 interface GroupDetailModalProps {
   groupId: string;
   onClose: () => void;
@@ -52,9 +77,20 @@ export default function GroupDetailModal({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Add member
-  const [newMemberUserId, setNewMemberUserId] = useState("");
+  // Search users for adding member
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  // Invite link
+  const [inviteCopied, setInviteCopied] = useState(false);
+
+  // Member username cache
+  const [usernames, setUsernames] = useState<Record<string, string>>({});
 
   // Edit group
   const [isEditing, setIsEditing] = useState(false);
@@ -65,14 +101,16 @@ export default function GroupDetailModal({
   // Delete
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Current user ID (from JWT cookie)
+  // Current user
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       setCurrentUserId(getUserIdFromCookie());
+      setCurrentUsername(getUsernameFromCookie());
       const [groupData, membersData] = await Promise.all([
         getGroupDetails(groupId),
         getGroupMembers(groupId),
@@ -81,6 +119,9 @@ export default function GroupDetailModal({
       setMembers(membersData);
       setEditName(groupData.name);
       setEditDesc(groupData.description || "");
+
+      // Resolve usernames for all members
+      resolveUsernames(membersData.map((m) => m.userId));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Không thể tải thông tin nhóm"
@@ -89,6 +130,27 @@ export default function GroupDetailModal({
       setLoading(false);
     }
   }, [groupId]);
+
+  // Resolve usernames from Keycloak for member display
+  const resolveUsernames = async (userIds: string[]) => {
+    const unknownIds = userIds.filter((id) => !usernames[id]);
+    if (unknownIds.length === 0) return;
+
+    // Search each user by ID to get username
+    const results: Record<string, string> = {};
+    for (const uid of unknownIds) {
+      try {
+        const users = await searchUsers(uid.substring(0, 8));
+        const found = users.find((u) => u.id === uid);
+        if (found) {
+          results[uid] = found.displayName || found.username;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    setUsernames((prev) => ({ ...prev, ...results }));
+  };
 
   useEffect(() => {
     loadData();
@@ -103,24 +165,63 @@ export default function GroupDetailModal({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
+  // Click outside dropdown to close
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
   const isOwner = group?.myRole === "owner";
 
-  // ── Add member ──
-  const handleAddMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMemberUserId.trim()) return;
+  // ── Search users (debounced) ──
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
 
+    if (value.length < 2) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    setIsSearching(true);
+    searchTimeout.current = setTimeout(async () => {
+      try {
+        const results = await searchUsers(value);
+        // Filter out existing members
+        const existingIds = new Set(members.map((m) => m.userId));
+        const filtered = results.filter((u) => !existingIds.has(u.id));
+        setSearchResults(filtered);
+        setShowDropdown(true);
+      } catch {
+        setSearchResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+  };
+
+  // ── Add member by selecting from search ──
+  const handleSelectUser = async (user: SearchUser) => {
     try {
       setIsAdding(true);
       setError(null);
       setSuccess(null);
-      await addGroupMember(groupId, newMemberUserId.trim());
-      setNewMemberUserId("");
-      setSuccess("Thêm thành viên thành công!");
+      setShowDropdown(false);
+      setSearchQuery("");
+      setSearchResults([]);
+      await addGroupMember(groupId, user.id);
+      setSuccess(`Đã thêm ${user.displayName} vào nhóm!`);
+      // Update username cache
+      setUsernames((prev) => ({ ...prev, [user.id]: user.displayName || user.username }));
       // Refresh members
       const updatedMembers = await getGroupMembers(groupId);
       setMembers(updatedMembers);
-      // Auto-hide success
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể thêm thành viên");
@@ -131,9 +232,10 @@ export default function GroupDetailModal({
 
   // ── Remove member ──
   const handleRemoveMember = async (targetUserId: string, isSelf: boolean) => {
+    const targetName = usernames[targetUserId] || "thành viên này";
     const confirmMsg = isSelf
       ? "Bạn có chắc chắn muốn rời nhóm?"
-      : "Bạn có chắc chắn muốn xóa thành viên này?";
+      : `Bạn có chắc chắn muốn xóa ${targetName}?`;
 
     if (!confirm(confirmMsg)) return;
 
@@ -141,13 +243,11 @@ export default function GroupDetailModal({
       setError(null);
       setSuccess(null);
       await removeGroupMember(groupId, targetUserId);
-      setSuccess(isSelf ? "Đã rời nhóm" : "Đã xóa thành viên");
+      setSuccess(isSelf ? "Đã rời nhóm" : `Đã xóa ${targetName}`);
 
       if (isSelf) {
-        // Staff left → close modal
         setTimeout(() => onClose(), 1000);
       } else {
-        // Refresh members
         const updatedMembers = await getGroupMembers(groupId);
         setMembers(updatedMembers);
         setTimeout(() => setSuccess(null), 3000);
@@ -197,41 +297,58 @@ export default function GroupDetailModal({
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+  // ── Copy invite link ──
+  const handleCopyInviteLink = () => {
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+    const link = `${baseUrl}/dashboard?join=${groupId}`;
+    navigator.clipboard.writeText(link).then(() => {
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
     });
   };
 
-  const shortId = (id: string) =>
-    id.length > 16 ? `${id.slice(0, 8)}...${id.slice(-4)}` : id;
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const getDisplayName = (userId: string): string => {
+    if (userId === currentUserId && currentUsername) return currentUsername;
+    return usernames[userId] || "Đang tải...";
+  };
 
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         {loading ? (
-          <div className={styles.loadingContainer}>
+          <div className={styles.loader}>
             <div className={styles.spinner} />
             <p>Đang tải...</p>
           </div>
         ) : !group ? (
-          <div className={styles.loadingContainer}>
-            <p>Không tìm thấy nhóm</p>
+          <div className={styles.errorState}>
+            <p>{error || "Không tìm thấy nhóm"}</p>
+            <button onClick={onClose} className={styles.editBtn}>
+              Đóng
+            </button>
           </div>
         ) : (
           <>
             {/* Header */}
             <div className={styles.modalHeader}>
-              <div className={styles.modalTitle}>
+              <div className={styles.groupTitle}>
                 <h2>{group.name}</h2>
-                {group.description && <p>{group.description}</p>}
+                {group.description && (
+                  <p className={styles.groupDesc}>{group.description}</p>
+                )}
               </div>
-              <div className={styles.headerActions}>
+              <div className={styles.headerRight}>
                 <span
                   className={`${styles.roleBadge} ${
                     isOwner ? styles.roleOwner : styles.roleStaff
@@ -299,17 +416,30 @@ export default function GroupDetailModal({
                 </form>
               )}
 
-              {/* Info */}
+              {/* Info - no more UUID */}
               <div className={styles.infoSection}>
                 <div className={styles.infoItem}>
-                  <div className={styles.infoLabel}>Owner ID</div>
-                  <div className={styles.infoValue}>{shortId(group.ownerId)}</div>
+                  <div className={styles.infoLabel}>Chủ nhóm</div>
+                  <div className={styles.infoValue}>{getDisplayName(group.ownerId)}</div>
                 </div>
                 <div className={styles.infoItem}>
                   <div className={styles.infoLabel}>Ngày tạo</div>
                   <div className={styles.infoValue}>{formatDate(group.createdAt)}</div>
                 </div>
               </div>
+
+              {/* Invite Link Section */}
+              {isOwner && (
+                <div className={styles.inviteSection}>
+                  <div className={styles.sectionLabel}>🔗 Mời thành viên qua link</div>
+                  <button
+                    className={`${styles.inviteBtn} ${inviteCopied ? styles.inviteCopied : ""}`}
+                    onClick={handleCopyInviteLink}
+                  >
+                    {inviteCopied ? "✅ Đã copy link!" : "📋 Copy link mời"}
+                  </button>
+                </div>
+              )}
 
               {/* Members */}
               <div className={styles.membersSection}>
@@ -333,8 +463,8 @@ export default function GroupDetailModal({
                         {member.role === "owner" ? "👑" : "👤"}
                       </div>
                       <div className={styles.memberInfo}>
-                        <div className={styles.memberId} title={member.userId}>
-                          {shortId(member.userId)}
+                        <div className={styles.memberId}>
+                          {getDisplayName(member.userId)}
                         </div>
                         <div className={styles.memberRole}>
                           {member.role === "owner" ? "Chủ nhóm" : "Thành viên"} ·{" "}
@@ -355,24 +485,59 @@ export default function GroupDetailModal({
                   ))}
                 </div>
 
-                {/* Add member form (owner only) */}
+                {/* Add member form (owner only) - search by username */}
                 {isOwner && (
-                  <form className={styles.addMemberForm} onSubmit={handleAddMember}>
-                    <input
-                      type="text"
-                      value={newMemberUserId}
-                      onChange={(e) => setNewMemberUserId(e.target.value)}
-                      className={styles.addMemberInput}
-                      placeholder="Nhập User UUID để thêm thành viên..."
-                    />
-                    <button
-                      type="submit"
-                      disabled={isAdding || !newMemberUserId.trim()}
-                      className={styles.addMemberBtn}
-                    >
-                      {isAdding ? "Đang thêm..." : "+ Thêm"}
-                    </button>
-                  </form>
+                  <div className={styles.addMemberForm} ref={searchRef}>
+                    <div className={styles.searchWrapper}>
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
+                        className={styles.addMemberInput}
+                        placeholder="🔍 Tìm username để thêm thành viên..."
+                        disabled={isAdding}
+                      />
+                      {isSearching && (
+                        <span className={styles.searchSpinner}>⏳</span>
+                      )}
+
+                      {/* Search dropdown */}
+                      {showDropdown && searchResults.length > 0 && (
+                        <div className={styles.searchDropdown}>
+                          {searchResults.map((user) => (
+                            <button
+                              key={user.id}
+                              className={styles.searchResultItem}
+                              onClick={() => handleSelectUser(user)}
+                              type="button"
+                            >
+                              <div className={styles.searchResultAvatar}>
+                                {user.username.charAt(0).toUpperCase()}
+                              </div>
+                              <div className={styles.searchResultInfo}>
+                                <div className={styles.searchResultName}>
+                                  {user.displayName}
+                                </div>
+                                <div className={styles.searchResultUsername}>
+                                  @{user.username}{user.email ? ` · ${user.email}` : ""}
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* No results */}
+                      {showDropdown && searchQuery.length >= 2 && !isSearching && searchResults.length === 0 && (
+                        <div className={styles.searchDropdown}>
+                          <div className={styles.noResults}>
+                            Không tìm thấy người dùng &ldquo;{searchQuery}&rdquo;
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
 
