@@ -129,6 +129,7 @@ export default function GroupDetailModal({
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId]);
 
   // Resolve usernames from Keycloak for member display

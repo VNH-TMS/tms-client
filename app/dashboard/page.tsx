@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { Suspense, useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { logout } from "../../lib/auth";
 import { joinGroup } from "../../lib/services/groupService";
@@ -33,6 +33,14 @@ function getUserName(): string {
 }
 
 export default function Dashboard() {
+  return (
+    <Suspense fallback={<div className={styles.wrapper}><div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh"}}>Loading...</div></div>}>
+      <DashboardInner />
+    </Suspense>
+  );
+}
+
+function DashboardInner() {
   const searchParams = useSearchParams();
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
