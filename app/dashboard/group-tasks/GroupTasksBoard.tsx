@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   GroupTask,
@@ -10,11 +10,20 @@ import {
   approveGroupTask,
   deleteGroupTask,
   getGroupDetails,
+  getGroupMembers,
   searchUsers,
 } from "@/lib/services/groupService";
 import styles from "./GroupTasksBoard.module.css";
 
 type ColumnType = "todo" | "processing" | "pending" | "done";
+
+// Valid drag transitions: which columns can a card move to?
+const VALID_TRANSITIONS: Record<ColumnType, ColumnType[]> = {
+  todo: ["processing"],
+  processing: ["todo", "pending"],      // done → actually sets executionStatus=done → auto pending
+  pending: ["processing", "done"],      // owner approve=done, reject=processing
+  done: ["processing"],
+};
 
 function getUserIdFromCookie(): string | null {
   const cookies = document.cookie.split(";");
@@ -79,6 +88,12 @@ export default function GroupTasksBoard() {
   const [rejectTaskId, setRejectTaskId] = useState<string | null>(null);
   const [rejectFeedback, setRejectFeedback] = useState("");
 
+  // Drag state
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<ColumnType | null>(null);
+  const [isDragValid, setIsDragValid] = useState(false);
+  const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
+
   const loadData = useCallback(async () => {
     if (!groupId || !staffId) return;
     try {
@@ -87,23 +102,42 @@ export default function GroupTasksBoard() {
       const uid = getUserIdFromCookie();
       setCurrentUserId(uid);
 
-      const [tasksRes, groupRes] = await Promise.all([
+      const [tasksRes, groupRes, membersRes] = await Promise.all([
         getGroupTasks(groupId),
         getGroupDetails(groupId),
+        getGroupMembers(groupId),
       ]);
 
       setTasks(tasksRes.data.filter((t: GroupTask) => t.assignedTo === staffId));
       setGroupName(groupRes.name);
       setIsOwner(groupRes.ownerId === uid);
 
-      // Resolve staff username
+      // Resolve staff username from members list via Keycloak search
       if (staffId === uid) {
         setStaffName("Bạn");
       } else {
+        // Try all members to find username
         try {
-          const users = await searchUsers(staffId.substring(0, 8));
-          const found = users.find((u) => u.id === staffId);
-          setStaffName(found?.username || staffId.substring(0, 8) + "...");
+          // Search by multiple patterns to find exact user
+          const allUserIds = membersRes.map((m: { userId: string }) => m.userId);
+          let resolved = false;
+          for (const memberId of allUserIds) {
+            if (memberId !== staffId) continue;
+            // Search by short prefix
+            const users = await searchUsers(memberId.substring(0, 6));
+            const found = users.find((u) => u.id === staffId);
+            if (found) {
+              setStaffName(found.username || found.displayName);
+              resolved = true;
+              break;
+            }
+          }
+          if (!resolved) {
+            // Fallback: search full ID
+            const users2 = await searchUsers(staffId);
+            const found2 = users2.find((u) => u.id === staffId);
+            setStaffName(found2?.username || staffId.substring(0, 8) + "...");
+          }
         } catch {
           setStaffName(staffId.substring(0, 8) + "...");
         }
@@ -119,26 +153,110 @@ export default function GroupTasksBoard() {
     loadData();
   }, [loadData]);
 
-  // Categorize tasks into 4 columns
-  const tasksByColumn: Record<ColumnType, GroupTask[]> = {
-    todo: tasks.filter((t) => t.executionStatus === "todo"),
-    processing: tasks.filter(
-      (t) => t.executionStatus === "processing"
-    ),
-    pending: tasks.filter(
-      (t) => t.executionStatus === "done" && t.approvalStatus === "pending"
-    ),
-    done: tasks.filter(
-      (t) => t.executionStatus === "done" && t.approvalStatus === "approved"
-    ),
+  // ── Task column mapping ──
+  const getTaskColumn = (task: GroupTask): ColumnType => {
+    if (task.executionStatus === "todo") return "todo";
+    if (task.executionStatus === "processing") return "processing";
+    if (task.executionStatus === "done" && task.approvalStatus === "pending") return "pending";
+    if (task.executionStatus === "done" && task.approvalStatus === "approved") return "done";
+    // rejected tasks go back to processing
+    return "processing";
   };
 
-  // Also include rejected tasks back in processing
-  const rejectedTasks = tasks.filter(
-    (t) => t.approvalStatus === "rejected" && t.executionStatus === "processing"
-  );
-  // They're already in processing column via executionStatus
+  const tasksByColumn: Record<ColumnType, GroupTask[]> = {
+    todo: tasks.filter((t) => getTaskColumn(t) === "todo"),
+    processing: tasks.filter((t) => getTaskColumn(t) === "processing"),
+    pending: tasks.filter((t) => getTaskColumn(t) === "pending"),
+    done: tasks.filter((t) => getTaskColumn(t) === "done"),
+  };
 
+  // ── Drag & Drop (Desktop) ──
+  const handleDragStart = (e: React.DragEvent, taskId: string) => {
+    setDraggedTaskId(taskId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", taskId);
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
+      if (el && styles.dragging) el.classList.add(styles.dragging);
+    });
+  };
+
+  const handleDragEnd = () => {
+    if (draggedTaskId) {
+      const el = document.querySelector(`[data-task-id="${draggedTaskId}"]`) as HTMLElement;
+      if (el && styles.dragging) el.classList.remove(styles.dragging);
+    }
+    setDraggedTaskId(null);
+    setDragOverColumn(null);
+    setIsDragValid(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent, colKey: ColumnType) => {
+    e.preventDefault();
+    if (!draggedTaskId) return;
+    const task = tasks.find((t) => t.id === draggedTaskId);
+    if (!task) return;
+    const fromCol = getTaskColumn(task);
+    const valid = VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false;
+    e.dataTransfer.dropEffect = valid ? "move" : "none";
+    setDragOverColumn(colKey);
+    setIsDragValid(valid);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    const relatedTarget = e.relatedTarget as HTMLElement;
+    const currentTarget = e.currentTarget as HTMLElement;
+    if (!currentTarget.contains(relatedTarget)) {
+      setDragOverColumn(null);
+      setIsDragValid(false);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetCol: ColumnType) => {
+    e.preventDefault();
+    const taskId = e.dataTransfer.getData("text/plain");
+    setDragOverColumn(null);
+    setIsDragValid(false);
+    setDraggedTaskId(null);
+    if (!taskId) return;
+    await handleColumnChange(taskId, targetCol);
+  };
+
+  // ── Column change logic ──
+  const handleColumnChange = async (taskId: string, targetCol: ColumnType) => {
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const fromCol = getTaskColumn(task);
+    if (fromCol === targetCol) return;
+
+    try {
+      setError(null);
+
+      // Map column transition to API calls
+      if (targetCol === "processing" && fromCol === "todo") {
+        await updateGroupTaskStatus(taskId, "processing");
+      } else if (targetCol === "todo" && fromCol === "processing") {
+        await updateGroupTaskStatus(taskId, "todo");
+      } else if (targetCol === "pending" && fromCol === "processing") {
+        // Staff marks as done → auto goes to pending
+        await updateGroupTaskStatus(taskId, "done");
+      } else if (targetCol === "done" && fromCol === "pending") {
+        // Owner approves
+        await approveGroupTask(taskId, "approve");
+      } else if (targetCol === "processing" && fromCol === "pending") {
+        // Owner rejects (no feedback when dragging)
+        await approveGroupTask(taskId, "reject", "Từ chối qua kéo thả");
+      } else if (targetCol === "processing" && fromCol === "done") {
+        // Reopen
+        await updateGroupTaskStatus(taskId, "processing");
+      }
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể cập nhật");
+    }
+  };
+
+  // ── Button actions ──
   const handleStatusChange = async (taskId: string, newStatus: string) => {
     try {
       setError(null);
@@ -207,23 +325,124 @@ export default function GroupTasksBoard() {
   };
 
   const getNextActions = (task: GroupTask) => {
-    const actions: { label: string; status: string; icon: string }[] = [];
-    const s = task.executionStatus;
+    const actions: { label: string; targetCol: ColumnType; icon: string }[] = [];
+    const col = getTaskColumn(task);
 
-    if (s === "todo") {
-      actions.push({ label: "Bắt đầu", status: "processing", icon: "▶" });
+    if (col === "todo") {
+      actions.push({ label: "Bắt đầu", targetCol: "processing", icon: "▶" });
     }
-    if (s === "processing") {
-      actions.push({ label: "Hoàn thành", status: "done", icon: "✓" });
-      actions.push({ label: "Quay lại", status: "todo", icon: "↩" });
+    if (col === "processing") {
+      actions.push({ label: "Hoàn thành", targetCol: "pending", icon: "✓" });
+      actions.push({ label: "Quay lại", targetCol: "todo", icon: "↩" });
     }
-    // Staff: done+pending → no status buttons (waiting for owner)
-    // Owner can reject → goes back to processing (handled by reject button)
-    if (s === "done" && task.approvalStatus === "approved") {
-      actions.push({ label: "Mở lại", status: "processing", icon: "↻" });
+    if (col === "done") {
+      actions.push({ label: "Mở lại", targetCol: "processing", icon: "↻" });
     }
     return actions;
   };
+
+  // ── Render task card (with drag support) ──
+  const renderTaskCard = (task: GroupTask) => {
+    const actions = getNextActions(task);
+    const col = getTaskColumn(task);
+    const isPending = col === "pending";
+    const isRejected = task.approvalStatus === "rejected";
+    const canAct = isOwner || task.assignedTo === currentUserId;
+
+    return (
+      <div
+        key={task.id}
+        data-task-id={task.id}
+        draggable
+        onDragStart={(e) => handleDragStart(e, task.id)}
+        onDragEnd={handleDragEnd}
+        className={styles.draggableWrapper}
+      >
+        <div className={`${styles.card} ${styles[col]}`}>
+          <div className={styles.cardContent}>
+            <h3 className={styles.title}>{task.title}</h3>
+            {task.description && <p className={styles.description}>{task.description}</p>}
+
+            <div className={styles.meta}>
+              <span className={`${styles.statusBadge} ${styles[`badge_${col}`]}`}>
+                {col === "todo" ? "CẦN LÀM"
+                  : col === "processing" ? "ĐANG LÀM"
+                  : col === "pending" ? "CHỜ DUYỆT"
+                  : "HOÀN THÀNH"}
+              </span>
+              {isRejected && (
+                <span className={styles.badgeRejected}>TỪ CHỐI</span>
+              )}
+              <span className={styles.time}>{getTimeAgo(task.createdAt)}</span>
+            </div>
+
+            {/* Rejected feedback */}
+            {task.approvalFeedback && isRejected && (
+              <div className={styles.feedbackBox}>
+                💬 {task.approvalFeedback}
+              </div>
+            )}
+          </div>
+
+          <div className={styles.actions}>
+            {/* Status buttons */}
+            {canAct && actions.map((action) => (
+              <button
+                key={action.targetCol}
+                className={`${styles.actionBtn} ${styles[`action_${action.targetCol}`]}`}
+                onClick={() => handleColumnChange(task.id, action.targetCol)}
+              >
+                <span className={styles.actionIcon}>{action.icon}</span>
+                <span className={styles.actionLabel}>{action.label}</span>
+              </button>
+            ))}
+
+            {/* Owner: Approve/Reject in pending column */}
+            {isOwner && isPending && (
+              <>
+                <button className={styles.approveBtn} onClick={() => handleApprove(task.id)}>
+                  <span className={styles.actionIcon}>✅</span>
+                  <span className={styles.actionLabel}>Duyệt</span>
+                </button>
+                <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
+                  <span className={styles.actionIcon}>✕</span>
+                  <span className={styles.actionLabel}>Không duyệt</span>
+                </button>
+              </>
+            )}
+
+            {/* Delete */}
+            {isOwner && (
+              <button
+                className={styles.deleteBtn}
+                onClick={() => handleDelete(task.id)}
+                title="Xóa"
+              >✕</button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderEmptyState = (colKey: ColumnType) => (
+    <div className={styles.emptyState}>
+      <span className={styles.emptyIcon}>
+        {colKey === "todo" ? "📝" : colKey === "processing" ? "🚀" : colKey === "pending" ? "👀" : "🎯"}
+      </span>
+      <p>
+        {colKey === "todo" ? "Chưa có task nào"
+          : colKey === "processing" ? "Chưa có task đang xử lý"
+          : colKey === "pending" ? "Không có task chờ duyệt"
+          : "Chưa có task hoàn thành"}
+      </p>
+      {colKey === "todo" && (
+        <button className={styles.emptyAction} onClick={() => setShowCreateForm(true)}>
+          + Tạo task đầu tiên
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className={styles.board}>
@@ -234,15 +453,13 @@ export default function GroupTasksBoard() {
             ← Quay lại
           </button>
           <h1>Tasks của {staffName}</h1>
-          <p>Nhóm: {groupName || "..."}</p>
+          <p>Nhóm: {groupName || "..."} • Kéo thả task giữa các cột để thay đổi trạng thái</p>
         </div>
         <div className={styles.headerActions}>
           <button onClick={loadData} className={styles.refreshBtn} title="Làm mới">↻</button>
-          {isOwner && (
-            <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
-              + Tạo task mới
-            </button>
-          )}
+          <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
+            + Tạo task mới
+          </button>
         </div>
       </div>
 
@@ -258,7 +475,7 @@ export default function GroupTasksBoard() {
       {showCreateForm && (
         <div className={styles.createFormOverlay} onClick={() => setShowCreateForm(false)}>
           <form className={styles.createForm} onSubmit={handleCreate} onClick={(e) => e.stopPropagation()}>
-            <h3>Tạo task cho {staffName}</h3>
+            <h3>Tạo task mới</h3>
             <input
               type="text" placeholder="Tiêu đề task *" value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
@@ -316,96 +533,31 @@ export default function GroupTasksBoard() {
       ) : (
         <div className={styles.boardContainer}>
           {COLUMNS.map((col) => (
-            <div key={col.key} className={styles.column}>
+            <div
+              key={col.key}
+              ref={(el) => { if (el) columnRefs.current.set(col.key, el); }}
+              className={`${styles.column} ${
+                dragOverColumn === col.key
+                  ? isDragValid ? styles.dropTargetValid : styles.dropTargetInvalid
+                  : ""
+              }`}
+              onDragOver={(e) => handleDragOver(e, col.key)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(e, col.key)}
+            >
               <div className={`${styles.columnHeader} ${styles[`column_${col.key}`]}`}>
                 <h2>{col.icon} {col.label}</h2>
                 <span className={styles.count}>{tasksByColumn[col.key].length}</span>
               </div>
               <div className={styles.cardsList}>
-                {tasksByColumn[col.key].length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <div className={styles.emptyIcon}>
-                      {col.key === "todo" ? "📝" : col.key === "processing" ? "⏱" : col.key === "pending" ? "👀" : "🎉"}
-                    </div>
-                    <span>Trống</span>
+                {tasksByColumn[col.key].length === 0
+                  ? renderEmptyState(col.key)
+                  : tasksByColumn[col.key].map(renderTaskCard)
+                }
+                {draggedTaskId && dragOverColumn === col.key && isDragValid && (
+                  <div className={styles.dropHint}>
+                    Thả vào đây để chuyển sang &ldquo;{col.label}&rdquo;
                   </div>
-                ) : (
-                  tasksByColumn[col.key].map((task) => {
-                    const actions = getNextActions(task);
-                    const isPending = col.key === "pending";
-                    const canAct = isOwner || task.assignedTo === currentUserId;
-
-                    return (
-                      <div key={task.id} className={`${styles.card} ${styles[col.key]}`}>
-                        <div className={styles.cardContent}>
-                          <h3 className={styles.title}>{task.title}</h3>
-                          {task.description && <p className={styles.description}>{task.description}</p>}
-
-                          <div className={styles.meta}>
-                            <span className={`${styles.statusBadge} ${styles[`badge_${task.executionStatus}`]}`}>
-                              {task.executionStatus === "todo" ? "CẦN LÀM"
-                                : task.executionStatus === "processing" ? "ĐANG LÀM"
-                                : "HOÀN THÀNH"}
-                            </span>
-                            {task.approvalStatus === "rejected" && (
-                              <span className={styles.badgeRejected}>TỪ CHỐI</span>
-                            )}
-                            {task.approvalStatus === "approved" && (
-                              <span className={styles.badgeApproved}>ĐÃ DUYỆT</span>
-                            )}
-                            {isPending && (
-                              <span className={styles.badgePending}>CHỜ DUYỆT</span>
-                            )}
-                            <span className={styles.time}>{getTimeAgo(task.createdAt)}</span>
-                          </div>
-
-                          {/* Rejected feedback */}
-                          {task.approvalFeedback && task.approvalStatus === "rejected" && (
-                            <div className={styles.feedbackBox}>
-                              💬 {task.approvalFeedback}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className={styles.actions}>
-                          {/* Status buttons */}
-                          {canAct && actions.map((action) => (
-                            <button
-                              key={action.status}
-                              className={`${styles.actionBtn} ${styles[`action_${action.status}`]}`}
-                              onClick={() => handleStatusChange(task.id, action.status)}
-                            >
-                              <span className={styles.actionIcon}>{action.icon}</span>
-                              <span className={styles.actionLabel}>{action.label}</span>
-                            </button>
-                          ))}
-
-                          {/* Owner: Approve/Reject in pending column */}
-                          {isOwner && isPending && (
-                            <>
-                              <button className={styles.approveBtn} onClick={() => handleApprove(task.id)}>
-                                <span className={styles.actionIcon}>✅</span>
-                                <span className={styles.actionLabel}>Duyệt</span>
-                              </button>
-                              <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
-                                <span className={styles.actionIcon}>✕</span>
-                                <span className={styles.actionLabel}>Không duyệt</span>
-                              </button>
-                            </>
-                          )}
-
-                          {/* Delete */}
-                          {isOwner && (
-                            <button
-                              className={styles.deleteBtn}
-                              onClick={() => handleDelete(task.id)}
-                              title="Xóa"
-                            >✕</button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
                 )}
               </div>
             </div>
