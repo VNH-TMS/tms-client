@@ -268,3 +268,112 @@ export async function searchUsers(query: string): Promise<SearchUser[]> {
 
   return res.json();
 }
+
+// ═══════════════════════════════════════════
+// GROUP TASKS
+// ═══════════════════════════════════════════
+
+export interface GroupTask {
+  id: string;
+  title: string;
+  description: string | null;
+  context: string;
+  taskType: string;
+  ownerId: string;
+  groupId: string;
+  assignedTo: string | null;
+  executionStatus: string;
+  approvalStatus: string | null;
+  approvalFeedback: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function createGroupTask(data: {
+  title: string;
+  description?: string;
+  groupId: string;
+  assignedTo?: string;
+}): Promise<GroupTask> {
+  const res = await authFetch("/api/tasks/groups", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to create task (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function getGroupTasks(groupId: string): Promise<{ data: GroupTask[]; meta: { total: number } }> {
+  const res = await authFetch(`/api/tasks/groups?groupId=${groupId}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to fetch tasks (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function updateGroupTask(taskId: string, data: { title?: string; description?: string }): Promise<GroupTask> {
+  const res = await authFetch(`/api/tasks/groups/${taskId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to update task (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function assignGroupTask(taskId: string, assignedTo: string): Promise<GroupTask> {
+  const res = await authFetch(`/api/tasks/groups/${taskId}/assign`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assignedTo }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to assign task (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function updateGroupTaskStatus(taskId: string, executionStatus: string): Promise<GroupTask> {
+  const res = await authFetch(`/api/tasks/groups/${taskId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ executionStatus }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to update status (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function approveGroupTask(taskId: string, action: "approve" | "reject", feedback?: string): Promise<GroupTask> {
+  const res = await authFetch(`/api/tasks/groups/${taskId}/approve`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, feedback }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to ${action} task (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function deleteGroupTask(taskId: string): Promise<void> {
+  const res = await authFetch(`/api/tasks/groups/${taskId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Failed to delete task (${res.status})`);
+  }
+}

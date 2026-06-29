@@ -13,7 +13,10 @@ import {
   searchUsers,
   SearchUser,
 } from "@/lib/services/groupService";
+import GroupTasksTab from "./GroupTasksTab";
 import styles from "./GroupDetailModal.module.css";
+
+type ModalTab = "members" | "tasks";
 
 /**
  * Extract userId from JWT cookie (client-side)
@@ -100,6 +103,9 @@ export default function GroupDetailModal({
 
   // Delete
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Tabs
+  const [activeTab, setActiveTab] = useState<ModalTab>("tasks");
 
   // Current user
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -442,7 +448,35 @@ export default function GroupDetailModal({
                 </div>
               )}
 
-              {/* Members */}
+              {/* Tab Navigation */}
+              <div className={styles.tabNav}>
+                <button
+                  className={`${styles.tab} ${activeTab === "tasks" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("tasks")}
+                >
+                  📋 Tasks
+                </button>
+                <button
+                  className={`${styles.tab} ${activeTab === "members" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("members")}
+                >
+                  👥 Thành viên ({members.length})
+                </button>
+              </div>
+
+              {/* Tasks Tab */}
+              {activeTab === "tasks" && (
+                <GroupTasksTab
+                  groupId={groupId}
+                  isOwner={isOwner}
+                  members={members}
+                  currentUserId={currentUserId}
+                  usernames={usernames}
+                />
+              )}
+
+              {/* Members Tab */}
+              {activeTab === "members" && (
               <div className={styles.membersSection}>
                 <div className={styles.sectionHeader}>
                   <div className={styles.sectionLabel}>
@@ -541,6 +575,7 @@ export default function GroupDetailModal({
                   </div>
                 )}
               </div>
+              )}
 
               {/* Owner actions */}
               {isOwner && !isEditing && (
