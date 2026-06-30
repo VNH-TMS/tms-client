@@ -10,8 +10,7 @@ import {
   approveGroupTask,
   deleteGroupTask,
   getGroupDetails,
-  getGroupMembers,
-  searchUsers,
+  getUsersByIds,
 } from "@/lib/services/groupService";
 import styles from "./GroupTasksBoard.module.css";
 
@@ -102,42 +101,23 @@ export default function GroupTasksBoard() {
       const uid = getUserIdFromCookie();
       setCurrentUserId(uid);
 
-      const [tasksRes, groupRes, membersRes] = await Promise.all([
+      const [tasksRes, groupRes] = await Promise.all([
         getGroupTasks(groupId),
         getGroupDetails(groupId),
-        getGroupMembers(groupId),
       ]);
 
       setTasks(tasksRes.data.filter((t: GroupTask) => t.assignedTo === staffId));
       setGroupName(groupRes.name);
       setIsOwner(groupRes.ownerId === uid);
 
-      // Resolve staff username from members list via Keycloak search
+      // Resolve staff username via direct Keycloak ID lookup
       if (staffId === uid) {
         setStaffName("Bạn");
       } else {
-        // Try all members to find username
         try {
-          // Search by multiple patterns to find exact user
-          const allUserIds = membersRes.map((m: { userId: string }) => m.userId);
-          let resolved = false;
-          for (const memberId of allUserIds) {
-            if (memberId !== staffId) continue;
-            // Search by short prefix
-            const users = await searchUsers(memberId.substring(0, 6));
-            const found = users.find((u) => u.id === staffId);
-            if (found) {
-              setStaffName(found.username || found.displayName);
-              resolved = true;
-              break;
-            }
-          }
-          if (!resolved) {
-            // Fallback: search full ID
-            const users2 = await searchUsers(staffId);
-            const found2 = users2.find((u) => u.id === staffId);
-            setStaffName(found2?.username || staffId.substring(0, 8) + "...");
-          }
+          const usersMap = await getUsersByIds([staffId]);
+          const info = usersMap[staffId];
+          setStaffName(info?.username || info?.displayName || staffId.substring(0, 8) + "...");
         } catch {
           setStaffName(staffId.substring(0, 8) + "...");
         }

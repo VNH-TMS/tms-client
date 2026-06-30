@@ -269,6 +269,28 @@ export async function searchUsers(query: string): Promise<SearchUser[]> {
   return res.json();
 }
 
+/**
+ * Look up users by their Keycloak UUIDs directly.
+ * Returns a map of userId -> { id, username, displayName }
+ */
+export async function getUsersByIds(
+  ids: string[]
+): Promise<Record<string, { id: string; username: string; displayName: string }>> {
+  if (!ids || ids.length === 0) return {};
+
+  const res = await authFetch("/api/users/by-ids", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+
+  if (!res.ok) {
+    return {};
+  }
+
+  return res.json();
+}
+
 // ═══════════════════════════════════════════
 // GROUP TASKS
 // ═══════════════════════════════════════════

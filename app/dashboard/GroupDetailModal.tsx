@@ -12,6 +12,7 @@ import {
   deleteGroup,
   searchUsers,
   SearchUser,
+  getUsersByIds,
 } from "@/lib/services/groupService";
 import GroupTasksTab from "./GroupTasksTab";
 import styles from "./GroupDetailModal.module.css";
@@ -138,25 +139,23 @@ export default function GroupDetailModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId]);
 
-  // Resolve usernames from Keycloak for member display
+  // Resolve usernames from Keycloak by user IDs
   const resolveUsernames = async (userIds: string[]) => {
     const unknownIds = userIds.filter((id) => !usernames[id]);
     if (unknownIds.length === 0) return;
 
-    // Search each user by ID to get username
-    const results: Record<string, string> = {};
-    for (const uid of unknownIds) {
-      try {
-        const users = await searchUsers(uid.substring(0, 8));
-        const found = users.find((u) => u.id === uid);
-        if (found) {
-          results[uid] = found.displayName || found.username;
-        }
-      } catch {
-        // ignore
+    try {
+      const usersMap = await getUsersByIds(unknownIds);
+      const results: Record<string, string> = {};
+      for (const [uid, info] of Object.entries(usersMap)) {
+        results[uid] = info.displayName || info.username;
       }
+      if (Object.keys(results).length > 0) {
+        setUsernames((prev) => ({ ...prev, ...results }));
+      }
+    } catch {
+      // ignore
     }
-    setUsernames((prev) => ({ ...prev, ...results }));
   };
 
   useEffect(() => {
