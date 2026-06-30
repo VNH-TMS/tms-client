@@ -20,6 +20,7 @@ export interface Group {
 export interface GroupMember {
   id: string;
   userId: string;
+  username?: string | null;
   role: "owner" | "staff";
   joinedAt: string;
 }
@@ -188,12 +189,13 @@ export async function getGroupMembers(
  */
 export async function addGroupMember(
   groupId: string,
-  userId: string
+  userId: string,
+  username?: string
 ): Promise<GroupMember> {
   const res = await authFetch(`/api/groups/${groupId}/members`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ userId }),
+    body: JSON.stringify({ userId, username }),
   });
 
   if (!res.ok) {

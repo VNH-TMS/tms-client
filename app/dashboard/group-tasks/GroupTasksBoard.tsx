@@ -10,7 +10,6 @@ import {
   approveGroupTask,
   deleteGroupTask,
   getGroupDetails,
-  getUsersByIds,
 } from "@/lib/services/groupService";
 import styles from "./GroupTasksBoard.module.css";
 
@@ -68,6 +67,7 @@ export default function GroupTasksBoard() {
   const router = useRouter();
   const groupId = searchParams.get("groupId") || "";
   const staffId = searchParams.get("staffId") || "";
+  const staffNameParam = searchParams.get("staffName") || "";
 
   const [tasks, setTasks] = useState<GroupTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,15 +110,17 @@ export default function GroupTasksBoard() {
       setGroupName(groupRes.name);
       setIsOwner(groupRes.ownerId === uid);
 
-      // Resolve staff username via direct Keycloak ID lookup
+      // Resolve staff username without Keycloak admin API
       if (staffId === uid) {
         setStaffName("Bạn");
+      } else if (staffNameParam) {
+        setStaffName(staffNameParam);
       } else {
-        try {
-          const usersMap = await getUsersByIds([staffId]);
-          const info = usersMap[staffId];
-          setStaffName(info?.username || info?.displayName || staffId.substring(0, 8) + "...");
-        } catch {
+        // Try to find in group members
+        const member = groupRes.members?.find((m) => m.userId === staffId);
+        if (member && member.username) {
+          setStaffName(member.username);
+        } else {
           setStaffName(staffId.substring(0, 8) + "...");
         }
       }

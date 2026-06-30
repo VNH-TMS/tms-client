@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserIdFromCookie, fetchWithTimeout } from "../lib/proxyUtils";
+import { getUserIdFromCookie, getUsernameFromCookie, fetchWithTimeout } from "../lib/proxyUtils";
 
 /**
  * API Proxy for groups
@@ -42,6 +42,8 @@ export async function GET(request: NextRequest) {
 // POST /api/groups → proxy to tms-group POST /groups
 export async function POST(request: NextRequest) {
   const userId = getUserIdFromCookie(request);
+  const username = getUsernameFromCookie(request);
+
   if (!userId) {
     return NextResponse.json(
       { error: "Unauthorized", message: "Vui lòng đăng nhập lại" },
@@ -51,12 +53,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    const headers: Record<string, string> = {
+      "x-user-id": userId,
+      "Content-Type": "application/json",
+    };
+    if (username) {
+      headers["x-user-name"] = username;
+    }
+
     const response = await fetchWithTimeout(`${GROUP_API}/groups`, {
       method: "POST",
-      headers: {
-        "x-user-id": userId,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(body),
     });
 

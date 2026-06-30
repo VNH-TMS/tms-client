@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserIdFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
+import { getUserIdFromCookie, getUsernameFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
 
 const GROUP_API = process.env.NEXT_PUBLIC_GROUP_API_URL || "http://localhost:3020";
 
@@ -9,6 +9,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const userId = getUserIdFromCookie(request);
+  const username = getUsernameFromCookie(request);
+
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -16,12 +18,17 @@ export async function POST(
   const { id } = await params;
 
   try {
+    const headers: Record<string, string> = {
+      "x-user-id": userId,
+      "Content-Type": "application/json",
+    };
+    if (username) {
+      headers["x-user-name"] = username;
+    }
+
     const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}/join`, {
       method: "POST",
-      headers: {
-        "x-user-id": userId,
-        "Content-Type": "application/json",
-      },
+      headers,
     });
 
     const data = await response.json();

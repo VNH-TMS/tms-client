@@ -12,7 +12,6 @@ import {
   deleteGroup,
   searchUsers,
   SearchUser,
-  getUsersByIds,
 } from "@/lib/services/groupService";
 import GroupTasksTab from "./GroupTasksTab";
 import styles from "./GroupDetailModal.module.css";
@@ -116,8 +115,11 @@ export default function GroupDetailModal({
     try {
       setLoading(true);
       setError(null);
-      setCurrentUserId(getUserIdFromCookie());
-      setCurrentUsername(getUsernameFromCookie());
+      const uid = getUserIdFromCookie();
+      const uname = getUsernameFromCookie();
+      setCurrentUserId(uid);
+      setCurrentUsername(uname);
+
       const [groupData, membersData] = await Promise.all([
         getGroupDetails(groupId),
         getGroupMembers(groupId),
@@ -127,12 +129,18 @@ export default function GroupDetailModal({
       setEditName(groupData.name);
       setEditDesc(groupData.description || "");
 
-      // Resolve usernames for all members + owner
-      const userIdsToResolve = [
-        ...membersData.map((m) => m.userId),
-        groupData.ownerId,
-      ];
-      resolveUsernames([...new Set(userIdsToResolve)]);
+      // Build username map directly from member data (no Keycloak admin API)
+      const nameMap: Record<string, string> = {};
+      for (const m of membersData) {
+        if (m.username) {
+          nameMap[m.userId] = m.username;
+        }
+      }
+      // Add current user's own username
+      if (uid && uname) {
+        nameMap[uid] = uname;
+      }
+      setUsernames(nameMap);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Không thể tải thông tin nhóm"
@@ -142,25 +150,6 @@ export default function GroupDetailModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId]);
-
-  // Resolve usernames from Keycloak by user IDs
-  const resolveUsernames = async (userIds: string[]) => {
-    const unknownIds = userIds.filter((id) => !usernames[id]);
-    if (unknownIds.length === 0) return;
-
-    try {
-      const usersMap = await getUsersByIds(unknownIds);
-      const results: Record<string, string> = {};
-      for (const [uid, info] of Object.entries(usersMap)) {
-        results[uid] = info.displayName || info.username;
-      }
-      if (Object.keys(results).length > 0) {
-        setUsernames((prev) => ({ ...prev, ...results }));
-      }
-    } catch {
-      // ignore
-    }
-  };
 
   useEffect(() => {
     loadData();
@@ -225,7 +214,7 @@ export default function GroupDetailModal({
       setShowDropdown(false);
       setSearchQuery("");
       setSearchResults([]);
-      await addGroupMember(groupId, user.id);
+      await addGroupMember(groupId, user.id, user.username || user.displayName);
       setSuccess(`Đã thêm ${user.displayName} vào nhóm!`);
       // Update username cache
       setUsernames((prev) => ({ ...prev, [user.id]: user.displayName || user.username }));

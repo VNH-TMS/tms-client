@@ -35,6 +35,31 @@ export function getUserIdFromCookie(request: NextRequest): string | null {
 }
 
 /**
+ * Extract username from JWT cookie (server-side)
+ */
+export function getUsernameFromCookie(request: NextRequest): string | null {
+  const tokenNames = ["tms_id_token", "tms_access_token"];
+
+  for (const name of tokenNames) {
+    const token = request.cookies.get(name)?.value;
+    if (!token) continue;
+
+    try {
+      const parts = token.split(".");
+      if (parts.length >= 2) {
+        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(Buffer.from(base64, "base64").toString());
+        return payload.preferred_username || payload.name || null;
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
+
+  return null;
+}
+
+/**
  * Fetch with AbortController timeout
  * Prevents requests from hanging when backend is unavailable
  */

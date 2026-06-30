@@ -69,9 +69,9 @@ export default function GroupTasksTab({
   };
 
   // Navigate to full-page board
-  const handleStaffClick = (staffUserId: string) => {
+  const handleStaffClick = (staffUserId: string, staffName: string) => {
     router.push(
-      `/dashboard/group-tasks?groupId=${groupId}&staffId=${staffUserId}`
+      `/dashboard/group-tasks?groupId=${groupId}&staffId=${staffUserId}&staffName=${encodeURIComponent(staffName)}`
     );
   };
 
@@ -96,7 +96,7 @@ export default function GroupTasksTab({
               <div
                 key={member.id}
                 className={styles.staffCard}
-                onClick={() => handleStaffClick(member.userId)}
+                onClick={() => handleStaffClick(member.userId, name)}
               >
                 <div className={styles.staffInfo}>
                   <div className={styles.staffAvatar}>
