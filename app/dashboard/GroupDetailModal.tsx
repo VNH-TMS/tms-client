@@ -127,8 +127,12 @@ export default function GroupDetailModal({
       setEditName(groupData.name);
       setEditDesc(groupData.description || "");
 
-      // Resolve usernames for all members
-      resolveUsernames(membersData.map((m) => m.userId));
+      // Resolve usernames for all members + owner
+      const userIdsToResolve = [
+        ...membersData.map((m) => m.userId),
+        groupData.ownerId,
+      ];
+      resolveUsernames([...new Set(userIdsToResolve)]);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Không thể tải thông tin nhóm"

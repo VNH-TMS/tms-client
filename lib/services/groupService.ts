@@ -278,7 +278,7 @@ export async function getUsersByIds(
 ): Promise<Record<string, { id: string; username: string; displayName: string }>> {
   if (!ids || ids.length === 0) return {};
 
-  const res = await authFetch("/api/users/by-ids", {
+  const res = await authFetch("/api/users/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ids }),
