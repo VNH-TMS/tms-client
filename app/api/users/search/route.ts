@@ -123,6 +123,9 @@ function mapUser(u: KeycloakUser) {
  * Look up users by their Keycloak UUIDs
  * Body: { ids: string[] }
  * Returns: Record<string, { id, username, displayName }>
+ * 
+ * Strategy: Uses the same Keycloak search API that works for GET,
+ * fetches all realm users and filters by requested IDs.
  */
 export async function POST(request: NextRequest) {
   const userId = getUserIdFromCookie(request);
@@ -141,28 +144,43 @@ export async function POST(request: NextRequest) {
     const adminToken = await getAdminToken();
     const results: Record<string, { id: string; username: string; displayName: string }> = {};
 
-    // Fetch each user by ID from Keycloak
-    await Promise.all(
-      limitedIds.map(async (uid) => {
-        try {
-          const userUrl = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users/${uid}`;
-          const res = await fetchWithTimeout(userUrl, {
-            headers: {
-              Authorization: `Bearer ${adminToken}`,
-              "Content-Type": "application/json",
-            },
-          }, 5000);
+    // Use the SAME API endpoint that works for GET search
+    // Fetch all users (up to 200) and filter by requested IDs
+    const listUrl = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users?max=200&briefRepresentation=true`;
 
-          if (res.ok) {
-            const u = await res.json();
-            const displayName = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username;
-            results[uid] = { id: u.id, username: u.username, displayName };
-          }
-        } catch {
-          // Skip failed lookups
-        }
-      })
-    );
+    let allUsers: KeycloakUser[] = [];
+    const res = await fetchWithTimeout(listUrl, {
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        "Content-Type": "application/json",
+      },
+    }, 8000);
+
+    if (res.ok) {
+      allUsers = await res.json();
+    } else if (res.status === 401) {
+      // Token expired, retry
+      cachedToken = null;
+      const retryToken = await getAdminToken();
+      const retryRes = await fetchWithTimeout(listUrl, {
+        headers: {
+          Authorization: `Bearer ${retryToken}`,
+          "Content-Type": "application/json",
+        },
+      }, 8000);
+      if (retryRes.ok) {
+        allUsers = await retryRes.json();
+      }
+    }
+
+    // Filter by requested IDs
+    const idSet = new Set(limitedIds);
+    for (const u of allUsers) {
+      if (idSet.has(u.id)) {
+        const displayName = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username;
+        results[u.id] = { id: u.id, username: u.username, displayName };
+      }
+    }
 
     return NextResponse.json(results);
   } catch (err) {
