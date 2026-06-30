@@ -12,6 +12,7 @@ import {
   deleteGroup,
   searchUsers,
   SearchUser,
+  getUsersByIds,
 } from "@/lib/services/groupService";
 import GroupTasksTab from "./GroupTasksTab";
 import styles from "./GroupDetailModal.module.css";
@@ -129,17 +130,42 @@ export default function GroupDetailModal({
       setEditName(groupData.name);
       setEditDesc(groupData.description || "");
 
-      // Build username map directly from member data (no Keycloak admin API)
+      // Build username map directly from member data
       const nameMap: Record<string, string> = {};
+      const unknownIds = new Set<string>();
+
       for (const m of membersData) {
         if (m.username) {
           nameMap[m.userId] = m.username;
+        } else {
+          unknownIds.add(m.userId);
         }
       }
+      
+      // Owner username check
+      if (groupData.ownerId === uid && uname) {
+        nameMap[uid] = uname;
+      } else if (!nameMap[groupData.ownerId]) {
+        unknownIds.add(groupData.ownerId);
+      }
+
       // Add current user's own username
       if (uid && uname) {
         nameMap[uid] = uname;
       }
+
+      // Fallback: Fetch missing usernames from Keycloak API
+      if (unknownIds.size > 0) {
+        try {
+          const usersMap = await getUsersByIds(Array.from(unknownIds));
+          for (const [id, info] of Object.entries(usersMap)) {
+            nameMap[id] = info.displayName || info.username;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
       setUsernames(nameMap);
     } catch (err) {
       setError(

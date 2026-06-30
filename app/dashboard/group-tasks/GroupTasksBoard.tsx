@@ -10,6 +10,7 @@ import {
   approveGroupTask,
   deleteGroupTask,
   getGroupDetails,
+  getUsersByIds,
 } from "@/lib/services/groupService";
 import styles from "./GroupTasksBoard.module.css";
 
@@ -110,7 +111,7 @@ export default function GroupTasksBoard() {
       setGroupName(groupRes.name);
       setIsOwner(groupRes.ownerId === uid);
 
-      // Resolve staff username without Keycloak admin API
+      // Resolve staff username without Keycloak admin API when possible
       if (staffId === uid) {
         setStaffName("Bạn");
       } else if (staffNameParam) {
@@ -121,7 +122,14 @@ export default function GroupTasksBoard() {
         if (member && member.username) {
           setStaffName(member.username);
         } else {
-          setStaffName(staffId.substring(0, 8) + "...");
+          // Fallback to Keycloak for old users with NULL username in DB
+          try {
+            const usersMap = await getUsersByIds([staffId]);
+            const info = usersMap[staffId];
+            setStaffName(info?.username || info?.displayName || staffId.substring(0, 8) + "...");
+          } catch {
+            setStaffName(staffId.substring(0, 8) + "...");
+          }
         }
       }
     } catch (err) {
