@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserIdFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
+import { getUserIdFromCookie, getUsernameFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
 
 const GROUP_API = process.env.NEXT_PUBLIC_GROUP_API_URL || "http://localhost:3020";
 
@@ -16,11 +16,17 @@ export async function GET(
   const { id } = await params;
 
   try {
+    const username = getUsernameFromCookie(request);
+    const headers: Record<string, string> = {
+      "x-user-id": userId,
+      "Content-Type": "application/json",
+    };
+    if (username) {
+      headers["x-user-name"] = username;
+    }
+
     const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}/members`, {
-      headers: {
-        "x-user-id": userId,
-        "Content-Type": "application/json",
-      },
+      headers,
     });
 
     const data = await response.json();
@@ -48,13 +54,19 @@ export async function POST(
   const { id } = await params;
 
   try {
+    const username = getUsernameFromCookie(request);
     const body = await request.json();
+    const headers: Record<string, string> = {
+      "x-user-id": userId,
+      "Content-Type": "application/json",
+    };
+    if (username) {
+      headers["x-user-name"] = username;
+    }
+
     const response = await fetchWithTimeout(`${GROUP_API}/groups/${id}/members`, {
       method: "POST",
-      headers: {
-        "x-user-id": userId,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(body),
     });
 

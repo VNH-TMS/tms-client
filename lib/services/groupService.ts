@@ -38,12 +38,17 @@ export interface UpdateGroupDto {
 /**
  * Wrapper around fetch with timeout + auto-redirect on auth failures
  */
-async function authFetch(url: string, options?: RequestInit): Promise<Response> {
+async function authFetch(url: string, options?: RequestInit, username?: string): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
 
+  const headers = {
+    ...options?.headers,
+    ...(username ? { 'x-user-name': username } : {}),
+  };
+
   try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
+    const res = await fetch(url, { ...options, headers, signal: controller.signal });
 
     if (res.status === 401 || res.status === 403 || res.status === 530) {
       if (typeof window !== "undefined") {
@@ -87,12 +92,12 @@ export async function fetchMyGroups(): Promise<Group[]> {
 /**
  * Create a new group
  */
-export async function createGroup(dto: CreateGroupDto): Promise<Group> {
+export async function createGroup(dto: CreateGroupDto, username: string): Promise<Group> {
   const res = await authFetch("/api/groups", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(dto),
-  });
+  }, username);
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -190,13 +195,13 @@ export async function getGroupMembers(
 export async function addGroupMember(
   groupId: string,
   userId: string,
-  username?: string
+  username: string
 ): Promise<GroupMember> {
   const res = await authFetch(`/api/groups/${groupId}/members`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ userId, username }),
-  });
+  }, username);
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -231,11 +236,11 @@ export async function removeGroupMember(
 /**
  * Join a group via invite link (self-join)
  */
-export async function joinGroup(groupId: string): Promise<{ message: string; groupName: string }> {
+export async function joinGroup(groupId: string, username: string): Promise<{ message: string; groupName: string }> {
   const res = await authFetch(`/api/groups/${groupId}/join`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-  });
+  }, username);
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

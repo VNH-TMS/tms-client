@@ -20,11 +20,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const username = getUsernameFromCookie(request);
+    const headers: Record<string, string> = {
+      "x-user-id": userId,
+      "Content-Type": "application/json",
+    };
+    if (username) {
+      headers["x-user-name"] = username;
+    }
+
     const response = await fetchWithTimeout(`${GROUP_API}/groups`, {
-      headers: {
-        "x-user-id": userId,
-        "Content-Type": "application/json",
-      },
+      headers,
     });
 
     const data = await response.json();
