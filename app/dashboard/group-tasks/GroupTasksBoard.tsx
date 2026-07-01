@@ -145,13 +145,14 @@ export default function GroupTasksBoard() {
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
+      // Don't refresh while user is dragging — it would reset the DOM and cancel the drag
+      if (document.visibilityState === "visible" && !draggedTaskId) {
         loadData({ showLoading: false });
       }
     }, 2000);
 
     return () => window.clearInterval(intervalId);
-  }, [loadData]);
+  }, [loadData, draggedTaskId]);
 
   // ── Task column mapping ──
   const getTaskColumn = (task: GroupTask): ColumnType => {
