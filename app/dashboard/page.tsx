@@ -230,7 +230,7 @@ function DashboardInner() {
     setActiveView("groups");
     (async () => {
       try {
-        const result = await joinGroup(joinGroupId);
+        const result = await joinGroup(joinGroupId, getUserName());
         setJoinMessage(`✅ ${result.message}${result.groupName ? ` — ${result.groupName}` : ""}`);
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Không thể tham gia nhóm";
