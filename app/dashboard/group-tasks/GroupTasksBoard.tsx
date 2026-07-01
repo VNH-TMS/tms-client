@@ -87,11 +87,23 @@ export default function GroupTasksBoard() {
   const [rejectTaskId, setRejectTaskId] = useState<string | null>(null);
   const [rejectFeedback, setRejectFeedback] = useState("");
 
+  // Mobile tab state
+  const [activeTab, setActiveTab] = useState<ColumnType>("todo");
+  const [isMobile, setIsMobile] = useState(false);
+
   // Drag state
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<ColumnType | null>(null);
   const [isDragValid, setIsDragValid] = useState(false);
   const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
+
+  // Detect mobile
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 640);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   const loadData = useCallback(async (options?: { showLoading?: boolean }) => {
     if (!groupId || !staffId) return;
@@ -460,7 +472,7 @@ export default function GroupTasksBoard() {
       <div className={styles.header}>
         <div className={styles.headerText}>
           <h1>Tasks của {staffName}</h1>
-          <p>Nhóm: {groupName || "..."} • Kéo thả task giữa các cột để thay đổi trạng thái</p>
+          <p>Nhóm: {groupName || "..."} • {isMobile ? "Chọn tab để xem task" : "Kéo thả task giữa các cột để thay đổi trạng thái"}</p>
         </div>
         <div className={styles.headerActions}>
           <button onClick={() => loadData()} className={styles.refreshBtn} title="Làm mới">↻</button>
@@ -537,7 +549,46 @@ export default function GroupTasksBoard() {
           <div className={styles.spinner} />
           <p>Đang tải tasks...</p>
         </div>
+      ) : isMobile ? (
+        /* ═══ MOBILE: Tab Layout ═══ */
+        <>
+          {/* Tab bar */}
+          <div className={styles.tabBar}>
+            {COLUMNS.map((col) => (
+              <button
+                key={col.key}
+                className={`${styles.tab} ${activeTab === col.key ? styles.tabActive : ""}`}
+                onClick={() => setActiveTab(col.key)}
+              >
+                <span className={styles.tabIcon}>{col.icon}</span>
+                <span className={styles.tabLabel}>{col.label}</span>
+                <span className={styles.tabBadge}>{tasksByColumn[col.key].length}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Active tab content */}
+          <div className={styles.mobileContent}>
+            {tasksByColumn[activeTab].length === 0
+              ? renderEmptyState(activeTab)
+              : tasksByColumn[activeTab].map(renderTaskCard)
+            }
+          </div>
+
+          {/* Mobile stats */}
+          <div className={styles.mobileStats}>
+            <span>Tổng: <strong>{tasks.length}</strong></span>
+            <span>•</span>
+            <span>{COLUMNS.find(c => c.key === activeTab)?.label}: <strong>{tasksByColumn[activeTab].length}</strong></span>
+          </div>
+
+          {/* FAB */}
+          <button className={styles.fab} onClick={() => setShowCreateForm(true)} title="Tạo task mới">
+            <span>+</span>
+          </button>
+        </>
       ) : (
+        /* ═══ DESKTOP: 4-Column Grid ═══ */
         <div className={styles.boardContainer}>
           {COLUMNS.map((col) => (
             <div
@@ -572,8 +623,8 @@ export default function GroupTasksBoard() {
         </div>
       )}
 
-      {/* Stats footer */}
-      {!loading && (
+      {/* Desktop stats footer */}
+      {!loading && !isMobile && (
         <div className={styles.statsBar}>
           <span>Tổng: <strong>{tasks.length}</strong></span>
           <span>Cần làm: <strong>{tasksByColumn.todo.length}</strong></span>
