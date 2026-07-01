@@ -92,7 +92,7 @@ export async function fetchMyGroups(): Promise<Group[]> {
 /**
  * Create a new group
  */
-export async function createGroup(dto: CreateGroupDto, username: string): Promise<Group> {
+export async function createGroup(dto: CreateGroupDto, username?: string): Promise<Group> {
   const res = await authFetch("/api/groups", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
