@@ -28,20 +28,29 @@ export default function GroupTasksTab({
   const [tasks, setTasks] = useState<GroupTask[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (options?: { showLoading?: boolean }) => {
+    const showLoading = options?.showLoading ?? true;
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const result = await getGroupTasks(groupId);
       setTasks(result.data);
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [groupId]);
 
   useEffect(() => {
     loadTasks();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadTasks({ showLoading: false });
+      }
+    }, 2000);
+
+    return () => window.clearInterval(intervalId);
   }, [loadTasks]);
 
   const getDisplayName = (userId: string): string => {

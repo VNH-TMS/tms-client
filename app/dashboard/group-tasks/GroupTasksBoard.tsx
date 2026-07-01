@@ -94,10 +94,11 @@ export default function GroupTasksBoard() {
   const [isDragValid, setIsDragValid] = useState(false);
   const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (options?: { showLoading?: boolean }) => {
     if (!groupId || !staffId) return;
+    const showLoading = options?.showLoading ?? true;
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       setError(null);
       const uid = getUserIdFromCookie();
       setCurrentUserId(uid);
@@ -135,12 +136,22 @@ export default function GroupTasksBoard() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tải dữ liệu");
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  }, [groupId, staffId]);
+  }, [groupId, staffId, staffNameParam]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadData({ showLoading: false });
+      }
+    }, 2000);
+
+    return () => window.clearInterval(intervalId);
   }, [loadData]);
 
   // ── Task column mapping ──
@@ -446,7 +457,7 @@ export default function GroupTasksBoard() {
           <p>Nhóm: {groupName || "..."} • Kéo thả task giữa các cột để thay đổi trạng thái</p>
         </div>
         <div className={styles.headerActions}>
-          <button onClick={loadData} className={styles.refreshBtn} title="Làm mới">↻</button>
+          <button onClick={() => loadData()} className={styles.refreshBtn} title="Làm mới">↻</button>
           <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
             + Tạo task mới
           </button>
