@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   GroupTask,
   getGroupTasks,
@@ -65,7 +65,6 @@ const COLUMNS: { key: ColumnType; label: string; icon: string }[] = [
 
 export default function GroupTasksBoard() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const groupId = searchParams.get("groupId") || "";
   const staffId = searchParams.get("staffId") || "";
   const staffNameParam = searchParams.get("staffName") || "";
@@ -459,9 +458,6 @@ export default function GroupTasksBoard() {
       {/* Header */}
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <button className={styles.backBtn} onClick={() => router.back()}>
-            ← Quay lại
-          </button>
           <h1>Tasks của {staffName}</h1>
           <p>Nhóm: {groupName || "..."} • Kéo thả task giữa các cột để thay đổi trạng thái</p>
         </div>
