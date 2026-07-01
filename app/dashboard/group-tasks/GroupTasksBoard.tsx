@@ -198,7 +198,10 @@ export default function GroupTasksBoard() {
     const task = tasks.find((t) => t.id === draggedTaskId);
     if (!task) return;
     const fromCol = getTaskColumn(task);
-    const valid = VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false;
+    const valid =
+      (VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false) &&
+      !((fromCol === "pending" && colKey === "done") && !isOwner) &&
+      !((fromCol === "pending" && colKey === "processing") && !isOwner);
     e.dataTransfer.dropEffect = valid ? "move" : "none";
     setDragOverColumn(colKey);
     setIsDragValid(valid);
@@ -229,6 +232,12 @@ export default function GroupTasksBoard() {
     if (!task) return;
     const fromCol = getTaskColumn(task);
     if (fromCol === targetCol) return;
+
+    if (fromCol === "pending" && (targetCol === "done" || targetCol === "processing") && !isOwner) {
+      setError("Task đang chờ duyệt. Chỉ leader mới được duyệt hoặc trả task về, vui lòng đợi leader duyệt.");
+      await loadData({ showLoading: false });
+      return;
+    }
 
     try {
       setError(null);
