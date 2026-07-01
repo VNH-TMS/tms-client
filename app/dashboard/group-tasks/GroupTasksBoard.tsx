@@ -121,7 +121,9 @@ export default function GroupTasksBoard() {
 
       setTasks(tasksRes.data.filter((t: GroupTask) => t.assignedTo === staffId));
       setGroupName(groupRes.name);
-      setIsOwner(groupRes.ownerId === uid);
+      // Prefer server-resolved role because auth cookies are HttpOnly in production
+      // and cannot always be decoded from document.cookie on the client.
+      setIsOwner(groupRes.myRole === "owner" || groupRes.ownerId === uid);
 
       // Resolve staff username without Keycloak admin API when possible
       if (staffId === uid) {
@@ -357,6 +359,10 @@ export default function GroupTasksBoard() {
       actions.push({ label: "Hoàn thành", targetCol: "pending", icon: "✓" });
       actions.push({ label: "Quay lại", targetCol: "todo", icon: "↩" });
     }
+    if (col === "pending" && isOwner) {
+      actions.push({ label: "Duyệt", targetCol: "done", icon: "✅" });
+      actions.push({ label: "Trả về", targetCol: "processing", icon: "↩" });
+    }
     if (col === "done") {
       actions.push({ label: "Mở lại", targetCol: "processing", icon: "↻" });
     }
@@ -421,16 +427,10 @@ export default function GroupTasksBoard() {
 
             {/* Owner: Approve/Reject in pending column */}
             {isOwner && isPending && (
-              <>
-                <button className={styles.approveBtn} onClick={() => handleApprove(task.id)}>
-                  <span className={styles.actionIcon}>✅</span>
-                  <span className={styles.actionLabel}>Duyệt</span>
-                </button>
-                <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
-                  <span className={styles.actionIcon}>✕</span>
-                  <span className={styles.actionLabel}>Không duyệt</span>
-                </button>
-              </>
+              <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
+                <span className={styles.actionIcon}>✕</span>
+                <span className={styles.actionLabel}>Không duyệt có lý do</span>
+              </button>
             )}
 
             {/* Delete */}
