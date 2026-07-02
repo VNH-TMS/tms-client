@@ -96,6 +96,7 @@ export default function GroupTasksBoard() {
   const [dragOverColumn, setDragOverColumn] = useState<ColumnType | null>(null);
   const [isDragValid, setIsDragValid] = useState(false);
   const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
+  const tabButtonRefs = useRef<Map<ColumnType, HTMLButtonElement>>(new Map());
 
   // Mobile drag state
   const [touchDraggingTaskId, setTouchDraggingTaskId] = useState<string | null>(null);
@@ -147,7 +148,7 @@ export default function GroupTasksBoard() {
           try {
             const usersMap = await getUsersByIds([staffId]);
             const info = usersMap[staffId];
-            setStaffName(info?.username || info?.displayName || staffId.substring(0, 8) + "...");
+            setStaffName(info?.displayName || info?.username || staffId.substring(0, 8) + "...");
           } catch {
             setStaffName(staffId.substring(0, 8) + "...");
           }
@@ -251,7 +252,7 @@ export default function GroupTasksBoard() {
   const handleTouchStart = (e: React.TouchEvent, taskId: string) => {
     if (!isMobile) return;
     const touch = e.touches[0];
-    if (!touch) return; // Ensure touch exists
+    if (!touch) return;
     const target = e.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
 
@@ -260,10 +261,8 @@ export default function GroupTasksBoard() {
     setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
     setTouchDragOffset({ x: touch.clientX - rect.left, y: touch.clientY - rect.top });
 
-    // Add a class to the original card to hide it or make it transparent
     if (target && styles.dragging) target.classList.add(styles.dragging);
 
-    // Create a clone for visual dragging
     const clone = target.cloneNode(true) as HTMLDivElement;
     clone.style.position = 'fixed';
     clone.style.width = `${rect.width}px`;
@@ -272,31 +271,37 @@ export default function GroupTasksBoard() {
     clone.style.zIndex = '1000';
     clone.style.left = `${rect.left}px`;
     clone.style.top = `${rect.top}px`;
-    clone.classList.add(styles.touchDraggingClone);
+    if (styles.touchDraggingClone) clone.classList.add(styles.touchDraggingClone);
     document.body.appendChild(clone);
     touchDragCardRef.current = clone;
+
+    // Add global listeners
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+    e.preventDefault();
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
+  const handleTouchMove = useCallback((e: TouchEvent) => {
     if (!isMobile || !touchDraggingTaskId || !touchDragStartPos || !touchDragCardRef.current) return;
+    e.preventDefault(); // Prevent scrolling
     const touch = e.touches[0];
-    if (!touch) return; // Ensure touch exists
+    if (!touch) return;
     setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
 
-    // Update clone position
     if (touchDragCardRef.current && touchDragOffset) {
       touchDragCardRef.current.style.left = `${touch.clientX - touchDragOffset.x}px`;
       touchDragCardRef.current.style.top = `${touch.clientY - touchDragOffset.y}px`;
     }
 
-    // Determine drag over column
     let newDragOverColumn: ColumnType | null = null;
     let newIsDragValid = false;
 
+    // Check if hovering over any tab button
     for (const colKey of COLUMNS.map(c => c.key)) {
-      const columnElement = columnRefs.current.get(colKey);
-      if (columnElement) {
-        const rect = columnElement.getBoundingClientRect();
+      const tabButtonElement = tabButtonRefs.current.get(colKey);
+      if (tabButtonElement) {
+        const rect = tabButtonElement.getBoundingClientRect();
         if (
           touch.clientX >= rect.left &&
           touch.clientX <= rect.right &&
@@ -318,25 +323,45 @@ export default function GroupTasksBoard() {
     }
     setDragOverColumn(newDragOverColumn);
     setIsDragValid(newIsDragValid);
-  };
+  }, [isMobile, touchDraggingTaskId, touchDragStartPos, touchDragOffset, tasks, isOwner]);
 
-  const handleTouchEnd = async (e: React.TouchEvent) => {
+  const handleTouchEnd = useCallback(async (e: TouchEvent) => {
     if (!isMobile || !touchDraggingTaskId) return;
+    e.preventDefault(); // Prevent default touch behavior
 
-    const taskId: string = touchDraggingTaskId; // Capture narrowed type
+    const taskId: string = touchDraggingTaskId;
 
-    // Remove clone
     if (touchDragCardRef.current) {
       document.body.removeChild(touchDragCardRef.current);
       touchDragCardRef.current = null;
     }
 
-    // Remove dragging class from original card
     const originalCard = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
     if (originalCard && styles.dragging) originalCard.classList.remove(styles.dragging);
 
-    if (dragOverColumn && isDragValid) {
-      await handleColumnChange(taskId, dragOverColumn);
+    // Determine final drop target based on current touch position
+    let finalDropColumn: ColumnType | null = null;
+    const touch = e.changedTouches[0];
+    if (touch) {
+      for (const colKey of COLUMNS.map(c => c.key)) {
+        const tabButtonElement = tabButtonRefs.current.get(colKey);
+        if (tabButtonElement) {
+          const rect = tabButtonElement.getBoundingClientRect();
+          if (
+            touch.clientX >= rect.left &&
+            touch.clientX <= rect.right &&
+            touch.clientY >= rect.top &&
+            touch.clientY <= rect.bottom
+          ) {
+            finalDropColumn = colKey;
+            break;
+          }
+        }
+      }
+    }
+
+    if (finalDropColumn && isDragValid) { // Use isDragValid from the last touchmove
+      await handleColumnChange(taskId, finalDropColumn);
     }
 
     setTouchDraggingTaskId(null);
@@ -345,10 +370,14 @@ export default function GroupTasksBoard() {
     setTouchDragOffset(null);
     setDragOverColumn(null);
     setIsDragValid(false);
-  };
+
+    // Remove global listeners
+    window.removeEventListener('touchmove', handleTouchMove);
+    window.removeEventListener('touchend', handleTouchEnd);
+  }, [isMobile, touchDraggingTaskId, isDragValid, tasks, isOwner]); // Removed handleColumnChange from dependencies as it's now a useCallback
 
   // ── Column change logic ──
-  const handleColumnChange = async (taskId: string, targetCol: ColumnType) => {
+  const handleColumnChange = useCallback(async (taskId: string, targetCol: ColumnType) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
     const fromCol = getTaskColumn(task);
@@ -385,7 +414,7 @@ export default function GroupTasksBoard() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể cập nhật");
     }
-  };
+  }, [isOwner, loadData, tasks]);
 
   // ── Button actions ──
   const handleStatusChange = async (taskId: string, newStatus: string) => {
@@ -661,14 +690,13 @@ export default function GroupTasksBoard() {
         /* ═══ MOBILE: Tab Layout ═══ */
         <div
           className={styles.mobileBoard}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
         >
           {/* Tab bar */}
           <div className={styles.tabBar}>
             {COLUMNS.map((col) => (
               <button
                 key={col.key}
+                ref={(el) => { if (el) tabButtonRefs.current.set(col.key, el); }}
                 className={`${styles.tab} ${activeTab === col.key ? styles.tabActive : ""}`}
                 onClick={() => setActiveTab(col.key)}
               >

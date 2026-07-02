@@ -80,10 +80,10 @@ export async function POST(request: NextRequest) {
 
           if (res.ok) {
             const u = await res.json();
-            const displayName = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username;
+            const displayName = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username || u.id;
             results[uid] = {
               id: u.id,
-              username: u.username,
+              username: u.username || u.id, // Ensure username is never empty, fallback to id
               displayName,
             };
           }

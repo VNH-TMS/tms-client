@@ -345,7 +345,8 @@ export default function GroupDetailModal({
 
   const getDisplayName = (userId: string): string => {
     if (userId === currentUserId && currentUsername) return currentUsername;
-    return usernames[userId] || "Đang tải...";
+    const name = usernames[userId];
+    return name && name !== userId ? name : userId.substring(0, 8) + "...";
   };
 
   return (
