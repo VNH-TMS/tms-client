@@ -9,6 +9,7 @@ export interface Group {
   name: string;
   description: string | null;
   ownerId: string;
+  ownerUsername?: string | null; // Add this line
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

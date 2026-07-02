@@ -130,39 +130,41 @@ export default function GroupDetailModal({
       setEditName(groupData.name);
       setEditDesc(groupData.description || "");
 
-      // Build username map directly from member data
       const nameMap: Record<string, string> = {};
-      const unknownIds = new Set<string>();
+      const idsToFetch = new Set<string>();
 
+      // Add owner's username if available
+      if (groupData.ownerUsername) {
+        nameMap[groupData.ownerId] = groupData.ownerUsername;
+      } else {
+        idsToFetch.add(groupData.ownerId);
+      }
+
+      // Add members' usernames
       for (const m of membersData) {
         if (m.username) {
           nameMap[m.userId] = m.username;
         } else {
-          unknownIds.add(m.userId);
+          idsToFetch.add(m.userId);
         }
       }
-      
-      // Owner username check
-      if (groupData.ownerId === uid && uname) {
-        nameMap[uid] = uname;
-      } else if (!nameMap[groupData.ownerId]) {
-        unknownIds.add(groupData.ownerId);
-      }
 
-      // Add current user's own username
+      // Add current user's username if available
       if (uid && uname) {
         nameMap[uid] = uname;
+      } else if (uid) {
+        idsToFetch.add(uid);
       }
 
-      // Fallback: Fetch missing usernames from Keycloak API
-      if (unknownIds.size > 0) {
+      // Fetch any remaining missing usernames
+      if (idsToFetch.size > 0) {
         try {
-          const usersMap = await getUsersByIds(Array.from(unknownIds));
+          const usersMap = await getUsersByIds(Array.from(idsToFetch));
           for (const [id, info] of Object.entries(usersMap)) {
             nameMap[id] = info.displayName || info.username;
           }
-        } catch {
-          // ignore
+        } catch (fetchErr) {
+          console.error("Failed to fetch usernames for some IDs:", fetchErr);
         }
       }
 

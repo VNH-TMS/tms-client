@@ -297,33 +297,30 @@ export default function GroupTasksBoard() {
     let newDragOverColumn: ColumnType | null = null;
     let newIsDragValid = false;
 
-    // Check if hovering over any tab button
-    for (const colKey of COLUMNS.map(c => c.key)) {
-      const tabButtonElement = tabButtonRefs.current.get(colKey);
-      if (tabButtonElement) {
-        const rect = tabButtonElement.getBoundingClientRect();
-        if (
-          touch.clientX >= rect.left &&
-          touch.clientX <= rect.right &&
-          touch.clientY >= rect.top &&
-          touch.clientY <= rect.bottom
-        ) {
-          newDragOverColumn = colKey;
-          const task = tasks.find((t) => t.id === touchDraggingTaskId);
-          if (task) {
-            const fromCol = getTaskColumn(task);
-            newIsDragValid =
-              (VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false) &&
-              !((fromCol === "pending" && colKey === "done") && !isOwner) &&
-              !((fromCol === "pending" && colKey === "processing") && !isOwner);
-          }
-          break;
+    // Check if hovering over the active column's content area
+    const activeColumnElement = columnRefs.current.get(activeTab);
+    if (activeColumnElement) {
+      const rect = activeColumnElement.getBoundingClientRect();
+      if (
+        touch.clientX >= rect.left &&
+        touch.clientX <= rect.right &&
+        touch.clientY >= rect.top &&
+        touch.clientY <= rect.bottom
+      ) {
+        newDragOverColumn = activeTab;
+        const task = tasks.find((t) => t.id === touchDraggingTaskId);
+        if (task) {
+          const fromCol = getTaskColumn(task);
+          newIsDragValid =
+            (VALID_TRANSITIONS[fromCol]?.includes(activeTab) ?? false) &&
+            !((fromCol === "pending" && activeTab === "done") && !isOwner) &&
+            !((fromCol === "pending" && activeTab === "processing") && !isOwner);
         }
       }
     }
     setDragOverColumn(newDragOverColumn);
     setIsDragValid(newIsDragValid);
-  }, [isMobile, touchDraggingTaskId, touchDragStartPos, touchDragOffset, tasks, isOwner]);
+  }, [isMobile, touchDraggingTaskId, touchDragStartPos, touchDragOffset, tasks, isOwner, activeTab]);
 
   const handleTouchEnd = useCallback(async (e: TouchEvent) => {
     if (!isMobile || !touchDraggingTaskId) return;
@@ -343,19 +340,16 @@ export default function GroupTasksBoard() {
     let finalDropColumn: ColumnType | null = null;
     const touch = e.changedTouches[0];
     if (touch) {
-      for (const colKey of COLUMNS.map(c => c.key)) {
-        const tabButtonElement = tabButtonRefs.current.get(colKey);
-        if (tabButtonElement) {
-          const rect = tabButtonElement.getBoundingClientRect();
-          if (
-            touch.clientX >= rect.left &&
-            touch.clientX <= rect.right &&
-            touch.clientY >= rect.top &&
-            touch.clientY <= rect.bottom
-          ) {
-            finalDropColumn = colKey;
-            break;
-          }
+      const activeColumnElement = columnRefs.current.get(activeTab);
+      if (activeColumnElement) {
+        const rect = activeColumnElement.getBoundingClientRect();
+        if (
+          touch.clientX >= rect.left &&
+          touch.clientX <= rect.right &&
+          touch.clientY >= rect.top &&
+          touch.clientY <= rect.bottom
+        ) {
+          finalDropColumn = activeTab;
         }
       }
     }
@@ -708,7 +702,13 @@ export default function GroupTasksBoard() {
           </div>
 
           {/* Active tab content */}
-          <div className={styles.mobileContent}>
+          <div
+            className={styles.mobileContent}
+            ref={(el) => { if (el) columnRefs.current.set(activeTab, el); }}
+            onDragOver={(e) => handleDragOver(e, activeTab)}
+            onDragLeave={handleDragLeave}
+            onDrop={(e) => handleDrop(e, activeTab)}
+          >
             {tasksByColumn[activeTab].length === 0
               ? renderEmptyState(activeTab)
               : tasksByColumn[activeTab].map(renderTaskCard)
