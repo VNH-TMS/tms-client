@@ -97,9 +97,16 @@ export default function GroupTasksBoard() {
   const [isDragValid, setIsDragValid] = useState(false);
   const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
 
+  // Mobile drag state
+  const [touchDraggingTaskId, setTouchDraggingTaskId] = useState<string | null>(null);
+  const [touchDragStartPos, setTouchDragStartPos] = useState<{ x: number; y: number } | null>(null);
+  const [touchDragCurrentPos, setTouchDragCurrentPos] = useState<{ x: number; y: number } | null>(null);
+  const [touchDragOffset, setTouchDragOffset] = useState<{ x: number; y: number } | null>(null);
+  const touchDragCardRef = useRef<HTMLDivElement | null>(null);
+
   // Detect mobile
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth <= 640);
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768); // Adjust breakpoint for tablets
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
@@ -238,6 +245,106 @@ export default function GroupTasksBoard() {
     setDraggedTaskId(null);
     if (!taskId) return;
     await handleColumnChange(taskId, targetCol);
+  };
+
+  // ── Touch Drag & Drop (Mobile) ──
+  const handleTouchStart = (e: React.TouchEvent, taskId: string) => {
+    if (!isMobile) return;
+    const touch = e.touches[0];
+    if (!touch) return; // Ensure touch exists
+    const target = e.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+
+    setTouchDraggingTaskId(taskId);
+    setTouchDragStartPos({ x: touch.clientX, y: touch.clientY });
+    setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
+    setTouchDragOffset({ x: touch.clientX - rect.left, y: touch.clientY - rect.top });
+
+    // Add a class to the original card to hide it or make it transparent
+    if (target && styles.dragging) target.classList.add(styles.dragging);
+
+    // Create a clone for visual dragging
+    const clone = target.cloneNode(true) as HTMLDivElement;
+    clone.style.position = 'fixed';
+    clone.style.width = `${rect.width}px`;
+    clone.style.height = `${rect.height}px`;
+    clone.style.pointerEvents = 'none';
+    clone.style.zIndex = '1000';
+    clone.style.left = `${rect.left}px`;
+    clone.style.top = `${rect.top}px`;
+    clone.classList.add(styles.touchDraggingClone);
+    document.body.appendChild(clone);
+    touchDragCardRef.current = clone;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isMobile || !touchDraggingTaskId || !touchDragStartPos || !touchDragCardRef.current) return;
+    const touch = e.touches[0];
+    if (!touch) return; // Ensure touch exists
+    setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
+
+    // Update clone position
+    if (touchDragCardRef.current && touchDragOffset) {
+      touchDragCardRef.current.style.left = `${touch.clientX - touchDragOffset.x}px`;
+      touchDragCardRef.current.style.top = `${touch.clientY - touchDragOffset.y}px`;
+    }
+
+    // Determine drag over column
+    let newDragOverColumn: ColumnType | null = null;
+    let newIsDragValid = false;
+
+    for (const colKey of COLUMNS.map(c => c.key)) {
+      const columnElement = columnRefs.current.get(colKey);
+      if (columnElement) {
+        const rect = columnElement.getBoundingClientRect();
+        if (
+          touch.clientX >= rect.left &&
+          touch.clientX <= rect.right &&
+          touch.clientY >= rect.top &&
+          touch.clientY <= rect.bottom
+        ) {
+          newDragOverColumn = colKey;
+          const task = tasks.find((t) => t.id === touchDraggingTaskId);
+          if (task) {
+            const fromCol = getTaskColumn(task);
+            newIsDragValid =
+              (VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false) &&
+              !((fromCol === "pending" && colKey === "done") && !isOwner) &&
+              !((fromCol === "pending" && colKey === "processing") && !isOwner);
+          }
+          break;
+        }
+      }
+    }
+    setDragOverColumn(newDragOverColumn);
+    setIsDragValid(newIsDragValid);
+  };
+
+  const handleTouchEnd = async (e: React.TouchEvent) => {
+    if (!isMobile || !touchDraggingTaskId) return;
+
+    const taskId: string = touchDraggingTaskId; // Capture narrowed type
+
+    // Remove clone
+    if (touchDragCardRef.current) {
+      document.body.removeChild(touchDragCardRef.current);
+      touchDragCardRef.current = null;
+    }
+
+    // Remove dragging class from original card
+    const originalCard = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
+    if (originalCard && styles.dragging) originalCard.classList.remove(styles.dragging);
+
+    if (dragOverColumn && isDragValid) {
+      await handleColumnChange(taskId, dragOverColumn);
+    }
+
+    setTouchDraggingTaskId(null);
+    setTouchDragStartPos(null);
+    setTouchDragCurrentPos(null);
+    setTouchDragOffset(null);
+    setDragOverColumn(null);
+    setIsDragValid(false);
   };
 
   // ── Column change logic ──
@@ -381,12 +488,13 @@ export default function GroupTasksBoard() {
       <div
         key={task.id}
         data-task-id={task.id}
-        draggable
+        draggable={!isMobile} // Only draggable on desktop
         onDragStart={(e) => handleDragStart(e, task.id)}
         onDragEnd={handleDragEnd}
+        onTouchStart={(e) => handleTouchStart(e, task.id)} // Add touch start for mobile
         className={styles.draggableWrapper}
       >
-        <div className={`${styles.card} ${styles[col]}`}>
+        <div className={`${styles.card} ${styles[col]} ${touchDraggingTaskId === task.id ? styles.dragging : ''}`}>
           <div className={styles.cardContent}>
             <h3 className={styles.title}>{task.title}</h3>
             {task.description && <p className={styles.description}>{task.description}</p>}
@@ -551,7 +659,11 @@ export default function GroupTasksBoard() {
         </div>
       ) : isMobile ? (
         /* ═══ MOBILE: Tab Layout ═══ */
-        <>
+        <div
+          className={styles.mobileBoard}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
           {/* Tab bar */}
           <div className={styles.tabBar}>
             {COLUMNS.map((col) => (
@@ -573,6 +685,11 @@ export default function GroupTasksBoard() {
               ? renderEmptyState(activeTab)
               : tasksByColumn[activeTab].map(renderTaskCard)
             }
+            {touchDraggingTaskId && dragOverColumn === activeTab && isDragValid && (
+              <div className={styles.dropHint}>
+                Thả vào đây để chuyển sang &ldquo;{COLUMNS.find(c => c.key === activeTab)?.label}&rdquo;
+              </div>
+            )}
           </div>
 
           {/* Mobile stats */}
@@ -586,7 +703,7 @@ export default function GroupTasksBoard() {
           <button className={styles.fab} onClick={() => setShowCreateForm(true)} title="Tạo task mới">
             <span>+</span>
           </button>
-        </>
+        </div>
       ) : (
         /* ═══ DESKTOP: 4-Column Grid ═══ */
         <div className={styles.boardContainer}>

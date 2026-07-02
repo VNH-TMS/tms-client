@@ -407,6 +407,15 @@
 .draggableWrapper:active { cursor: grabbing; }
 .dragging { opacity: 0.5; transform: scale(0.95) rotate(2deg); }
 
+/* Mobile touch drag clone */
+.touchDraggingClone {
+  pointer-events: none;
+  opacity: 0.9;
+  transform: scale(1.05) rotate(3deg);
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+
 /* Drop hint */
 .dropHint {
   display: flex;
@@ -807,6 +816,14 @@
 .tabActive .tabBadge {
   background: rgba(255, 255, 255, 0.3);
   color: #ffffff;
+}
+
+/* ── Mobile board container ── */
+.mobileBoard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* Prevent content overflow */
 }
 
 /* ── Mobile content area ── */
