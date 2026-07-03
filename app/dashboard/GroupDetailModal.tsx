@@ -346,10 +346,17 @@ export default function GroupDetailModal({
   };
 
   const getDisplayName = (userId: string, member?: GroupMember): string => {
+    // Try member username first
     if (member?.username) return member.username;
+    
+    // Fallback to current user
     if (userId === currentUserId && currentUsername) return currentUsername;
-    const name = usernames[userId];
-    return name && name !== userId ? name : userId.substring(0, 8) + "...";
+    
+    // Fallback to usernames cache
+    if (usernames[userId]) return usernames[userId];
+    
+    // Last resort: show truncated userId
+    return userId.substring(0, 8) + "...";
   };
 
   return (
