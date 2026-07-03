@@ -345,7 +345,8 @@ export default function GroupDetailModal({
     });
   };
 
-  const getDisplayName = (userId: string): string => {
+  const getDisplayName = (userId: string, member?: GroupMember): string => {
+    if (member?.username) return member.username;
     if (userId === currentUserId && currentUsername) return currentUsername;
     const name = usernames[userId];
     return name && name !== userId ? name : userId.substring(0, 8) + "...";
@@ -448,7 +449,7 @@ export default function GroupDetailModal({
               <div className={styles.infoSection}>
                 <div className={styles.infoItem}>
                   <div className={styles.infoLabel}>Chủ nhóm</div>
-                  <div className={styles.infoValue}>{getDisplayName(group.ownerId)}</div>
+                  <div className={styles.infoValue}>{getDisplayName(group.ownerId, group?.members?.find(m => m.userId === group.ownerId))}</div>
                 </div>
                 <div className={styles.infoItem}>
                   <div className={styles.infoLabel}>Ngày tạo</div>
@@ -520,7 +521,7 @@ export default function GroupDetailModal({
                       </div>
                       <div className={styles.memberInfo}>
                         <div className={styles.memberId}>
-                          {getDisplayName(member.userId)}
+                          {getDisplayName(member.userId, member)}
                         </div>
                         <div className={styles.memberRole}>
                           {member.role === "owner" ? "Chủ nhóm" : "Thành viên"} ·{" "}
