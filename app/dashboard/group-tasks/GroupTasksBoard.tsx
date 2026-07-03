@@ -567,7 +567,6 @@ export default function GroupTasksBoard() {
                 💬 {task.approvalFeedback}
               </div>
             )}
-            </div>
 
             {/* Action Buttons */}
             <div className={styles.actionButtons}>
