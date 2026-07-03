@@ -289,7 +289,6 @@ export default function GroupTasksBoard() {
     clone.style.zIndex = '1000';
     clone.style.left = `${rect.left}px`;
     clone.style.top = `${rect.top}px`;
-    clone.style.touchAction = 'none'; // Prevent browser gestures
     if (styles.touchDraggingClone) clone.classList.add(styles.touchDraggingClone);
     document.body.appendChild(clone);
     touchDragCardRef.current = clone;
@@ -546,7 +545,7 @@ export default function GroupTasksBoard() {
         onDragEnd={handleDragEnd}
         onTouchStart={(e) => handleTouchStart(e, task.id)} // Add touch start for mobile
         className={styles.draggableWrapper}
-        style={{ touchAction: 'none' }} // Prevent browser gestures like swipe back
+        style={isMobile ? { touchAction: 'none' } : undefined} // Only prevent browser gestures on mobile
       >
         <div className={`${styles.card} ${styles[col]} ${touchDraggingTaskId === task.id ? styles.dragging : ''}`}>
           <div className={styles.cardContent}>
