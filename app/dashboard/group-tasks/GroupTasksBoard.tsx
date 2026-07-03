@@ -97,7 +97,7 @@ export default function GroupTasksBoard() {
   const [isDragValid, setIsDragValid] = useState(false);
   const columnRefs = useRef<Map<ColumnType, HTMLDivElement>>(new Map());
   const tabButtonRefs = useRef<Map<ColumnType, HTMLButtonElement>>(new Map());
-
+  
   // Mobile drag state
   const [touchDraggingTaskId, setTouchDraggingTaskId] = useState<string | null>(null);
   const [touchDragStartPos, setTouchDragStartPos] = useState<{ x: number; y: number } | null>(null);
@@ -111,6 +111,7 @@ export default function GroupTasksBoard() {
   const activeTabRef = useRef<ColumnType>("todo");
   const isOwnerRef = useRef(false);
   const tasksRef = useRef<GroupTask[]>([]);
+  const isDragValidRef = useRef(false); // New ref for isDragValid
   
   // Keep refs in sync with state
   useEffect(() => { touchDraggingTaskIdRef.current = touchDraggingTaskId; }, [touchDraggingTaskId]);
@@ -118,6 +119,7 @@ export default function GroupTasksBoard() {
   useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
   useEffect(() => { isOwnerRef.current = isOwner; }, [isOwner]);
   useEffect(() => { tasksRef.current = tasks; }, [tasks]);
+  useEffect(() => { isDragValidRef.current = isDragValid; }, [isDragValid]); // Keep isDragValidRef in sync
 
   // Detect mobile
   useEffect(() => {
@@ -374,7 +376,8 @@ export default function GroupTasksBoard() {
     }
     setDragOverColumn(newDragOverColumn);
     setIsDragValid(newIsDragValid);
-  }, [isMobile, touchDragStartPos]);
+    isDragValidRef.current = newIsDragValid; // Update ref
+  }, [isMobile, touchDragStartPos, tasksRef, isOwnerRef]); // Add tasksRef and isOwnerRef to dependencies
 
   const handleTouchEnd = useCallback(async (e: TouchEvent) => {
     if (!isMobile || !touchDraggingTaskIdRef.current) return;
@@ -407,12 +410,12 @@ export default function GroupTasksBoard() {
         }
       }
     }
-
-    if (finalDropColumn && isDragValid) { // Use isDragValid from the last touchmove
-      await handleColumnChange(taskId, finalDropColumn);
-    }
-
-    setTouchDraggingTaskId(null);
+ 
+     if (finalDropColumn && isDragValidRef.current) { // Use isDragValidRef.current
+       await handleColumnChange(taskId, finalDropColumn);
+     }
+ 
+     setTouchDraggingTaskId(null);
     setTouchDragStartPos(null);
     setTouchDragCurrentPos(null);
     setTouchDragOffset(null);
@@ -564,37 +567,38 @@ export default function GroupTasksBoard() {
                 💬 {task.approvalFeedback}
               </div>
             )}
-          </div>
+            </div>
 
-          <div className={styles.actions}>
-            {/* Status buttons */}
-            {canAct && actions.map((action) => (
-              <button
-                key={action.targetCol}
-                className={`${styles.actionBtn} ${styles[`action_${action.targetCol}`]}`}
-                onClick={() => handleColumnChange(task.id, action.targetCol)}
-              >
-                <span className={styles.actionIcon}>{action.icon}</span>
-                <span className={styles.actionLabel}>{action.label}</span>
-              </button>
-            ))}
+            {/* Action Buttons */}
+            <div className={styles.actionButtons}>
+              {canAct && actions.map((action) => (
+                <button
+                  key={action.targetCol}
+                  className={`${styles.actionBtn} ${styles[`action_${action.targetCol}`]}`}
+                  onClick={() => handleColumnChange(task.id, action.targetCol)}
+                >
+                  <span className={styles.actionIcon}>{action.icon}</span>
+                  <span className={styles.actionLabel}>{action.label}</span>
+                </button>
+              ))}
 
-            {/* Owner: Approve/Reject in pending column */}
-            {isOwner && isPending && (
-              <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
-                <span className={styles.actionIcon}>✕</span>
-                <span className={styles.actionLabel}>Không duyệt có lý do</span>
-              </button>
-            )}
+              {/* Owner: Approve/Reject in pending column */}
+              {isOwner && isPending && (
+                <button className={styles.rejectBtn} onClick={() => setRejectTaskId(task.id)}>
+                  <span className={styles.actionIcon}>✕</span>
+                  <span className={styles.actionLabel}>Không duyệt có lý do</span>
+                </button>
+              )}
 
-            {/* Delete */}
-            {isOwner && (
-              <button
-                className={styles.deleteBtn}
-                onClick={() => handleDelete(task.id)}
-                title="Xóa"
-              >✕</button>
-            )}
+              {/* Delete */}
+              {isOwner && (
+                <button
+                  className={styles.deleteBtn}
+                  onClick={() => handleDelete(task.id)}
+                  title="Xóa"
+                >✕</button>
+              )}
+            </div>
           </div>
         </div>
       </div>
