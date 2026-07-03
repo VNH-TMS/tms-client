@@ -1,0 +1,127 @@
+/**
+ * 3-Tier Task Hierarchy Types
+ * Level 1: Group Task (project/goal)
+ * Level 2: Subtask (phase/milestone)
+ * Level 3: Individual Task (specific work assigned to staff)
+ */
+
+export type TaskType = 'personal' | 'group' | 'subtask' | 'individual';
+export type ExecutionStatus = 'todo' | 'processing' | 'done';
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * Base task fields shared across all task types
+ */
+interface BaseTaskFields {
+  id: string;
+  title: string;
+  description?: string;
+  context: 'personal' | 'group';
+  ownerId: string;
+  groupId?: string;
+  executionStatus: ExecutionStatus;
+  requiresEvidence: boolean;
+  evidenceUrl?: string;
+  orderIndex?: number;
+  createdBy: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Level 1: Group Task (project/goal)
+ * - No parent, no assignment
+ * - Owner creates it for the group
+ */
+export interface GroupTask extends BaseTaskFields {
+  taskType: 'group';
+  parentTaskId?: undefined;
+  assignedTo?: undefined;
+  approvalStatus?: undefined;
+  // Relations
+  subtasks?: Subtask[];
+}
+
+/**
+ * Level 2: Subtask (phase/milestone)
+ * - Child of group task
+ * - Not assigned to anyone (contains individual tasks)
+ * - Status auto-calculated from individual tasks
+ */
+export interface Subtask extends BaseTaskFields {
+  taskType: 'subtask';
+  parentTaskId: string; // group task id
+  assignedTo?: undefined;
+  approvalStatus?: undefined;
+  // Relations
+  parentTask?: GroupTask;
+  individualTasks?: IndividualTask[];
+}
+
+/**
+ * Level 3: Individual Task (specific work)
+ * - Child of subtask
+ * - Assigned to specific staff
+ * - Requires approval from owner
+ * - May require evidence
+ */
+export interface IndividualTask extends BaseTaskFields {
+  taskType: 'individual';
+  parentTaskId: string; // subtask id
+  assignedTo: string;
+  approvalStatus?: ApprovalStatus;
+  approvalFeedback?: string;
+  approvalReviewedBy?: string;
+  approvalReviewedAt?: string;
+  // Relations
+  parentTask?: Subtask;
+}
+
+/**
+ * Full hierarchy tree structure
+ */
+export interface GroupTaskTree extends GroupTask {
+  subtasks: SubtaskWithIndividualTasks[];
+}
+
+export interface SubtaskWithIndividualTasks extends Subtask {
+  individualTasks: IndividualTask[];
+}
+
+/**
+ * DTOs for creating tasks
+ */
+export interface CreateSubtaskDto {
+  groupTaskId: string;
+  title: string;
+  description?: string;
+  requiresEvidence?: boolean;
+  orderIndex?: number;
+}
+
+export interface CreateIndividualTaskDto {
+  subtaskId: string;
+  title: string;
+  description?: string;
+  assignedTo: string;
+  requiresEvidence?: boolean;
+}
+
+export interface UploadEvidenceDto {
+  taskId: string;
+  evidenceUrl: string;
+}
+
+/**
+ * Statistics for subtasks and individual tasks
+ */
+export interface SubtaskStats {
+  total: number;
+  todo: number;
+  processing: number;
+  done: number;
+  pendingApproval: number;
+  approved: number;
+  rejected: number;
+}
