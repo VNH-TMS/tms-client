@@ -19,8 +19,8 @@ type ColumnType = "todo" | "processing" | "pending" | "done";
 // Valid drag transitions: which columns can a card move to?
 const VALID_TRANSITIONS: Record<ColumnType, ColumnType[]> = {
   todo: ["processing"],
-  processing: ["todo", "pending"],      // done → actually sets executionStatus=done → auto pending
-  pending: ["processing", "done"],      // owner approve=done, reject=processing
+  processing: ["todo", "pending"],
+  pending: ["processing", "done"],
   done: ["processing"],
 };
 
@@ -104,6 +104,20 @@ export default function GroupTasksBoard() {
   const [touchDragCurrentPos, setTouchDragCurrentPos] = useState<{ x: number; y: number } | null>(null);
   const [touchDragOffset, setTouchDragOffset] = useState<{ x: number; y: number } | null>(null);
   const touchDragCardRef = useRef<HTMLDivElement | null>(null);
+  
+  // Refs for stale closure avoidance in touch handlers
+  const touchDraggingTaskIdRef = useRef<string | null>(null);
+  const touchDragOffsetRef = useRef<{ x: number; y: number } | null>(null);
+  const activeTabRef = useRef<ColumnType>("todo");
+  const isOwnerRef = useRef(false);
+  const tasksRef = useRef<GroupTask[]>([]);
+  
+  // Keep refs in sync with state
+  useEffect(() => { touchDraggingTaskIdRef.current = touchDraggingTaskId; }, [touchDraggingTaskId]);
+  useEffect(() => { touchDragOffsetRef.current = touchDragOffset; }, [touchDragOffset]);
+  useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+  useEffect(() => { isOwnerRef.current = isOwner; }, [isOwner]);
+  useEffect(() => { tasksRef.current = tasks; }, [tasks]);
 
   // Detect mobile
   useEffect(() => {
@@ -182,7 +196,7 @@ export default function GroupTasksBoard() {
     if (task.executionStatus === "processing") return "processing";
     if (task.executionStatus === "done" && task.approvalStatus === "pending") return "pending";
     if (task.executionStatus === "done" && task.approvalStatus === "approved") return "done";
-    // rejected tasks go back to processing
+    if (task.executionStatus === "done" && task.approvalStatus === "rejected") return "processing"; // Rejected tasks go back to processing
     return "processing";
   };
 
@@ -282,94 +296,6 @@ export default function GroupTasksBoard() {
     e.preventDefault();
   };
 
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    if (!isMobile || !touchDraggingTaskId || !touchDragStartPos || !touchDragCardRef.current) return;
-    e.preventDefault(); // Prevent scrolling
-    const touch = e.touches[0];
-    if (!touch) return;
-    setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
-
-    if (touchDragCardRef.current && touchDragOffset) {
-      touchDragCardRef.current.style.left = `${touch.clientX - touchDragOffset.x}px`;
-      touchDragCardRef.current.style.top = `${touch.clientY - touchDragOffset.y}px`;
-    }
-
-    let newDragOverColumn: ColumnType | null = null;
-    let newIsDragValid = false;
-
-    // Check if hovering over the active column's content area
-    const activeColumnElement = columnRefs.current.get(activeTab);
-    if (activeColumnElement) {
-      const rect = activeColumnElement.getBoundingClientRect();
-      if (
-        touch.clientX >= rect.left &&
-        touch.clientX <= rect.right &&
-        touch.clientY >= rect.top &&
-        touch.clientY <= rect.bottom
-      ) {
-        newDragOverColumn = activeTab;
-        const task = tasks.find((t) => t.id === touchDraggingTaskId);
-        if (task) {
-          const fromCol = getTaskColumn(task);
-          newIsDragValid =
-            (VALID_TRANSITIONS[fromCol]?.includes(activeTab) ?? false) &&
-            !((fromCol === "pending" && activeTab === "done") && !isOwner) &&
-            !((fromCol === "pending" && activeTab === "processing") && !isOwner);
-        }
-      }
-    }
-    setDragOverColumn(newDragOverColumn);
-    setIsDragValid(newIsDragValid);
-  }, [isMobile, touchDraggingTaskId, touchDragStartPos, touchDragOffset, tasks, isOwner, activeTab]);
-
-  const handleTouchEnd = useCallback(async (e: TouchEvent) => {
-    if (!isMobile || !touchDraggingTaskId) return;
-    e.preventDefault(); // Prevent default touch behavior
-
-    const taskId: string = touchDraggingTaskId;
-
-    if (touchDragCardRef.current) {
-      document.body.removeChild(touchDragCardRef.current);
-      touchDragCardRef.current = null;
-    }
-
-    const originalCard = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
-    if (originalCard && styles.dragging) originalCard.classList.remove(styles.dragging);
-
-    // Determine final drop target based on current touch position
-    let finalDropColumn: ColumnType | null = null;
-    const touch = e.changedTouches[0];
-    if (touch) {
-      const activeColumnElement = columnRefs.current.get(activeTab);
-      if (activeColumnElement) {
-        const rect = activeColumnElement.getBoundingClientRect();
-        if (
-          touch.clientX >= rect.left &&
-          touch.clientX <= rect.right &&
-          touch.clientY >= rect.top &&
-          touch.clientY <= rect.bottom
-        ) {
-          finalDropColumn = activeTab;
-        }
-      }
-    }
-
-    if (finalDropColumn && isDragValid) { // Use isDragValid from the last touchmove
-      await handleColumnChange(taskId, finalDropColumn);
-    }
-
-    setTouchDraggingTaskId(null);
-    setTouchDragStartPos(null);
-    setTouchDragCurrentPos(null);
-    setTouchDragOffset(null);
-    setDragOverColumn(null);
-    setIsDragValid(false);
-
-    // Remove global listeners
-    window.removeEventListener('touchmove', handleTouchMove);
-    window.removeEventListener('touchend', handleTouchEnd);
-  }, [isMobile, touchDraggingTaskId, isDragValid, tasks, isOwner]); // Removed handleColumnChange from dependencies as it's now a useCallback
-
   // ── Column change logic ──
   const handleColumnChange = useCallback(async (taskId: string, targetCol: ColumnType) => {
     const task = tasks.find((t) => t.id === taskId);
@@ -409,6 +335,94 @@ export default function GroupTasksBoard() {
       setError(err instanceof Error ? err.message : "Không thể cập nhật");
     }
   }, [isOwner, loadData, tasks]);
+
+  const handleTouchMove = useCallback((e: TouchEvent) => {
+    if (!isMobile || !touchDraggingTaskIdRef.current || !touchDragStartPos || !touchDragCardRef.current) return;
+    e.preventDefault(); // Prevent scrolling
+    const touch = e.touches[0];
+    if (!touch) return;
+    setTouchDragCurrentPos({ x: touch.clientX, y: touch.clientY });
+
+    if (touchDragCardRef.current && touchDragOffsetRef.current) {
+      touchDragCardRef.current.style.left = `${touch.clientX - touchDragOffsetRef.current.x}px`;
+      touchDragCardRef.current.style.top = `${touch.clientY - touchDragOffsetRef.current.y}px`;
+    }
+
+    let newDragOverColumn: ColumnType | null = null;
+    let newIsDragValid = false;
+
+    // Iterate over all column refs to find the one being hovered over
+    for (const [colKey, colElement] of columnRefs.current.entries()) {
+      const rect = colElement.getBoundingClientRect();
+      if (
+        touch.clientX >= rect.left &&
+        touch.clientX <= rect.right &&
+        touch.clientY >= rect.top &&
+        touch.clientY <= rect.bottom
+      ) {
+        newDragOverColumn = colKey;
+        const task = tasksRef.current.find((t) => t.id === touchDraggingTaskIdRef.current);
+        if (task) {
+          const fromCol = getTaskColumn(task);
+          newIsDragValid =
+            (VALID_TRANSITIONS[fromCol]?.includes(colKey) ?? false) &&
+            !((fromCol === "pending" && colKey === "done") && !isOwnerRef.current) &&
+            !((fromCol === "pending" && colKey === "processing") && !isOwnerRef.current);
+        }
+        break; // Found the column, no need to check others
+      }
+    }
+    setDragOverColumn(newDragOverColumn);
+    setIsDragValid(newIsDragValid);
+  }, [isMobile, touchDragStartPos]);
+
+  const handleTouchEnd = useCallback(async (e: TouchEvent) => {
+    if (!isMobile || !touchDraggingTaskIdRef.current) return;
+    e.preventDefault(); // Prevent default touch behavior
+
+    const taskId: string = touchDraggingTaskIdRef.current;
+
+    if (touchDragCardRef.current) {
+      document.body.removeChild(touchDragCardRef.current);
+      touchDragCardRef.current = null;
+    }
+
+    const originalCard = document.querySelector(`[data-task-id="${taskId}"]`) as HTMLElement;
+    if (originalCard && styles.dragging) originalCard.classList.remove(styles.dragging);
+
+    // Determine final drop target based on current touch position
+    let finalDropColumn: ColumnType | null = null;
+    const touch = e.changedTouches[0];
+    if (touch) {
+      for (const [colKey, colElement] of columnRefs.current.entries()) {
+        const rect = colElement.getBoundingClientRect();
+        if (
+          touch.clientX >= rect.left &&
+          touch.clientX <= rect.right &&
+          touch.clientY >= rect.top &&
+          touch.clientY <= rect.bottom
+        ) {
+          finalDropColumn = colKey;
+          break;
+        }
+      }
+    }
+
+    if (finalDropColumn && isDragValid) { // Use isDragValid from the last touchmove
+      await handleColumnChange(taskId, finalDropColumn);
+    }
+
+    setTouchDraggingTaskId(null);
+    setTouchDragStartPos(null);
+    setTouchDragCurrentPos(null);
+    setTouchDragOffset(null);
+    setDragOverColumn(null);
+    setIsDragValid(false);
+
+    // Remove global listeners
+    window.removeEventListener('touchmove', handleTouchMove);
+    window.removeEventListener('touchend', handleTouchEnd);
+  }, [isMobile, isDragValid, handleColumnChange, handleTouchMove]);
 
   // ── Button actions ──
   const handleStatusChange = async (taskId: string, newStatus: string) => {
@@ -482,19 +496,28 @@ export default function GroupTasksBoard() {
     const actions: { label: string; targetCol: ColumnType; icon: string }[] = [];
     const col = getTaskColumn(task);
 
-    if (col === "todo") {
-      actions.push({ label: "Bắt đầu", targetCol: "processing", icon: "▶" });
+    // Staff actions
+    if (task.assignedTo === currentUserId) {
+      if (col === "todo") {
+        actions.push({ label: "Bắt đầu", targetCol: "processing", icon: "▶" });
+      } else if (col === "processing") {
+        actions.push({ label: "Hoàn thành", targetCol: "pending", icon: "✓" });
+        actions.push({ label: "Quay lại", targetCol: "todo", icon: "↩" });
+      } else if (col === "done") {
+        actions.push({ label: "Mở lại", targetCol: "processing", icon: "↻" });
+      }
     }
-    if (col === "processing") {
-      actions.push({ label: "Hoàn thành", targetCol: "pending", icon: "✓" });
-      actions.push({ label: "Quay lại", targetCol: "todo", icon: "↩" });
-    }
-    if (col === "pending" && isOwner) {
-      actions.push({ label: "Duyệt", targetCol: "done", icon: "✅" });
-      actions.push({ label: "Trả về", targetCol: "processing", icon: "↩" });
-    }
-    if (col === "done") {
-      actions.push({ label: "Mở lại", targetCol: "processing", icon: "↻" });
+
+    // Owner actions
+    if (isOwner) {
+      if (col === "pending") {
+        actions.push({ label: "Duyệt", targetCol: "done", icon: "✅" });
+        actions.push({ label: "Trả về", targetCol: "processing", icon: "↩" });
+      }
+      // Owner can also reopen a done task
+      if (col === "done") {
+        actions.push({ label: "Mở lại", targetCol: "processing", icon: "↻" });
+      }
     }
     return actions;
   };
