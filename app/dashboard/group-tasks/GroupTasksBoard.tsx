@@ -195,10 +195,12 @@ export default function GroupTasksBoard() {
   // ── Task column mapping ──
   const getTaskColumn = (task: GroupTask): ColumnType => {
     if (task.executionStatus === "todo") return "todo";
-    if (task.executionStatus === "processing") return "processing";
+    if (task.executionStatus === "processing") {
+      // Rejected tasks are shown in processing column but can be re-submitted
+      return "processing";
+    }
     if (task.executionStatus === "done" && task.approvalStatus === "pending") return "pending";
     if (task.executionStatus === "done" && task.approvalStatus === "approved") return "done";
-    if (task.executionStatus === "done" && task.approvalStatus === "rejected") return "processing"; // Rejected tasks go back to processing
     return "processing";
   };
 
@@ -287,6 +289,7 @@ export default function GroupTasksBoard() {
     clone.style.zIndex = '1000';
     clone.style.left = `${rect.left}px`;
     clone.style.top = `${rect.top}px`;
+    clone.style.touchAction = 'none'; // Prevent browser gestures
     if (styles.touchDraggingClone) clone.classList.add(styles.touchDraggingClone);
     document.body.appendChild(clone);
     touchDragCardRef.current = clone;
@@ -296,6 +299,7 @@ export default function GroupTasksBoard() {
     window.addEventListener('touchend', handleTouchEnd, { passive: false });
 
     e.preventDefault();
+    e.stopPropagation(); // Prevent event bubbling
   };
 
   // ── Column change logic ──
@@ -542,6 +546,7 @@ export default function GroupTasksBoard() {
         onDragEnd={handleDragEnd}
         onTouchStart={(e) => handleTouchStart(e, task.id)} // Add touch start for mobile
         className={styles.draggableWrapper}
+        style={{ touchAction: 'none' }} // Prevent browser gestures like swipe back
       >
         <div className={`${styles.card} ${styles[col]} ${touchDraggingTaskId === task.id ? styles.dragging : ''}`}>
           <div className={styles.cardContent}>
