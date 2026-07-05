@@ -346,17 +346,17 @@ export default function GroupDetailModal({
   };
 
   const getDisplayName = (userId: string, member?: GroupMember): string => {
-    // Try member username first
-    if (member?.username) return member.username;
-    
-    // Fallback to current user
-    if (userId === currentUserId && currentUsername) return currentUsername;
-    
-    // Fallback to usernames cache
-    if (usernames[userId]) return usernames[userId];
-    
-    // Last resort: show truncated userId
-    return userId.substring(0, 8) + "...";
+    const normalizedUsername = member?.username?.trim();
+    if (normalizedUsername) return normalizedUsername;
+
+    const cachedName = usernames[userId]?.trim();
+    if (cachedName) return cachedName;
+
+    if (userId === currentUserId && currentUsername?.trim()) {
+      return currentUsername.trim();
+    }
+
+    return "Đang tải...";
   };
 
   return (
@@ -456,7 +456,7 @@ export default function GroupDetailModal({
               <div className={styles.infoSection}>
                 <div className={styles.infoItem}>
                   <div className={styles.infoLabel}>Chủ nhóm</div>
-                  <div className={styles.infoValue}>{getDisplayName(group.ownerId, group?.members?.find(m => m.userId === group.ownerId))}</div>
+                  <div className={styles.infoValue}>{getDisplayName(group.ownerId, members.find(m => m.userId === group.ownerId) ?? group?.members?.find(m => m.userId === group.ownerId))}</div>
                 </div>
                 <div className={styles.infoItem}>
                   <div className={styles.infoLabel}>Ngày tạo</div>

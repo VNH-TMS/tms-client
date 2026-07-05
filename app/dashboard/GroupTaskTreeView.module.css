@@ -1,0 +1,443 @@
+/* 3-Tier Task Hierarchy Tree View */
+
+.treeContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Level 1: Group Task */
+.groupTaskCard {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 20px;
+  color: white;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.groupTaskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.groupTaskTitle {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+}
+
+.groupTaskDesc {
+  font-size: 14px;
+  opacity: 0.9;
+  margin: 0;
+}
+
+.groupTaskActions {
+  display: flex;
+  gap: 8px;
+}
+
+.addSubtaskBtn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.addSubtaskBtn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.addSubtaskBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Level 2: Subtasks Container */
+.subtasksContainer {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subtaskCard {
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+
+.subtaskCard:hover {
+  border-color: #cbd5e0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.subtaskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.subtaskTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.expandBtn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: transform 0.2s;
+}
+
+.expandBtn.expanded {
+  transform: rotate(90deg);
+}
+
+.subtaskTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+  margin: 0;
+}
+
+.evidenceBadge {
+  background: #fbbf24;
+  color: #78350f;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.subtaskStats {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.statItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.addIndividualBtn {
+  background: #667eea;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  color: white;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.addIndividualBtn:hover {
+  background: #5568d3;
+  transform: translateY(-1px);
+}
+
+.addIndividualBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Level 3: Individual Tasks */
+.individualTasksContainer {
+  margin-top: 12px;
+  padding-left: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 3px solid #e2e8f0;
+}
+
+.individualTaskCard {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.2s;
+}
+
+.individualTaskCard:hover {
+  background: white;
+  border-color: #cbd5e0;
+}
+
+.taskInfo {
+  flex: 1;
+}
+
+.taskTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.taskTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0;
+}
+
+.taskMeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.assignedTo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.statusBadge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.statusTodo {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.statusProcessing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.statusDone {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.approvalBadge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.approvalPending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.approvalApproved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.approvalRejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.taskActions {
+  display: flex;
+  gap: 8px;
+}
+
+.actionBtn {
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.actionBtn:hover {
+  border-color: #cbd5e0;
+  background: white;
+}
+
+.uploadBtn {
+  color: #0891b2;
+  border-color: #0891b2;
+}
+
+.uploadBtn:hover {
+  background: #ecfeff;
+}
+
+.viewEvidenceBtn {
+  color: #059669;
+  border-color: #059669;
+}
+
+.viewEvidenceBtn:hover {
+  background: #d1fae5;
+}
+
+.statusBtn {
+  color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.statusBtn:hover {
+  background: #dbeafe;
+}
+
+.submitBtn {
+  color: #059669;
+  border-color: #059669;
+  font-weight: 500;
+}
+
+.submitBtn:hover {
+  background: #d1fae5;
+}
+
+.approveBtn {
+  color: #16a34a;
+  border-color: #16a34a;
+  font-weight: 500;
+}
+
+.approveBtn:hover {
+  background: #dcfce7;
+}
+
+.rejectBtn {
+  color: #dc2626;
+  border-color: #dc2626;
+  font-weight: 500;
+}
+
+.rejectBtn:hover {
+  background: #fee2e2;
+}
+
+.actionBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Modal */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modalContent {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  max-width: 500px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: auto;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modalHeader h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.modalCloseBtn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.modalCloseBtn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.modalBody {
+  padding: 24px;
+}
+
+/* Empty states */
+.emptyState {
+  text-align: center;
+  padding: 32px;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.emptyStateIcon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+/* Loading */
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 48px;
+  color: #94a3b8;
+}
+
+.spinner {
+  border: 3px solid #e2e8f0;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

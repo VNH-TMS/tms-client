@@ -111,6 +111,7 @@ export interface CreateIndividualTaskDto {
 export interface UploadEvidenceDto {
   taskId: string;
   evidenceUrl: string;
+  notes?: string;
 }
 
 /**

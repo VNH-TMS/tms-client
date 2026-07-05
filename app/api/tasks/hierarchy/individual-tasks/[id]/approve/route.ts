@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getUserIdFromCookie, fetchWithTimeout } from '../../../../../lib/proxyUtils';
+
+const TMS_TASK_URL = process.env.TMS_TASK_URL || 'http://localhost:3002';
+
+/**
+ * POST /api/tasks/hierarchy/individual-tasks/:id/approve
+ * Owner approves individual task
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  const userId = getUserIdFromCookie(req);
+  if (!userId) {
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Vui lòng đăng nhập lại' },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const response = await fetchWithTimeout(
+      `${TMS_TASK_URL}/tasks/hierarchy/individual-tasks/${params.id}/approve`,
+      {
+        method: 'POST',
+        headers: {
+          'x-user-id': userId,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      return NextResponse.json(error, { status: response.status });
+    }
+
+    const data = await response.json();
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('Error approving task:', error);
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
