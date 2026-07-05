@@ -1,102 +1,288 @@
-/* GroupTasksTab — Staff List Only */
-
 .container {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .loading {
   text-align: center;
-  padding: 24px;
-  color: #9ca3af;
-  font-size: 14px;
+  padding: 2rem;
+  color: #666;
 }
 
 .empty {
   text-align: center;
-  padding: 32px 16px;
-  color: #9ca3af;
-  font-size: 14px;
-  line-height: 1.6;
+  padding: 3rem;
+  color: #999;
+  font-size: 0.95rem;
 }
 
-/* Staff list */
-.staffList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Create project form */
+.createForm {
+  background: #f8f9fa;
+  border: 2px dashed #dee2e6;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
 }
 
-.staffCard {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+.createTitle {
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.createInput {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.createInput:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.createTextarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  margin-bottom: 0.75rem;
+  resize: vertical;
+}
+
+.createTextarea:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.createButton {
+  background: #007bff;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.createButton:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.createButton:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Projects list */
+.projectsList {
+  margin-top: 1rem;
+}
+
+.listTitle {
+  margin: 0 0 1rem 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.projectCard {
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
   cursor: pointer;
   transition: all 0.2s;
 }
-.staffCard:hover {
-  border-color: #c4b5fd;
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.08);
+
+.projectCard:hover {
+  border-color: #007bff;
+  box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
   transform: translateY(-1px);
 }
 
-.staffInfo {
+.projectHeader {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 120px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
 }
 
-.staffAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #7c3aed, #a78bfa);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.staffName {
+.projectName {
+  margin: 0;
+  font-size: 1.15rem;
   font-weight: 600;
-  font-size: 14px;
-  color: #1f2937;
-}
-
-.staffRole {
-  font-size: 11px;
-  color: #9ca3af;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.staffStats {
-  display: flex;
-  gap: 12px;
+  color: #212529;
   flex: 1;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: #6b7280;
 }
 
-.statItem strong { color: #374151; }
-.statTodo strong { color: #6b7280; }
-.statProcessing strong { color: #f59e0b; }
-.statPending strong { color: #8b5cf6; }
-.statDone strong { color: #10b981; }
-
-.staffArrow {
-  font-size: 18px;
-  color: #c4b5fd;
-  font-weight: 300;
+.projectMeta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
   flex-shrink: 0;
+  margin-left: 1rem;
+}
+
+.statusBadge {
+  background: #28a745;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.statusBadgeProcessing {
+  background: #17a2b8;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.statusBadgeTodo {
+  background: #6c757d;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.projectDesc {
+  margin: 0 0 0.75rem 0;
+  color: #666;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.projectFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f0f0f0;
+}
+
+.projectDate {
+  font-size: 0.85rem;
+  color: #999;
+}
+
+.projectArrow {
+  font-size: 0.9rem;
+  color: #007bff;
+  font-weight: 500;
+}
+
+/* Project detail placeholder */
+.backButton {
+  background: white;
+  border: 1px solid #dee2e6;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.2s;
+}
+
+.backButton:hover {
+  background: #f8f9fa;
+  border-color: #007bff;
+  color: #007bff;
+}
+
+.placeholder {
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 2rem;
+}
+
+.placeholder h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.3rem;
+  color: #333;
+}
+
+.placeholder > p {
+  margin: 0 0 1.5rem 0;
+  color: #666;
+  line-height: 1.6;
+}
+
+.comingSoon {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.comingSoon p {
+  margin: 0 0 0.75rem 0;
+  color: #856404;
+  font-weight: 500;
+}
+
+.comingSoon p:last-child {
+  margin-bottom: 0.5rem;
+}
+
+.comingSoon ul {
+  margin: 0.5rem 0 0 1.5rem;
+  padding: 0;
+  color: #856404;
+}
+
+.comingSoon li {
+  margin-bottom: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container {
+    padding: 0.75rem;
+  }
+
+  .createForm {
+    padding: 1rem;
+  }
+
+  .projectCard {
+    padding: 1rem;
+  }
+
+  .projectHeader {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .projectMeta {
+    margin-left: 0;
+  }
+
+  .projectName {
+    font-size: 1rem;
+  }
 }
