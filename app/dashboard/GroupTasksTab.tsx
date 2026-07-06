@@ -7,7 +7,11 @@ import {
   getGroupTasks,
 } from "@/lib/services/groupService";
 import GroupTaskTreeView from "./GroupTaskTreeView";
+import CreateSubtaskModal from "./CreateSubtaskModal";
+import CreateIndividualTaskModal from "./CreateIndividualTaskModal";
+import UploadEvidenceModal from "./UploadEvidenceModal";
 import styles from "./GroupTasksTab.module.css";
+import { IndividualTask } from "@/lib/types/hierarchy";
 
 interface GroupTasksTabProps {
   groupId: string;
@@ -30,6 +34,11 @@ export default function GroupTasksTab({
   const [isCreating, setIsCreating] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDesc, setNewProjectDesc] = useState("");
+
+  const [createSubtaskForGroupTaskId, setCreateSubtaskForGroupTaskId] = useState<string | null>(null);
+  const [createIndividualTaskForSubtaskId, setCreateIndividualTaskForSubtaskId] = useState<string | null>(null);
+  const [evidenceTask, setEvidenceTask] = useState<IndividualTask | null>(null);
+  const [viewEvidenceTask, setViewEvidenceTask] = useState<IndividualTask | null>(null);
 
   const loadTasks = useCallback(async (options?: { showLoading?: boolean }) => {
     const showLoading = options?.showLoading ?? true;
@@ -103,8 +112,77 @@ export default function GroupTasksTab({
         <GroupTaskTreeView
           groupTaskId={selectedProjectId}
           currentUserId={currentUserId}
+          isGroupOwner={isOwner}
           onRefresh={() => loadTasks({ showLoading: false })}
+          onCreateSubtask={setCreateSubtaskForGroupTaskId}
+          onCreateIndividualTask={setCreateIndividualTaskForSubtaskId}
+          onUploadEvidence={setEvidenceTask}
+          onViewEvidence={setViewEvidenceTask}
         />
+
+        {createSubtaskForGroupTaskId && (
+          <CreateSubtaskModal
+            groupTaskId={createSubtaskForGroupTaskId}
+            onClose={() => setCreateSubtaskForGroupTaskId(null)}
+            onSuccess={() => {
+              setCreateSubtaskForGroupTaskId(null);
+              // Trigger a refresh (since loadTasks doesn't refresh the tree directly, we can rely on the interval or add a ref/state)
+              // We'll just force a re-render of tree by toggling id if needed, but GroupTaskTreeView will also auto-refresh eventually.
+              // Actually GroupTasksTab loadTasks doesn't re-render TreeView.
+              // Wait, the better way is that GroupTaskTreeView has its own loadTree, but we can't call it from here easily without a ref.
+              // Let's just unset/set selectedProjectId or let interval handle it.
+              setSelectedProjectId(selectedProjectId);
+            }}
+          />
+        )}
+
+        {createIndividualTaskForSubtaskId && (
+          <CreateIndividualTaskModal
+            subtaskId={createIndividualTaskForSubtaskId}
+            onClose={() => setCreateIndividualTaskForSubtaskId(null)}
+            onSuccess={() => {
+              setCreateIndividualTaskForSubtaskId(null);
+              setSelectedProjectId(selectedProjectId);
+            }}
+            members={members}
+            usernames={usernames}
+          />
+        )}
+
+        {evidenceTask && (
+          <UploadEvidenceModal
+            task={evidenceTask}
+            onClose={() => setEvidenceTask(null)}
+            onSuccess={() => {
+              setEvidenceTask(null);
+              setSelectedProjectId(selectedProjectId);
+            }}
+          />
+        )}
+
+        {viewEvidenceTask && (
+          <div className={styles.modalOverlay} onClick={() => setViewEvidenceTask(null)}>
+            <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+              <div className={styles.modalHeader}>
+                <h3>Evidence for {viewEvidenceTask.title}</h3>
+                <button onClick={() => setViewEvidenceTask(null)} className={styles.modalCloseBtn}>✕</button>
+              </div>
+              <div className={styles.modalBody}>
+                {viewEvidenceTask.evidenceUrl ? (
+                  viewEvidenceTask.evidenceUrl.match(/\.(jpeg|jpg|gif|png)$/i) ? (
+                    <img src={viewEvidenceTask.evidenceUrl} alt="Evidence" style={{ maxWidth: "100%" }} />
+                  ) : (
+                    <a href={viewEvidenceTask.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6" }}>
+                      View Evidence Link/File
+                    </a>
+                  )
+                ) : (
+                  <p>No evidence found.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

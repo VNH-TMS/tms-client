@@ -25,6 +25,7 @@ import styles from "./GroupTaskTreeView.module.css";
 interface GroupTaskTreeViewProps {
   groupTaskId: string;
   currentUserId: string | null;
+  isGroupOwner?: boolean;
   onCreateSubtask?: (groupTaskId: string) => void;
   onCreateIndividualTask?: (subtaskId: string) => void;
   onUploadEvidence?: (task: IndividualTask) => void;
@@ -36,6 +37,7 @@ interface GroupTaskTreeViewProps {
 export default function GroupTaskTreeView({
   groupTaskId,
   currentUserId,
+  isGroupOwner = false,
   onCreateSubtask,
   onCreateIndividualTask,
   onUploadEvidence,
@@ -284,7 +286,7 @@ export default function GroupTaskTreeView({
 
   function renderIndividualTask(task: IndividualTask) {
     const isAssignedUser = currentUserId === task.assignedTo;
-    const isOwner = tree && tree.ownerId === currentUserId;
+    const isOwner = isGroupOwner || (tree && tree.ownerId === currentUserId);
     const needsEvidence = task.requiresEvidence && !task.evidenceUrl;
     const hasEvidence = task.evidenceUrl;
     const isPending = task.approvalStatus === "pending";
@@ -402,7 +404,7 @@ export default function GroupTaskTreeView({
   function renderSubtask(subtask: SubtaskWithIndividualTasks) {
     const isExpanded = expandedSubtasks.has(subtask.id);
     const stats = calculateSubtaskStats(subtask);
-    const isOwner = tree && canCreateIndividualTask(tree.ownerId, currentUserId);
+    const isOwner = isGroupOwner || (tree && canCreateIndividualTask(tree.ownerId, currentUserId));
 
     return (
       <div key={subtask.id} className={styles.subtaskCard}>
@@ -578,7 +580,7 @@ export default function GroupTaskTreeView({
     );
   }
 
-  const isOwner = canCreateSubtask(tree.ownerId, currentUserId);
+  const isOwner = isGroupOwner || canCreateSubtask(tree.ownerId, currentUserId);
 
   return (
     <>
