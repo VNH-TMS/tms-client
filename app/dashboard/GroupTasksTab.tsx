@@ -31,23 +31,25 @@ export default function GroupTasksTab({
   const [tasks, setTasks] = useState<GroupTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDesc, setNewProjectDesc] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
 
   const [createSubtaskForGroupTaskId, setCreateSubtaskForGroupTaskId] = useState<string | null>(null);
   const [createIndividualTaskForSubtaskId, setCreateIndividualTaskForSubtaskId] = useState<string | null>(null);
   const [evidenceTask, setEvidenceTask] = useState<IndividualTask | null>(null);
   const [viewEvidenceTask, setViewEvidenceTask] = useState<IndividualTask | null>(null);
+  const [treeKey, setTreeKey] = useState(0);
 
   const loadTasks = useCallback(async (options?: { showLoading?: boolean }) => {
     const showLoading = options?.showLoading ?? true;
     try {
       if (showLoading) setLoading(true);
       const result = await getGroupTasks(groupId);
-      // Filter for projects only (taskType='group' means it's a project/Level 1)
-      const projects = result.data.filter(
-        (task) => task.taskType === 'group' && task.context === 'group'
+      const allTasks = Array.isArray(result) ? result : (result as { data: GroupTask[] }).data;
+      const projects = allTasks.filter(
+        (task: GroupTask) => task.taskType === "group" && task.context === "group"
       );
       setTasks(projects);
     } catch {
@@ -59,20 +61,17 @@ export default function GroupTasksTab({
 
   useEffect(() => {
     loadTasks();
-
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         loadTasks({ showLoading: false });
       }
     }, 5000);
-
     return () => window.clearInterval(intervalId);
   }, [loadTasks]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProjectName.trim()) return;
-
     try {
       setIsCreating(true);
       const response = await fetch("/api/tasks/hierarchy/group-tasks", {
@@ -84,13 +83,10 @@ export default function GroupTasksTab({
           description: newProjectDesc.trim() || null,
         }),
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to create project");
-      }
-
+      if (!response.ok) throw new Error("Failed to create project");
       setNewProjectName("");
       setNewProjectDesc("");
+      setShowCreateForm(false);
       await loadTasks();
     } catch (error) {
       alert("Không thể tạo project: " + (error as Error).message);
@@ -99,17 +95,14 @@ export default function GroupTasksTab({
     }
   };
 
-  // If a project is selected, show tree view
   if (selectedProjectId) {
     return (
       <div className={styles.container}>
-        <button
-          className={styles.backButton}
-          onClick={() => setSelectedProjectId(null)}
-        >
+        <button className={styles.backButton} onClick={() => setSelectedProjectId(null)}>
           ← Quay lại danh sách projects
         </button>
         <GroupTaskTreeView
+          key={treeKey}
           groupTaskId={selectedProjectId}
           currentUserId={currentUserId}
           isGroupOwner={isOwner}
@@ -126,12 +119,7 @@ export default function GroupTasksTab({
             onClose={() => setCreateSubtaskForGroupTaskId(null)}
             onSuccess={() => {
               setCreateSubtaskForGroupTaskId(null);
-              // Trigger a refresh (since loadTasks doesn't refresh the tree directly, we can rely on the interval or add a ref/state)
-              // We'll just force a re-render of tree by toggling id if needed, but GroupTaskTreeView will also auto-refresh eventually.
-              // Actually GroupTasksTab loadTasks doesn't re-render TreeView.
-              // Wait, the better way is that GroupTaskTreeView has its own loadTree, but we can't call it from here easily without a ref.
-              // Let's just unset/set selectedProjectId or let interval handle it.
-              setSelectedProjectId(selectedProjectId);
+              setTreeKey((k) => k + 1);
             }}
           />
         )}
@@ -142,7 +130,7 @@ export default function GroupTasksTab({
             onClose={() => setCreateIndividualTaskForSubtaskId(null)}
             onSuccess={() => {
               setCreateIndividualTaskForSubtaskId(null);
-              setSelectedProjectId(selectedProjectId);
+              setTreeKey((k) => k + 1);
             }}
             members={members}
             usernames={usernames}
@@ -155,16 +143,16 @@ export default function GroupTasksTab({
             onClose={() => setEvidenceTask(null)}
             onSuccess={() => {
               setEvidenceTask(null);
-              setSelectedProjectId(selectedProjectId);
+              setTreeKey((k) => k + 1);
             }}
           />
         )}
 
         {viewEvidenceTask && (
           <div className={styles.modalOverlay} onClick={() => setViewEvidenceTask(null)}>
-            <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
               <div className={styles.modalHeader}>
-                <h3>Evidence for {viewEvidenceTask.title}</h3>
+                <h3>Evidence: {viewEvidenceTask.title}</h3>
                 <button onClick={() => setViewEvidenceTask(null)} className={styles.modalCloseBtn}>✕</button>
               </div>
               <div className={styles.modalBody}>
@@ -172,12 +160,12 @@ export default function GroupTasksTab({
                   viewEvidenceTask.evidenceUrl.match(/\.(jpeg|jpg|gif|png)$/i) ? (
                     <img src={viewEvidenceTask.evidenceUrl} alt="Evidence" style={{ maxWidth: "100%" }} />
                   ) : (
-                    <a href={viewEvidenceTask.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#3b82f6" }}>
-                      View Evidence Link/File
+                    <a href={viewEvidenceTask.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#990FFA" }}>
+                      Xem Evidence
                     </a>
                   )
                 ) : (
-                  <p>No evidence found.</p>
+                  <p>Không có evidence.</p>
                 )}
               </div>
             </div>
@@ -193,75 +181,65 @@ export default function GroupTasksTab({
 
   return (
     <div className={styles.container}>
-      {/* Create project form (owner only) */}
-      {isOwner && (
+      {isOwner && !showCreateForm && (
+        <button className={styles.createToggleBtn} onClick={() => setShowCreateForm(true)}>
+          ➕ Tạo Project mới
+        </button>
+      )}
+
+      {isOwner && showCreateForm && (
         <form className={styles.createForm} onSubmit={handleCreateProject}>
-          <h3 className={styles.createTitle}>➕ Tạo Project / Group Task Mới</h3>
+          <h3 className={styles.createTitle}>Tạo Project Mới</h3>
           <input
             type="text"
             value={newProjectName}
             onChange={(e) => setNewProjectName(e.target.value)}
             className={styles.createInput}
-            placeholder="Tên project (vd: Dự án 1, Website bán hàng, ...)"
+            placeholder="Tên project"
             maxLength={255}
             required
             disabled={isCreating}
+            autoFocus
           />
           <textarea
             value={newProjectDesc}
             onChange={(e) => setNewProjectDesc(e.target.value)}
             className={styles.createTextarea}
-            placeholder="Mô tả project (optional)"
+            placeholder="Mô tả (tùy chọn)"
             rows={2}
             disabled={isCreating}
           />
-          <button
-            type="submit"
-            className={styles.createButton}
-            disabled={isCreating || !newProjectName.trim()}
-          >
-            {isCreating ? "Đang tạo..." : "Tạo Project"}
-          </button>
+          <div className={styles.createActions}>
+            <button type="button" className={styles.cancelBtn} onClick={() => { setShowCreateForm(false); setNewProjectName(""); setNewProjectDesc(""); }}>
+              Hủy
+            </button>
+            <button type="submit" className={styles.createButton} disabled={isCreating || !newProjectName.trim()}>
+              {isCreating ? "Đang tạo..." : "Tạo Project"}
+            </button>
+          </div>
         </form>
       )}
 
-      {/* Projects list */}
       {tasks.length === 0 ? (
         <div className={styles.empty}>
-          {isOwner 
-            ? "Chưa có project nào. Tạo project đầu tiên ở trên!" 
-            : "Chưa có project nào trong nhóm này."}
+          {isOwner ? "Chưa có project nào. Tạo project đầu tiên!" : "Chưa có project nào trong nhóm này."}
         </div>
       ) : (
         <div className={styles.projectsList}>
-          <h3 className={styles.listTitle}>📋 Danh sách Projects</h3>
+          <h3 className={styles.listTitle}>📋 Danh sách Projects ({tasks.length})</h3>
           {tasks.map((project) => (
-            <div
-              key={project.id}
-              className={styles.projectCard}
-              onClick={() => setSelectedProjectId(project.id)}
-            >
+            <div key={project.id} className={styles.projectCard} onClick={() => setSelectedProjectId(project.id)}>
               <div className={styles.projectHeader}>
                 <h4 className={styles.projectName}>{project.title}</h4>
                 <div className={styles.projectMeta}>
-                  {project.executionStatus === 'done' && (
-                    <span className={styles.statusBadge}>✅ Hoàn thành</span>
-                  )}
-                  {project.executionStatus === 'processing' && (
-                    <span className={styles.statusBadgeProcessing}>🔄 Đang thực hiện</span>
-                  )}
-                  {project.executionStatus === 'todo' && (
-                    <span className={styles.statusBadgeTodo}>📝 Cần làm</span>
-                  )}
+                  {project.executionStatus === "done" && <span className={styles.statusBadge}>✅ Hoàn thành</span>}
+                  {project.executionStatus === "processing" && <span className={styles.statusBadgeProcessing}>🔄 Đang thực hiện</span>}
+                  {project.executionStatus === "todo" && <span className={styles.statusBadgeTodo}>📝 Cần làm</span>}
                 </div>
               </div>
-              {project.description && (
-                <p className={styles.projectDesc}>{project.description}</p>
-              )}
+              {project.description && <p className={styles.projectDesc}>{project.description}</p>}
               <div className={styles.projectFooter}>
-                <span className={styles.projectDate}>
-                  Tạo: {new Date(project.createdAt).toLocaleDateString('vi-VN')}
-                </span>
+                <span className={styles.projectDate}>Tạo: {new Date(project.createdAt).toLocaleDateString("vi-VN")}</span>
                 <span className={styles.projectArrow}>→ Xem chi tiết</span>
               </div>
             </div>

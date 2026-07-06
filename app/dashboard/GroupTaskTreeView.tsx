@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   GroupTaskTree,
   SubtaskWithIndividualTasks,
@@ -10,7 +10,6 @@ import {
   getGroupTaskTree,
   calculateSubtaskStats,
   canCreateSubtask,
-  canCreateIndividualTask,
   submitIndividualTask,
   approveIndividualTask,
   rejectIndividualTask,
@@ -21,6 +20,13 @@ import {
 } from "../../lib/services/hierarchyService";
 import { getUsersByIds, getGroupMembers } from "@/lib/services/groupService";
 import styles from "./GroupTaskTreeView.module.css";
+
+/* ────────────────────────────────────────────
+   Navigation levels:
+   0 = Project Detail (list subtasks)
+   1 = Subtask Detail (list staff + stats)
+   2 = Staff Kanban Board (4 columns)
+   ──────────────────────────────────────────── */
 
 interface GroupTaskTreeViewProps {
   groupTaskId: string;
@@ -47,46 +53,40 @@ export default function GroupTaskTreeView({
   const [tree, setTree] = useState<GroupTaskTree | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(new Set());
   const [usernames, setUsernames] = useState<Record<string, string>>({});
-  const [rejectModal, setRejectModal] = useState<{
-    task: IndividualTask;
-    feedback: string;
-  } | null>(null);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [subtaskMembers, setSubtaskMembers] = useState<Record<string, string[]>>({});
-  const [addStaffModal, setAddStaffModal] = useState<{
-    subtaskId: string;
-    groupId: string;
-  } | null>(null);
-  const [groupMembers, setGroupMembers] = useState<Array<{ id: string; username: string; displayName?: string }>>([]);
+  const [groupMembersList, setGroupMembersList] = useState<Array<{ id: string; username: string }>>([]);
 
-  useEffect(() => {
-    loadTree();
-  }, [groupTaskId]);
+  // Navigation state
+  const [selectedSubtask, setSelectedSubtask] = useState<SubtaskWithIndividualTasks | null>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 
-  async function loadTree() {
+  // Action state
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [rejectModal, setRejectModal] = useState<{ task: IndividualTask; feedback: string } | null>(null);
+  const [addStaffModal, setAddStaffModal] = useState<string | null>(null); // subtaskId
+
+  const loadTree = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await getGroupTaskTree(groupTaskId);
       setTree(data);
 
-      // Collect all user IDs to fetch usernames
       const userIds = new Set<string>();
       userIds.add(data.ownerId);
-      
-      // Fetch subtask members for each subtask
+
+      // Fetch subtask members
       const membersMap: Record<string, string[]> = {};
       if (data.subtasks) {
         await Promise.all(
           data.subtasks.map(async (subtask) => {
             try {
               const members = await getSubtaskMembers(subtask.id);
-              const memberUserIds = members.map((m) => m.userId);
-              membersMap[subtask.id] = memberUserIds;
-              memberUserIds.forEach((userId) => userIds.add(userId));
-            } catch (err) {
+              const ids = members.map((m) => m.userId);
+              membersMap[subtask.id] = ids;
+              ids.forEach((id) => userIds.add(id));
+            } catch {
               membersMap[subtask.id] = [];
             }
           })
@@ -101,21 +101,17 @@ export default function GroupTaskTreeView({
         });
       });
 
-      // Fetch group members for Add Staff modal
+      // Fetch group members
       if (data.groupId) {
         try {
           const members = await getGroupMembers(data.groupId);
-          const validMembers = members
+          const valid = members
             .filter((m) => m.username)
-            .map((m) => ({
-              id: m.id,
-              username: m.username!,
-              displayName: undefined,
-            }));
-          setGroupMembers(validMembers);
-          validMembers.forEach((member) => userIds.add(member.id));
-        } catch (err) {
-          console.error("Failed to fetch group members:", err);
+            .map((m) => ({ id: m.userId || m.id, username: m.username! }));
+          setGroupMembersList(valid);
+          valid.forEach((m) => userIds.add(m.id));
+        } catch {
+          // ignore
         }
       }
 
@@ -129,40 +125,39 @@ export default function GroupTaskTreeView({
         setUsernames(names);
       }
 
-      // Auto-expand all subtasks by default
-      if (data.subtasks) {
-        setExpandedSubtasks(new Set(data.subtasks.map((s) => s.id)));
+      // If we had a subtask selected, update it with fresh data
+      if (selectedSubtask) {
+        const updated = data.subtasks?.find((s) => s.id === selectedSubtask.id);
+        if (updated) setSelectedSubtask(updated);
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to load task tree");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to load task tree";
+      setError(msg);
     } finally {
       setLoading(false);
     }
-  }
+  }, [groupTaskId, selectedSubtask]);
 
-  function toggleSubtask(subtaskId: string) {
-    setExpandedSubtasks((prev) => {
-      const next = new Set(prev);
-      if (next.has(subtaskId)) {
-        next.delete(subtaskId);
-      } else {
-        next.add(subtaskId);
-      }
-      return next;
-    });
-  }
+  useEffect(() => {
+    loadTree();
+  }, [groupTaskId]);
+
+  const refreshAll = useCallback(async () => {
+    await loadTree();
+    if (onRefresh) onRefresh();
+  }, [loadTree, onRefresh]);
+
+  // ─── Action handlers ───
 
   async function handleStatusToggle(task: IndividualTask) {
     if (actionLoading) return;
     const newStatus = task.executionStatus === "todo" ? "processing" : "todo";
-    
     try {
       setActionLoading(task.id);
       await updateIndividualTaskStatus(task.id, newStatus);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to update status");
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to update status");
     } finally {
       setActionLoading(null);
     }
@@ -170,14 +165,12 @@ export default function GroupTaskTreeView({
 
   async function handleSubmit(task: IndividualTask) {
     if (actionLoading) return;
-    
     try {
       setActionLoading(task.id);
       await submitIndividualTask(task.id);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to submit task");
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to submit task");
     } finally {
       setActionLoading(null);
     }
@@ -185,58 +178,43 @@ export default function GroupTaskTreeView({
 
   async function handleApprove(task: IndividualTask) {
     if (actionLoading) return;
-    
     try {
       setActionLoading(task.id);
       await approveIndividualTask(task.id);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to approve task");
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to approve task");
     } finally {
       setActionLoading(null);
     }
-  }
-
-  function openRejectModal(task: IndividualTask) {
-    setRejectModal({ task, feedback: "" });
   }
 
   async function handleReject() {
     if (!rejectModal || actionLoading) return;
     if (rejectModal.feedback.trim().length < 5) {
-      alert("Feedback must be at least 5 characters");
+      alert("Feedback phải có ít nhất 5 ký tự");
       return;
     }
-
     try {
       setActionLoading(rejectModal.task.id);
       await rejectIndividualTask(rejectModal.task.id, rejectModal.feedback.trim());
       setRejectModal(null);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to reject task");
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to reject task");
     } finally {
       setActionLoading(null);
     }
   }
 
-  function openAddStaffModal(subtaskId: string) {
-    if (!tree || !tree.groupId) return;
-    setAddStaffModal({ subtaskId, groupId: tree.groupId });
-  }
-
   async function handleAddStaff(userId: string) {
     if (!addStaffModal || actionLoading) return;
-
     try {
       setActionLoading(`add-staff-${userId}`);
-      await addStaffToSubtask(addStaffModal.subtaskId, userId);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to add staff");
+      await addStaffToSubtask(addStaffModal, userId);
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to add staff");
     } finally {
       setActionLoading(null);
     }
@@ -244,312 +222,27 @@ export default function GroupTaskTreeView({
 
   async function handleRemoveStaff(subtaskId: string, userId: string) {
     if (actionLoading) return;
-    if (!confirm("Remove this staff member from the subtask?")) return;
-
+    if (!confirm("Xóa nhân viên này khỏi task chung?")) return;
     try {
       setActionLoading(`remove-${userId}`);
       await removeStaffFromSubtask(subtaskId, userId);
-      await loadTree();
-      if (onRefresh) onRefresh();
-    } catch (err: any) {
-      alert(err.message || "Failed to remove staff");
+      await refreshAll();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to remove staff");
     } finally {
       setActionLoading(null);
     }
   }
 
-  function getStatusClass(status: string) {
-    switch (status) {
-      case "todo":
-        return styles.statusTodo;
-      case "processing":
-        return styles.statusProcessing;
-      case "done":
-        return styles.statusDone;
-      default:
-        return styles.statusTodo;
-    }
+  // ─── Helpers ───
+
+  function getDisplayName(userId: string) {
+    return usernames[userId] || userId.slice(0, 8);
   }
 
-  function getApprovalClass(status: string) {
-    switch (status) {
-      case "pending":
-        return styles.approvalPending;
-      case "approved":
-        return styles.approvalApproved;
-      case "rejected":
-        return styles.approvalRejected;
-      default:
-        return "";
-    }
-  }
+  const isOwner = isGroupOwner || (tree ? canCreateSubtask(tree.ownerId, currentUserId) : false);
 
-  function renderIndividualTask(task: IndividualTask) {
-    const isAssignedUser = currentUserId === task.assignedTo;
-    const isOwner = isGroupOwner || (tree && tree.ownerId === currentUserId);
-    const needsEvidence = task.requiresEvidence && !task.evidenceUrl;
-    const hasEvidence = task.evidenceUrl;
-    const isPending = task.approvalStatus === "pending";
-    const isApproved = task.approvalStatus === "approved";
-    const isRejected = task.approvalStatus === "rejected";
-    const canToggleStatus = isAssignedUser && !isPending && !isApproved;
-    const canSubmit = isAssignedUser && task.executionStatus === "processing" && !isPending && !needsEvidence;
-    const canApproveReject = isOwner && isPending;
-    const isLoading = actionLoading === task.id;
-
-    return (
-      <div key={task.id} className={styles.individualTaskCard}>
-        <div className={styles.taskInfo}>
-          <div className={styles.taskTitleRow}>
-            <h4 className={styles.taskTitle}>{task.title}</h4>
-            {task.requiresEvidence && (
-              <span className={styles.evidenceBadge}>📎 Evidence Required</span>
-            )}
-          </div>
-          {task.description && (
-            <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-              {task.description}
-            </p>
-          )}
-          <div className={styles.taskMeta}>
-            <span className={styles.assignedTo}>
-              👤 {usernames[task.assignedTo] || task.assignedTo.slice(0, 8)}
-            </span>
-            <span className={`${styles.statusBadge} ${getStatusClass(task.executionStatus)}`}>
-              {task.executionStatus}
-            </span>
-            {task.approvalStatus && (
-              <span className={`${styles.approvalBadge} ${getApprovalClass(task.approvalStatus)}`}>
-                {task.approvalStatus}
-              </span>
-            )}
-          </div>
-          {isRejected && task.approvalFeedback && (
-            <div style={{ marginTop: "8px", padding: "8px", background: "#fef2f2", borderRadius: "4px", border: "1px solid #fecaca" }}>
-              <strong style={{ fontSize: "12px", color: "#dc2626" }}>Feedback:</strong>
-              <p style={{ fontSize: "12px", color: "#991b1b", marginTop: "4px" }}>{task.approvalFeedback}</p>
-            </div>
-          )}
-        </div>
-
-        <div className={styles.taskActions}>
-          {/* Staff: Status Toggle */}
-          {canToggleStatus && (
-            <button
-              className={`${styles.actionBtn} ${styles.statusBtn}`}
-              onClick={() => handleStatusToggle(task)}
-              disabled={isLoading}
-            >
-              {task.executionStatus === "todo" ? "▶️ Start" : "⏸️ Pause"}
-            </button>
-          )}
-
-          {/* Staff: Upload Evidence */}
-          {isAssignedUser && needsEvidence && task.executionStatus === "processing" && (
-            <button
-              className={`${styles.actionBtn} ${styles.uploadBtn}`}
-              onClick={() => onUploadEvidence?.(task)}
-              disabled={isLoading}
-            >
-              📤 Upload Evidence
-            </button>
-          )}
-
-          {/* Anyone: View Evidence */}
-          {hasEvidence && (
-            <button
-              className={`${styles.actionBtn} ${styles.viewEvidenceBtn}`}
-              onClick={() => onViewEvidence?.(task)}
-              disabled={isLoading}
-            >
-              👁️ View Evidence
-            </button>
-          )}
-
-          {/* Staff: Submit for Approval */}
-          {canSubmit && (
-            <button
-              className={`${styles.actionBtn} ${styles.submitBtn}`}
-              onClick={() => handleSubmit(task)}
-              disabled={isLoading}
-            >
-              ✅ Submit for Approval
-            </button>
-          )}
-
-          {/* Owner: Approve */}
-          {canApproveReject && (
-            <>
-              <button
-                className={`${styles.actionBtn} ${styles.approveBtn}`}
-                onClick={() => handleApprove(task)}
-                disabled={isLoading}
-              >
-                ✅ Approve
-              </button>
-              <button
-                className={`${styles.actionBtn} ${styles.rejectBtn}`}
-                onClick={() => openRejectModal(task)}
-                disabled={isLoading}
-              >
-                ❌ Reject
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  function renderSubtask(subtask: SubtaskWithIndividualTasks) {
-    const isExpanded = expandedSubtasks.has(subtask.id);
-    const stats = calculateSubtaskStats(subtask);
-    const isOwner = isGroupOwner || (tree && canCreateIndividualTask(tree.ownerId, currentUserId));
-
-    return (
-      <div key={subtask.id} className={styles.subtaskCard}>
-        <div className={styles.subtaskHeader}>
-          <div className={styles.subtaskTitleRow}>
-            <button
-              className={`${styles.expandBtn} ${isExpanded ? styles.expanded : ""}`}
-              onClick={() => toggleSubtask(subtask.id)}
-            >
-              ▶
-            </button>
-            <h3 className={styles.subtaskTitle}>{subtask.title}</h3>
-            {subtask.requiresEvidence && (
-              <span className={styles.evidenceBadge}>📎 Requires Evidence</span>
-            )}
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <div className={styles.subtaskStats}>
-              <span className={styles.statItem}>
-                📋 {stats.total} tasks
-              </span>
-              <span className={styles.statItem}>
-                ✅ {stats.done}/{stats.total}
-              </span>
-              <span className={styles.statItem}>
-                ⏳ {stats.pendingApproval} pending
-              </span>
-              <span className={styles.statItem}>
-                👥 {subtaskMembers[subtask.id]?.length || 0} staff
-              </span>
-            </div>
-
-            {isOwner && (
-              <>
-                <button
-                  className={styles.addIndividualBtn}
-                  onClick={() => openAddStaffModal(subtask.id)}
-                  style={{ marginRight: "8px" }}
-                >
-                  👥 Add Staff
-                </button>
-                <button
-                  className={styles.addIndividualBtn}
-                  onClick={() => onCreateIndividualTask?.(subtask.id)}
-                >
-                  ➕ Add Task
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {subtask.description && (
-          <p style={{ fontSize: "14px", color: "#64748b", margin: "8px 0 0 36px" }}>
-            {subtask.description}
-          </p>
-        )}
-
-        {isExpanded && (
-          <div style={{ marginLeft: "36px", marginTop: "16px" }}>
-            {/* Staff Members Section */}
-            {(() => {
-              const members = subtaskMembers[subtask.id];
-              return members && members.length > 0 && (
-                <div style={{ marginBottom: "20px" }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "12px", color: "#475569" }}>
-                    👥 Staff Members ({members.length})
-                  </h4>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                    {members.map((userId) => {
-                    const staffTasks = subtask.individualTasks?.filter((t) => t.assignedTo === userId) || [];
-                    const doneTasks = staffTasks.filter((t) => t.approvalStatus === "approved").length;
-                    
-                    return (
-                      <div
-                        key={userId}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          padding: "8px 12px",
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "6px",
-                          fontSize: "13px",
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: "500" }}>
-                            {usernames[userId] || userId.slice(0, 8)}
-                          </div>
-                          <div style={{ fontSize: "11px", color: "#94a3b8" }}>
-                            {staffTasks.length} task{staffTasks.length !== 1 ? "s" : ""} · {doneTasks} done
-                          </div>
-                        </div>
-                        {isOwner && (
-                          <button
-                            onClick={() => handleRemoveStaff(subtask.id, userId)}
-                            disabled={actionLoading === `remove-${userId}`}
-                            style={{
-                              padding: "4px 8px",
-                              border: "none",
-                              borderRadius: "4px",
-                              background: "#fee2e2",
-                              color: "#dc2626",
-                              cursor: "pointer",
-                              fontSize: "11px",
-                              fontWeight: "500",
-                              opacity: actionLoading === `remove-${userId}` ? 0.5 : 1,
-                            }}
-                            title="Remove staff"
-                          >
-                            {actionLoading === `remove-${userId}` ? "..." : "✕"}
-                          </button>
-                        )}
-                      </div>
-                    );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Individual Tasks Section */}
-            <div>
-              <h4 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "12px", color: "#475569" }}>
-                📋 Individual Tasks
-              </h4>
-              <div className={styles.individualTasksContainer}>
-                {subtask.individualTasks && subtask.individualTasks.length > 0 ? (
-                  subtask.individualTasks.map((task) => renderIndividualTask(task))
-                ) : (
-                  <div className={styles.emptyState}>
-                    <div className={styles.emptyStateIcon}>📝</div>
-                    <p>No individual tasks yet. Click &ldquo;Add Task&rdquo; to create one.</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
+  // ─── Loading / Error ───
 
   if (loading) {
     return (
@@ -564,9 +257,7 @@ export default function GroupTaskTreeView({
       <div className={styles.emptyState}>
         <div className={styles.emptyStateIcon}>❌</div>
         <p>{error}</p>
-        <button onClick={loadTree} style={{ marginTop: "12px" }}>
-          Retry
-        </button>
+        <button onClick={loadTree} className={styles.retryBtn}>Thử lại</button>
       </div>
     );
   }
@@ -575,192 +266,498 @@ export default function GroupTaskTreeView({
     return (
       <div className={styles.emptyState}>
         <div className={styles.emptyStateIcon}>🤔</div>
-        <p>Group task not found</p>
+        <p>Không tìm thấy dự án</p>
       </div>
     );
   }
 
-  const isOwner = isGroupOwner || canCreateSubtask(tree.ownerId, currentUserId);
+  // ═══════════════════════════════════════
+  // LEVEL 2: Staff Kanban Board
+  // ═══════════════════════════════════════
+  if (selectedSubtask && selectedStaffId) {
+    const allIndividualTasks = selectedSubtask.individualTasks ?? [];
+    const staffTasks = allIndividualTasks.filter(
+      (t) => t.assignedTo === selectedStaffId
+    );
 
-  return (
-    <>
-      {/* Add Staff Modal */}
-      {addStaffModal && (
-        <div className={styles.modalOverlay} onClick={() => setAddStaffModal(null)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <h3>Add Staff to Subtask</h3>
-              <button onClick={() => setAddStaffModal(null)} className={styles.modalCloseBtn}>
-                ✕
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              <p style={{ marginBottom: "16px", fontSize: "14px", color: "#64748b" }}>
-                Select staff members from the group to add to this subtask:
-              </p>
-              {groupMembers.length === 0 ? (
-                <p style={{ color: "#94a3b8", fontStyle: "italic" }}>No group members available</p>
-              ) : (
-                <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                  {groupMembers
-                    .filter((member) => !subtaskMembers[addStaffModal.subtaskId]?.includes(member.id))
-                    .map((member) => (
-                      <div
-                        key={member.id}
-                        style={{
-                          padding: "12px",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "6px",
-                          marginBottom: "8px",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          background: "white",
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: "500" }}>
-                            {usernames[member.id] || member.username}
-                          </div>
-                          <div style={{ fontSize: "12px", color: "#94a3b8" }}>
-                            {member.username}
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleAddStaff(member.id)}
-                          disabled={actionLoading === `add-staff-${member.id}`}
-                          style={{
-                            padding: "6px 12px",
-                            border: "none",
-                            borderRadius: "4px",
-                            background: "#3b82f6",
-                            color: "white",
-                            cursor: "pointer",
-                            fontSize: "13px",
-                            opacity: actionLoading === `add-staff-${member.id}` ? 0.5 : 1,
-                          }}
-                        >
-                          {actionLoading === `add-staff-${member.id}` ? "Adding..." : "+ Add"}
-                        </button>
-                      </div>
-                    ))}
-                  {groupMembers.every((m) => subtaskMembers[addStaffModal.subtaskId]?.includes(m.id)) && (
-                    <p style={{ color: "#94a3b8", fontStyle: "italic", textAlign: "center", padding: "20px" }}>
-                      All group members have already been added to this subtask
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+    const columns = [
+      { key: "todo", label: "Cần làm", icon: "📝", color: "#64748b", tasks: [] as IndividualTask[] },
+      { key: "processing", label: "Đang làm", icon: "🔄", color: "#3b82f6", tasks: [] as IndividualTask[] },
+      { key: "pending", label: "Chờ duyệt", icon: "⏳", color: "#eab308", tasks: [] as IndividualTask[] },
+      { key: "done", label: "Hoàn thành", icon: "✅", color: "#16a34a", tasks: [] as IndividualTask[] },
+    ];
+
+    const colTodo = columns[0]!;
+    const colProcessing = columns[1]!;
+    const colPending = columns[2]!;
+    const colDone = columns[3]!;
+
+    staffTasks.forEach((task) => {
+      if (task.approvalStatus === "approved") {
+        colDone.tasks.push(task);
+      } else if (task.approvalStatus === "pending") {
+        colPending.tasks.push(task);
+      } else if (task.executionStatus === "processing") {
+        colProcessing.tasks.push(task);
+      } else {
+        colTodo.tasks.push(task);
+      }
+    });
+
+    return (
+      <>
+        {/* Breadcrumb */}
+        <div className={styles.breadcrumb}>
+          <button className={styles.breadcrumbBtn} onClick={() => { setSelectedSubtask(null); setSelectedStaffId(null); }}>
+            🏠 {tree.title}
+          </button>
+          <span className={styles.breadcrumbSep}>›</span>
+          <button className={styles.breadcrumbBtn} onClick={() => setSelectedStaffId(null)}>
+            📋 {selectedSubtask.title}
+          </button>
+          <span className={styles.breadcrumbSep}>›</span>
+          <span className={styles.breadcrumbCurrent}>
+            👤 {getDisplayName(selectedStaffId)}
+          </span>
         </div>
-      )}
 
-      {/* Reject Modal */}
-      {rejectModal && (
-        <div className={styles.modalOverlay} onClick={() => setRejectModal(null)}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <h3>Reject Task</h3>
-              <button onClick={() => setRejectModal(null)} className={styles.modalCloseBtn}>
-                ✕
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              <p style={{ marginBottom: "12px", fontSize: "14px", color: "#64748b" }}>
-                Task: <strong>{rejectModal.task.title}</strong>
-              </p>
-              <label style={{ display: "block", marginBottom: "8px", fontWeight: "500" }}>
-                Feedback (required, min 5 characters) *
-              </label>
-              <textarea
-                value={rejectModal.feedback}
-                onChange={(e) => setRejectModal({ ...rejectModal, feedback: e.target.value })}
-                placeholder="Explain what needs to be improved..."
-                rows={4}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  border: "1px solid #ddd",
-                  borderRadius: "6px",
-                  fontSize: "14px",
-                  resize: "vertical",
-                }}
-                autoFocus
-              />
-              <div style={{ display: "flex", gap: "12px", marginTop: "16px", justifyContent: "flex-end" }}>
-                <button
-                  onClick={() => setRejectModal(null)}
-                  disabled={!!actionLoading}
-                  style={{
-                    padding: "8px 16px",
-                    border: "1px solid #ddd",
-                    borderRadius: "6px",
-                    background: "white",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleReject}
-                  disabled={!!actionLoading || rejectModal.feedback.trim().length < 5}
-                  style={{
-                    padding: "8px 16px",
-                    border: "none",
-                    borderRadius: "6px",
-                    background: "#dc2626",
-                    color: "white",
-                    cursor: "pointer",
-                    opacity: actionLoading || rejectModal.feedback.trim().length < 5 ? 0.5 : 1,
-                  }}
-                >
-                  {actionLoading ? "Rejecting..." : "Reject Task"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className={styles.treeContainer}>
-      {/* Level 1: Group Task */}
-      <div className={styles.groupTaskCard}>
-        <div className={styles.groupTaskHeader}>
+        {/* Staff Header */}
+        <div className={styles.staffKanbanHeader}>
           <div>
-            <h2 className={styles.groupTaskTitle}>{tree.title}</h2>
-            {tree.description && (
-              <p className={styles.groupTaskDesc}>{tree.description}</p>
-            )}
-          </div>
-          <div className={styles.groupTaskActions}>
-            {isOwner && (
-              <button
-                className={styles.addSubtaskBtn}
-                onClick={() => onCreateSubtask?.(tree.id)}
-              >
-                ➕ Add Subtask
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Level 2: Subtasks */}
-        {tree.subtasks && tree.subtasks.length > 0 ? (
-          <div className={styles.subtasksContainer}>
-            {tree.subtasks.map((subtask) => renderSubtask(subtask))}
-          </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <div className={styles.emptyStateIcon}>📂</div>
-            <p>
-              No subtasks yet.
-              {isOwner && " Click 'Add Subtask' to create phases or milestones for this project."}
+            <h2 className={styles.staffKanbanTitle}>
+              Board của {getDisplayName(selectedStaffId)}
+            </h2>
+            <p className={styles.staffKanbanSubtitle}>
+              Task chung: {selectedSubtask.title} · {staffTasks.length} task riêng
             </p>
           </div>
+          {isOwner && (
+            <button
+              className={styles.primaryBtn}
+              onClick={() => onCreateIndividualTask?.(selectedSubtask.id)}
+            >
+              ➕ Tạo task riêng
+            </button>
+          )}
+        </div>
+
+        {/* Kanban Board */}
+        <div className={styles.kanbanBoard}>
+          {columns.map((col) => (
+            <div key={col.key} className={styles.kanbanColumn}>
+              <div className={styles.kanbanColumnHeader} style={{ borderTopColor: col.color }}>
+                <span>{col.icon} {col.label}</span>
+                <span className={styles.kanbanCount}>{col.tasks.length}</span>
+              </div>
+              <div className={styles.kanbanColumnBody}>
+                {col.tasks.length === 0 ? (
+                  <div className={styles.kanbanEmpty}>Trống</div>
+                ) : (
+                  col.tasks.map((task) => renderKanbanCard(task))
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Modals */}
+        {renderRejectModal()}
+      </>
+    );
+  }
+
+  // ═══════════════════════════════════════
+  // LEVEL 1: Subtask Detail — Staff List
+  // ═══════════════════════════════════════
+  if (selectedSubtask) {
+    const members = subtaskMembers[selectedSubtask.id] || [];
+    const stats = calculateSubtaskStats(selectedSubtask);
+
+    return (
+      <>
+        {/* Breadcrumb */}
+        <div className={styles.breadcrumb}>
+          <button className={styles.breadcrumbBtn} onClick={() => setSelectedSubtask(null)}>
+            🏠 {tree.title}
+          </button>
+          <span className={styles.breadcrumbSep}>›</span>
+          <span className={styles.breadcrumbCurrent}>📋 {selectedSubtask.title}</span>
+        </div>
+
+        {/* Subtask Header */}
+        <div className={styles.subtaskDetailHeader}>
+          <div>
+            <h2 className={styles.subtaskDetailTitle}>{selectedSubtask.title}</h2>
+            {selectedSubtask.description && (
+              <p className={styles.subtaskDetailDesc}>{selectedSubtask.description}</p>
+            )}
+          </div>
+          <div className={styles.subtaskDetailStats}>
+            <div className={styles.statChip}>📋 {stats.total} tasks</div>
+            <div className={styles.statChip}>✅ {stats.approved || 0} hoàn thành</div>
+            <div className={styles.statChip}>⏳ {stats.pendingApproval} chờ duyệt</div>
+            <div className={styles.statChip}>👥 {members.length} staff</div>
+          </div>
+        </div>
+
+        {/* Add Staff Button */}
+        {isOwner && (
+          <div className={styles.addStaffBar}>
+            <button
+              className={styles.primaryBtn}
+              onClick={() => setAddStaffModal(selectedSubtask.id)}
+            >
+              👥 Thêm staff vào task chung
+            </button>
+          </div>
+        )}
+
+        {/* Staff List */}
+        {members.length === 0 ? (
+          <div className={styles.emptyState}>
+            <div className={styles.emptyStateIcon}>👥</div>
+            <p>Chưa có staff nào trong task chung này.</p>
+            {isOwner && <p style={{ fontSize: "13px", color: "#94a3b8" }}>Nhấn &ldquo;Thêm staff&rdquo; để bắt đầu.</p>}
+          </div>
+        ) : (
+          <div className={styles.staffList}>
+            {members.map((userId) => {
+              const allTasks = selectedSubtask.individualTasks ?? [];
+              const staffTasks = allTasks.filter((t) => t.assignedTo === userId);
+              const doneTasks = staffTasks.filter((t) => t.approvalStatus === "approved").length;
+              const pendingTasks = staffTasks.filter((t) => t.approvalStatus === "pending").length;
+              const processingTasks = staffTasks.filter((t) => t.executionStatus === "processing" && t.approvalStatus !== "pending").length;
+              const todoTasks = staffTasks.filter((t) => t.executionStatus === "todo").length;
+
+              return (
+                <div
+                  key={userId}
+                  className={styles.staffCard}
+                  onClick={() => setSelectedStaffId(userId)}
+                >
+                  <div className={styles.staffCardMain}>
+                    <div className={styles.staffAvatar}>
+                      {getDisplayName(userId).charAt(0).toUpperCase()}
+                    </div>
+                    <div className={styles.staffInfo}>
+                      <h4 className={styles.staffName}>{getDisplayName(userId)}</h4>
+                      <p className={styles.staffTaskCount}>
+                        {staffTasks.length} task riêng
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.staffStatsRow}>
+                    {todoTasks > 0 && <span className={styles.miniStat} data-type="todo">📝 {todoTasks}</span>}
+                    {processingTasks > 0 && <span className={styles.miniStat} data-type="processing">🔄 {processingTasks}</span>}
+                    {pendingTasks > 0 && <span className={styles.miniStat} data-type="pending">⏳ {pendingTasks}</span>}
+                    {doneTasks > 0 && <span className={styles.miniStat} data-type="done">✅ {doneTasks}</span>}
+                  </div>
+                  <div className={styles.staffCardActions}>
+                    {isOwner && (
+                      <button
+                        className={styles.removeStaffBtn}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveStaff(selectedSubtask.id, userId);
+                        }}
+                        disabled={actionLoading === `remove-${userId}`}
+                        title="Xóa staff"
+                      >
+                        {actionLoading === `remove-${userId}` ? "..." : "✕"}
+                      </button>
+                    )}
+                    <span className={styles.staffCardArrow}>→</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Add Staff Modal */}
+        {renderAddStaffModal()}
+      </>
+    );
+  }
+
+  // ═══════════════════════════════════════
+  // LEVEL 0: Project Detail — List Subtasks
+  // ═══════════════════════════════════════
+  return (
+    <>
+      {/* Project Header */}
+      <div className={styles.projectDetailHeader}>
+        <div>
+          <h2 className={styles.projectDetailTitle}>{tree.title}</h2>
+          {tree.description && (
+            <p className={styles.projectDetailDesc}>{tree.description}</p>
+          )}
+          <p className={styles.projectDetailMeta}>
+            Chủ dự án: {getDisplayName(tree.ownerId)}
+          </p>
+        </div>
+        {isOwner && (
+          <button
+            className={styles.primaryBtn}
+            onClick={() => onCreateSubtask?.(tree.id)}
+          >
+            ➕ Tạo task chung
+          </button>
         )}
       </div>
-      </div>
+
+      {/* Subtasks List */}
+      {tree.subtasks && tree.subtasks.length > 0 ? (
+        <div className={styles.subtasksList}>
+          <h3 className={styles.sectionTitle}>📋 Danh sách Task chung</h3>
+          {tree.subtasks.map((subtask) => {
+            const stats = calculateSubtaskStats(subtask);
+            const memberCount = subtaskMembers[subtask.id]?.length || 0;
+            const progressPercent = stats.total > 0 ? Math.round(((stats.approved || 0) / stats.total) * 100) : 0;
+
+            return (
+              <div
+                key={subtask.id}
+                className={styles.subtaskListCard}
+                onClick={() => setSelectedSubtask(subtask)}
+              >
+                <div className={styles.subtaskListMain}>
+                  <h4 className={styles.subtaskListTitle}>{subtask.title}</h4>
+                  {subtask.description && (
+                    <p className={styles.subtaskListDesc}>{subtask.description}</p>
+                  )}
+                  <div className={styles.subtaskListMeta}>
+                    <span>👥 {memberCount} staff</span>
+                    <span>📋 {stats.total} task riêng</span>
+                    <span>✅ {stats.approved || 0} hoàn thành</span>
+                    {stats.pendingApproval > 0 && <span>⏳ {stats.pendingApproval} chờ duyệt</span>}
+                    {subtask.requiresEvidence && <span className={styles.evidenceTag}>📎 Evidence</span>}
+                  </div>
+                </div>
+                <div className={styles.subtaskListRight}>
+                  <div className={styles.progressRing}>
+                    <svg viewBox="0 0 36 36" className={styles.progressSvg}>
+                      <path
+                        className={styles.progressBg}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                      <path
+                        className={styles.progressFill}
+                        strokeDasharray={`${progressPercent}, 100`}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                    </svg>
+                    <span className={styles.progressText}>{progressPercent}%</span>
+                  </div>
+                  <span className={styles.subtaskListArrow}>→</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={styles.emptyState}>
+          <div className={styles.emptyStateIcon}>📂</div>
+          <p>Chưa có task chung nào.</p>
+          {isOwner && <p style={{ fontSize: "13px", color: "#94a3b8" }}>Nhấn &ldquo;Tạo task chung&rdquo; để bắt đầu.</p>}
+        </div>
+      )}
     </>
   );
+
+  // ═══════════════════════════════════════
+  // Shared render functions
+  // ═══════════════════════════════════════
+
+  function renderKanbanCard(task: IndividualTask) {
+    const isAssignedUser = currentUserId === task.assignedTo;
+    const needsEvidence = task.requiresEvidence && !task.evidenceUrl;
+    const hasEvidence = !!task.evidenceUrl;
+    const isPending = task.approvalStatus === "pending";
+    const isApproved = task.approvalStatus === "approved";
+    const isRejected = task.approvalStatus === "rejected";
+    const canToggle = isAssignedUser && !isPending && !isApproved;
+    const canSubmitTask = isAssignedUser && task.executionStatus === "processing" && !isPending && !needsEvidence;
+    const canApproveReject = isOwner && isPending;
+    const isTaskLoading = actionLoading === task.id;
+
+    return (
+      <div key={task.id} className={styles.kanbanCard}>
+        <h4 className={styles.kanbanCardTitle}>{task.title}</h4>
+        {task.description && (
+          <p className={styles.kanbanCardDesc}>{task.description}</p>
+        )}
+
+        {/* Badges */}
+        <div className={styles.kanbanCardBadges}>
+          {task.requiresEvidence && (
+            <span className={styles.badgeEvidence}>📎 Evidence</span>
+          )}
+          {isRejected && (
+            <span className={styles.badgeRejected}>❌ Từ chối</span>
+          )}
+        </div>
+
+        {/* Rejection feedback */}
+        {isRejected && task.approvalFeedback && (
+          <div className={styles.feedbackBox}>
+            <strong>Feedback:</strong> {task.approvalFeedback}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className={styles.kanbanCardActions}>
+          {canToggle && (
+            <button
+              className={`${styles.actionBtn} ${styles.statusBtn}`}
+              onClick={() => handleStatusToggle(task)}
+              disabled={isTaskLoading}
+            >
+              {task.executionStatus === "todo" ? "▶️ Bắt đầu" : "⏸️ Dừng"}
+            </button>
+          )}
+
+          {isAssignedUser && needsEvidence && task.executionStatus === "processing" && (
+            <button
+              className={`${styles.actionBtn} ${styles.uploadBtn}`}
+              onClick={() => onUploadEvidence?.(task)}
+              disabled={isTaskLoading}
+            >
+              📤 Upload
+            </button>
+          )}
+
+          {hasEvidence && (
+            <button
+              className={`${styles.actionBtn} ${styles.viewEvidenceBtn}`}
+              onClick={() => onViewEvidence?.(task)}
+              disabled={isTaskLoading}
+            >
+              👁️ Evidence
+            </button>
+          )}
+
+          {canSubmitTask && (
+            <button
+              className={`${styles.actionBtn} ${styles.submitBtn}`}
+              onClick={() => handleSubmit(task)}
+              disabled={isTaskLoading}
+            >
+              ✅ Nộp duyệt
+            </button>
+          )}
+
+          {canApproveReject && (
+            <>
+              <button
+                className={`${styles.actionBtn} ${styles.approveBtn}`}
+                onClick={() => handleApprove(task)}
+                disabled={isTaskLoading}
+              >
+                ✅ Duyệt
+              </button>
+              <button
+                className={`${styles.actionBtn} ${styles.rejectBtn}`}
+                onClick={() => setRejectModal({ task, feedback: "" })}
+                disabled={isTaskLoading}
+              >
+                ❌ Từ chối
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderRejectModal() {
+    if (!rejectModal) return null;
+    return (
+      <div className={styles.modalOverlay} onClick={() => setRejectModal(null)}>
+        <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.modalHeader}>
+            <h3>Từ chối Task</h3>
+            <button onClick={() => setRejectModal(null)} className={styles.modalCloseBtn}>✕</button>
+          </div>
+          <div className={styles.modalBody}>
+            <p style={{ marginBottom: "12px", fontSize: "14px", color: "#64748b" }}>
+              Task: <strong>{rejectModal.task.title}</strong>
+            </p>
+            <label style={{ display: "block", marginBottom: "8px", fontWeight: "500", fontSize: "14px" }}>
+              Feedback (bắt buộc, tối thiểu 5 ký tự) *
+            </label>
+            <textarea
+              value={rejectModal.feedback}
+              onChange={(e) => setRejectModal({ ...rejectModal, feedback: e.target.value })}
+              placeholder="Giải thích lý do từ chối..."
+              rows={4}
+              className={styles.modalTextarea}
+              autoFocus
+            />
+            <div className={styles.modalActions}>
+              <button
+                onClick={() => setRejectModal(null)}
+                disabled={!!actionLoading}
+                className={styles.cancelBtn}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleReject}
+                disabled={!!actionLoading || rejectModal.feedback.trim().length < 5}
+                className={styles.dangerBtn}
+              >
+                {actionLoading ? "Đang xử lý..." : "Từ chối Task"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderAddStaffModal() {
+    if (!addStaffModal) return null;
+    const existingMembers = subtaskMembers[addStaffModal] || [];
+    const availableMembers = groupMembersList.filter((m) => !existingMembers.includes(m.id));
+
+    return (
+      <div className={styles.modalOverlay} onClick={() => setAddStaffModal(null)}>
+        <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.modalHeader}>
+            <h3>Thêm Staff vào Task chung</h3>
+            <button onClick={() => setAddStaffModal(null)} className={styles.modalCloseBtn}>✕</button>
+          </div>
+          <div className={styles.modalBody}>
+            <p style={{ marginBottom: "16px", fontSize: "14px", color: "#64748b" }}>
+              Chọn staff từ danh sách thành viên nhóm:
+            </p>
+            {availableMembers.length === 0 ? (
+              <p style={{ color: "#94a3b8", fontStyle: "italic", textAlign: "center", padding: "20px" }}>
+                Tất cả thành viên nhóm đã được thêm vào task chung này
+              </p>
+            ) : (
+              <div style={{ maxHeight: "400px", overflowY: "auto" }}>
+                {availableMembers.map((member) => (
+                  <div key={member.id} className={styles.addStaffRow}>
+                    <div>
+                      <div style={{ fontWeight: "500" }}>{getDisplayName(member.id)}</div>
+                      <div style={{ fontSize: "12px", color: "#94a3b8" }}>{member.username}</div>
+                    </div>
+                    <button
+                      onClick={() => handleAddStaff(member.id)}
+                      disabled={actionLoading === `add-staff-${member.id}`}
+                      className={styles.primaryBtnSmall}
+                    >
+                      {actionLoading === `add-staff-${member.id}` ? "..." : "+ Thêm"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 }

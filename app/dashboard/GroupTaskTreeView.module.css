@@ -1,340 +1,552 @@
-/* 3-Tier Task Hierarchy Tree View */
+/* ═══════════════════════════════════════
+   GroupTaskTreeView — Step-by-step Navigation
+   Gradient Design System (#990FFA → #E60076)
+   ═══════════════════════════════════════ */
 
-.treeContainer {
+/* ─── Breadcrumb ─── */
+.breadcrumb {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
-/* Level 1: Group Task */
-.groupTaskCard {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
-  padding: 20px;
-  color: white;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+.breadcrumbBtn {
+  background: none;
+  border: none;
+  color: #990FFA;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.2s;
 }
 
-.groupTaskHeader {
+.breadcrumbBtn:hover {
+  background: rgba(153, 15, 250, 0.08);
+}
+
+.breadcrumbSep {
+  color: #cbd5e1;
+  font-size: 16px;
+}
+
+.breadcrumbCurrent {
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ─── Project Detail Header (Level 0) ─── */
+.projectDetailHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 12px;
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(153, 15, 250, 0.06), rgba(230, 0, 118, 0.06));
+  border: 1px solid rgba(153, 15, 250, 0.12);
+  border-radius: 12px;
+  margin-bottom: 24px;
+  gap: 16px;
 }
 
-.groupTaskTitle {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0 0 8px 0;
+.projectDetailTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
 }
 
-.groupTaskDesc {
+.projectDetailDesc {
   font-size: 14px;
-  opacity: 0.9;
+  color: #64748b;
+  margin: 0 0 8px 0;
+  line-height: 1.5;
+}
+
+.projectDetailMeta {
+  font-size: 13px;
+  color: #94a3b8;
   margin: 0;
 }
 
-.groupTaskActions {
+/* ─── Section Title ─── */
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 16px 0;
+}
+
+/* ─── Subtasks List (Level 0) ─── */
+.subtasksList {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 0;
 }
 
-.addSubtaskBtn {
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  border-radius: 6px;
-  padding: 8px 16px;
-  color: white;
-  font-size: 14px;
+.subtaskListCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s ease;
+  margin-bottom: 10px;
+  gap: 16px;
 }
 
-.addSubtaskBtn:hover {
-  background: rgba(255, 255, 255, 0.3);
+.subtaskListCard:hover {
+  border-color: rgba(153, 15, 250, 0.4);
+  box-shadow: 0 4px 20px rgba(153, 15, 250, 0.12);
   transform: translateY(-2px);
 }
 
-.addSubtaskBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Level 2: Subtasks Container */
-.subtasksContainer {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.subtaskCard {
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 16px;
-  transition: all 0.2s;
-}
-
-.subtaskCard:hover {
-  border-color: #cbd5e0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.subtaskHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.subtaskTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.subtaskListMain {
   flex: 1;
+  min-width: 0;
 }
 
-.expandBtn {
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  padding: 4px 8px;
-  transition: transform 0.2s;
-}
-
-.expandBtn.expanded {
-  transform: rotate(90deg);
-}
-
-.subtaskTitle {
-  font-size: 16px;
+.subtaskListTitle {
+  font-size: 15px;
   font-weight: 600;
-  color: #2d3748;
-  margin: 0;
+  color: #1e293b;
+  margin: 0 0 4px 0;
 }
 
-.evidenceBadge {
-  background: #fbbf24;
-  color: #78350f;
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-weight: 500;
-}
-
-.subtaskStats {
-  display: flex;
-  gap: 12px;
+.subtaskListDesc {
   font-size: 13px;
   color: #64748b;
+  margin: 0 0 10px 0;
+  line-height: 1.4;
 }
 
-.statItem {
+.subtaskListMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.evidenceTag {
+  background: rgba(153, 15, 250, 0.08);
+  color: #990FFA;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.subtaskListRight {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 16px;
+  flex-shrink: 0;
 }
 
-.addIndividualBtn {
-  background: #667eea;
-  border: none;
-  border-radius: 6px;
-  padding: 6px 12px;
-  color: white;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
+.subtaskListArrow {
+  font-size: 18px;
+  color: #990FFA;
+  font-weight: 600;
 }
 
-.addIndividualBtn:hover {
-  background: #5568d3;
-  transform: translateY(-1px);
+/* Progress Ring */
+.progressRing {
+  position: relative;
+  width: 44px;
+  height: 44px;
 }
 
-.addIndividualBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.progressSvg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
 }
 
-/* Level 3: Individual Tasks */
-.individualTasksContainer {
+.progressBg {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 3;
+}
+
+.progressFill {
+  fill: none;
+  stroke: url(#gradientProgress);
+  stroke: #990FFA;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease;
+}
+
+.progressText {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: #990FFA;
+}
+
+/* ─── Subtask Detail Header (Level 1) ─── */
+.subtaskDetailHeader {
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(153, 15, 250, 0.06), rgba(230, 0, 118, 0.06));
+  border: 1px solid rgba(153, 15, 250, 0.12);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.subtaskDetailTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+}
+
+.subtaskDetailDesc {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+.subtaskDetailStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 12px;
-  padding-left: 32px;
+}
+
+.statChip {
+  background: white;
+  border: 1px solid #e2e8f0;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  color: #475569;
+  font-weight: 500;
+}
+
+/* Add Staff Bar */
+.addStaffBar {
+  margin-bottom: 20px;
+}
+
+/* ─── Staff List (Level 1) ─── */
+.staffList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  border-left: 3px solid #e2e8f0;
+  gap: 10px;
 }
 
-.individualTaskCard {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 12px;
+.staffCard {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  transition: all 0.2s;
-}
-
-.individualTaskCard:hover {
+  padding: 16px 20px;
   background: white;
-  border-color: #cbd5e0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  gap: 16px;
 }
 
-.taskInfo {
-  flex: 1;
+.staffCard:hover {
+  border-color: rgba(153, 15, 250, 0.4);
+  box-shadow: 0 4px 20px rgba(153, 15, 250, 0.12);
+  transform: translateY(-2px);
 }
 
-.taskTitleRow {
+.staffCardMain {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
 }
 
-.taskTitle {
-  font-size: 14px;
-  font-weight: 500;
+.staffAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #990FFA, #E60076);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.staffInfo {
+  min-width: 0;
+}
+
+.staffName {
+  font-size: 15px;
+  font-weight: 600;
   color: #1e293b;
   margin: 0;
 }
 
-.taskMeta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  color: #64748b;
+.staffTaskCount {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 2px 0 0;
 }
 
-.assignedTo {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.statusBadge {
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.statusTodo {
-  background: #e2e8f0;
-  color: #475569;
-}
-
-.statusProcessing {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.statusDone {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.approvalBadge {
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.approvalPending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.approvalApproved {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.approvalRejected {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.taskActions {
+.staffStatsRow {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.actionBtn {
-  background: none;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 6px 12px;
+.miniStat {
   font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.miniStat[data-type="done"] {
+  background: rgba(22, 163, 74, 0.1);
+  color: #16a34a;
+}
+
+.miniStat[data-type="pending"] {
+  background: rgba(234, 179, 8, 0.1);
+  color: #d97706;
+}
+
+.miniStat[data-type="processing"] {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.staffCardActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.removeStaffBtn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #dc2626;
   cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.2s;
 }
 
-.actionBtn:hover {
-  border-color: #cbd5e0;
+.removeStaffBtn:hover:not(:disabled) {
+  background: #fecaca;
+}
+
+.removeStaffBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.staffCardArrow {
+  font-size: 18px;
+  color: #990FFA;
+  font-weight: 600;
+}
+
+/* ─── Staff Kanban Header (Level 2) ─── */
+.staffKanbanHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(153, 15, 250, 0.06), rgba(230, 0, 118, 0.06));
+  border: 1px solid rgba(153, 15, 250, 0.12);
+  border-radius: 12px;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+
+.staffKanbanTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+
+.staffKanbanSubtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* ─── Kanban Board ─── */
+.kanbanBoard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  min-height: 300px;
+}
+
+@media (max-width: 1024px) {
+  .kanbanBoard {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .kanbanBoard {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kanbanColumn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 3px solid #e2e8f0;
+}
+
+.kanbanColumnHeader {
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   background: white;
+  border-bottom: 1px solid #e2e8f0;
 }
 
-.uploadBtn {
-  color: #0891b2;
-  border-color: #0891b2;
+.kanbanCount {
+  background: rgba(153, 15, 250, 0.1);
+  color: #990FFA;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
 }
 
-.uploadBtn:hover {
-  background: #ecfeff;
+.kanbanColumnBody {
+  padding: 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 60px;
 }
 
-.viewEvidenceBtn {
-  color: #059669;
-  border-color: #059669;
+.kanbanEmpty {
+  text-align: center;
+  color: #cbd5e1;
+  font-size: 13px;
+  padding: 20px 0;
+  font-style: italic;
 }
 
-.viewEvidenceBtn:hover {
-  background: #d1fae5;
+/* ─── Kanban Card ─── */
+.kanbanCard {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  transition: all 0.2s;
 }
 
-.statusBtn {
-  color: #3b82f6;
-  border-color: #3b82f6;
+.kanbanCard:hover {
+  border-color: rgba(153, 15, 250, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
-.statusBtn:hover {
-  background: #dbeafe;
+.kanbanCardTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
 }
 
-.submitBtn {
-  color: #059669;
-  border-color: #059669;
+.kanbanCardDesc {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+}
+
+.kanbanCardBadges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.badgeEvidence {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(153, 15, 250, 0.08);
+  color: #990FFA;
   font-weight: 500;
 }
 
-.submitBtn:hover {
-  background: #d1fae5;
-}
-
-.approveBtn {
-  color: #16a34a;
-  border-color: #16a34a;
-  font-weight: 500;
-}
-
-.approveBtn:hover {
-  background: #dcfce7;
-}
-
-.rejectBtn {
+.badgeRejected {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.08);
   color: #dc2626;
-  border-color: #dc2626;
   font-weight: 500;
 }
 
-.rejectBtn:hover {
-  background: #fee2e2;
+.feedbackBox {
+  margin: 6px 0 8px;
+  padding: 8px;
+  background: #fef2f2;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  font-size: 12px;
+  color: #991b1b;
+  line-height: 1.4;
+}
+
+.kanbanCardActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* ─── Action Buttons ─── */
+.actionBtn {
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: white;
+  white-space: nowrap;
 }
 
 .actionBtn:disabled {
@@ -342,7 +554,195 @@
   cursor: not-allowed;
 }
 
-/* Modal */
+.statusBtn {
+  color: #3b82f6;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.statusBtn:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.uploadBtn {
+  color: #990FFA;
+  border-color: rgba(153, 15, 250, 0.3);
+}
+
+.uploadBtn:hover:not(:disabled) {
+  background: rgba(153, 15, 250, 0.08);
+}
+
+.viewEvidenceBtn {
+  color: #6b7280;
+  border-color: rgba(107, 114, 128, 0.3);
+}
+
+.viewEvidenceBtn:hover:not(:disabled) {
+  background: rgba(107, 114, 128, 0.08);
+}
+
+.submitBtn {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.3);
+  font-weight: 600;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.approveBtn {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.3);
+  font-weight: 600;
+}
+
+.approveBtn:hover:not(:disabled) {
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.rejectBtn {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.3);
+  font-weight: 600;
+}
+
+.rejectBtn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.08);
+}
+
+/* ─── Primary Buttons ─── */
+.primaryBtn {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #990FFA, #E60076);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.primaryBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(153, 15, 250, 0.4);
+}
+
+.primaryBtnSmall {
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #990FFA, #E60076);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.primaryBtnSmall:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(153, 15, 250, 0.3);
+}
+
+.primaryBtnSmall:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.cancelBtn {
+  padding: 8px 16px;
+  border: 1px solid #d1d5db;
+  background: white;
+  color: #64748b;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.cancelBtn:hover {
+  background: #f8fafc;
+}
+
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dangerBtn {
+  padding: 8px 16px;
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.dangerBtn:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.dangerBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.retryBtn {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #990FFA, #E60076);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+/* ─── Empty State ─── */
+.emptyState {
+  text-align: center;
+  padding: 48px 20px;
+  color: #94a3b8;
+}
+
+.emptyStateIcon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+/* ─── Loading ─── */
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 48px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #990FFA;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─── Modal ─── */
 .modalOverlay {
   position: fixed;
   top: 0;
@@ -359,85 +759,117 @@
 .modalContent {
   background: white;
   border-radius: 12px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-  max-width: 500px;
   width: 90%;
+  max-width: 500px;
   max-height: 90vh;
-  overflow: auto;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
 
 .modalHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
+  padding: 16px 20px;
   border-bottom: 1px solid #e2e8f0;
 }
 
 .modalHeader h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: #1e293b;
 }
 
 .modalCloseBtn {
-  background: none;
+  width: 28px;
+  height: 28px;
   border: none;
-  font-size: 24px;
-  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 6px;
   cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
   transition: all 0.2s;
 }
 
 .modalCloseBtn:hover {
-  background: #f1f5f9;
-  color: #1e293b;
+  background: #e2e8f0;
 }
 
 .modalBody {
-  padding: 24px;
+  padding: 20px;
 }
 
-/* Empty states */
-.emptyState {
-  text-align: center;
-  padding: 32px;
-  color: #94a3b8;
+.modalTextarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
   font-size: 14px;
+  resize: vertical;
+  font-family: inherit;
 }
 
-.emptyStateIcon {
-  font-size: 48px;
-  margin-bottom: 12px;
-  opacity: 0.5;
+.modalTextarea:focus {
+  outline: none;
+  border-color: #990FFA;
+  box-shadow: 0 0 0 3px rgba(153, 15, 250, 0.1);
 }
 
-/* Loading */
-.loading {
+.modalActions {
   display: flex;
-  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+
+/* Add Staff Row */
+.addStaffRow {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  padding: 48px;
-  color: #94a3b8;
+  background: white;
 }
 
-.spinner {
-  border: 3px solid #e2e8f0;
-  border-top-color: #667eea;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  animation: spin 0.8s linear infinite;
-}
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .projectDetailHeader,
+  .subtaskDetailHeader,
+  .staffKanbanHeader {
+    flex-direction: column;
+    gap: 12px;
+  }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  .subtaskListCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .subtaskListRight {
+    align-self: flex-end;
+  }
+
+  .staffCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .staffStatsRow {
+    margin-top: 8px;
+  }
+
+  .staffCardActions {
+    align-self: flex-end;
+  }
+
+  .breadcrumb {
+    font-size: 13px;
+  }
 }
