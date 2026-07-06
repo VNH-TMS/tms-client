@@ -25,10 +25,11 @@ import styles from "./GroupTaskTreeView.module.css";
 interface GroupTaskTreeViewProps {
   groupTaskId: string;
   currentUserId: string | null;
-  onCreateSubtask: (groupTaskId: string) => void;
-  onCreateIndividualTask: (subtaskId: string) => void;
-  onUploadEvidence: (task: IndividualTask) => void;
-  onViewEvidence: (task: IndividualTask) => void;
+  onCreateSubtask?: (groupTaskId: string) => void;
+  onCreateIndividualTask?: (subtaskId: string) => void;
+  onUploadEvidence?: (task: IndividualTask) => void;
+  onViewEvidence?: (task: IndividualTask) => void;
+  onBack?: () => void;
   onRefresh?: () => void;
 }
 
@@ -345,7 +346,7 @@ export default function GroupTaskTreeView({
           {isAssignedUser && needsEvidence && task.executionStatus === "processing" && (
             <button
               className={`${styles.actionBtn} ${styles.uploadBtn}`}
-              onClick={() => onUploadEvidence(task)}
+              onClick={() => onUploadEvidence?.(task)}
               disabled={isLoading}
             >
               📤 Upload Evidence
@@ -356,7 +357,7 @@ export default function GroupTaskTreeView({
           {hasEvidence && (
             <button
               className={`${styles.actionBtn} ${styles.viewEvidenceBtn}`}
-              onClick={() => onViewEvidence(task)}
+              onClick={() => onViewEvidence?.(task)}
               disabled={isLoading}
             >
               👁️ View Evidence
@@ -446,7 +447,7 @@ export default function GroupTaskTreeView({
                 </button>
                 <button
                   className={styles.addIndividualBtn}
-                  onClick={() => onCreateIndividualTask(subtask.id)}
+                  onClick={() => onCreateIndividualTask?.(subtask.id)}
                 >
                   ➕ Add Task
                 </button>
@@ -734,7 +735,7 @@ export default function GroupTaskTreeView({
             {isOwner && (
               <button
                 className={styles.addSubtaskBtn}
-                onClick={() => onCreateSubtask(tree.id)}
+                onClick={() => onCreateSubtask?.(tree.id)}
               >
                 ➕ Add Subtask
               </button>

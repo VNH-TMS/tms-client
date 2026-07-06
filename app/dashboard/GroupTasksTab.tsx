@@ -6,6 +6,7 @@ import {
   GroupMember,
   getGroupTasks,
 } from "@/lib/services/groupService";
+import GroupTaskTreeView from "./GroupTaskTreeView";
 import styles from "./GroupTasksTab.module.css";
 
 interface GroupTasksTabProps {
@@ -89,9 +90,8 @@ export default function GroupTasksTab({
     }
   };
 
-  // If a project is selected, show placeholder (full tree view integration coming soon)
+  // If a project is selected, show tree view
   if (selectedProjectId) {
-    const selectedProject = tasks.find(t => t.id === selectedProjectId);
     return (
       <div className={styles.container}>
         <button
@@ -100,19 +100,11 @@ export default function GroupTasksTab({
         >
           ← Quay lại danh sách projects
         </button>
-        <div className={styles.placeholder}>
-          <h3>📋 Project: {selectedProject?.title}</h3>
-          <p>{selectedProject?.description}</p>
-          <div className={styles.comingSoon}>
-            <p>🚧 Tree view hierarchy đang được tích hợp...</p>
-            <p>Bạn có thể:</p>
-            <ul>
-              <li>Tạo subtasks qua API</li>
-              <li>Tạo individual tasks qua API</li>
-              <li>View full tree sẽ có trong phiên bản tiếp theo</li>
-            </ul>
-          </div>
-        </div>
+        <GroupTaskTreeView
+          groupTaskId={selectedProjectId}
+          currentUserId={currentUserId}
+          onRefresh={() => loadTasks({ showLoading: false })}
+        />
       </div>
     );
   }
