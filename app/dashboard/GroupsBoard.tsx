@@ -53,10 +53,10 @@ export default function GroupsBoard() {
         name: newName.trim(),
         description: newDescription.trim() || undefined,
       });
-      setGroups((prev) => [created, ...prev]);
       setNewName("");
       setNewDescription("");
       setShowCreateForm(false);
+      loadGroups();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tạo nhóm");
     } finally {
