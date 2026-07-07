@@ -3,11 +3,57 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   Group,
+  GroupTask,
   fetchMyGroups,
   createGroup,
+  getGroupDetails,
+  getGroupMembers,
+  getGroupTasks,
+  createGroupTask,
 } from "@/lib/services/groupService";
-import GroupDetailModal from "./GroupDetailModal";
+import HierarchyView from "./HierarchyView";
 import styles from "./GroupsBoard.module.css";
+
+/**
+ * Extract userId from JWT cookie (client-side)
+ */
+function getUserIdFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const cookies = document.cookie.split("; ");
+  const tokenNames = ["tms_id_token", "tms_access_token"];
+  for (const name of tokenNames) {
+    const cookie = cookies.find((c) => c.startsWith(`${name}=`));
+    if (!cookie) continue;
+    const token = cookie.split("=").slice(1).join("=");
+    try {
+      const parts = token.split(".");
+      if (parts.length >= 2) {
+        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(base64));
+        const userId = payload.sub || payload.user_id;
+        if (userId) return userId;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return null;
+}
+
+interface HierarchyState {
+  group: {
+    id: string;
+    name: string;
+    ownerId: string;
+    members?: Array<{ userId: string; role: string }>;
+  };
+  groupTasks: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    groupId: string;
+  }>;
+}
 
 export default function GroupsBoard() {
   const [groups, setGroups] = useState<Group[]>([]);
@@ -20,8 +66,11 @@ export default function GroupsBoard() {
   const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
-  // Detail modal
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  // HierarchyView state (replaces old modal)
+  const [hierarchyState, setHierarchyState] = useState<HierarchyState | null>(null);
+  const [loadingHierarchy, setLoadingHierarchy] = useState(false);
+
+  const currentUserId = getUserIdFromCookie() || "";
 
   const loadGroups = useCallback(async () => {
     try {
@@ -42,6 +91,42 @@ export default function GroupsBoard() {
     loadGroups();
   }, [loadGroups]);
 
+  // Open HierarchyView for a group
+  const openHierarchyView = async (groupId: string) => {
+    try {
+      setLoadingHierarchy(true);
+      setError(null);
+
+      // Load group details + members + tasks in parallel
+      const [groupDetail, members, tasksResult] = await Promise.all([
+        getGroupDetails(groupId),
+        getGroupMembers(groupId),
+        getGroupTasks(groupId).catch(() => ({ data: [] as GroupTask[], meta: { total: 0 } })),
+      ]);
+
+      setHierarchyState({
+        group: {
+          id: groupDetail.id,
+          name: groupDetail.name,
+          ownerId: groupDetail.ownerId,
+          members: members.map((m) => ({ userId: m.userId, role: m.role })),
+        },
+        groupTasks: tasksResult.data.map((gt) => ({
+          id: gt.id,
+          title: gt.title,
+          description: gt.description || undefined,
+          groupId: gt.groupId,
+        })),
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không thể tải thông tin nhóm"
+      );
+    } finally {
+      setLoadingHierarchy(false);
+    }
+  };
+
   // Create group
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +134,7 @@ export default function GroupsBoard() {
     try {
       setIsCreating(true);
       setError(null);
-      const created = await createGroup({
+      await createGroup({
         name: newName.trim(),
         description: newDescription.trim() || undefined,
       });
@@ -64,11 +149,36 @@ export default function GroupsBoard() {
     }
   };
 
-  // When detail modal closes, refresh list (in case of deletions/edits)
-  const handleModalClose = () => {
-    setSelectedGroupId(null);
+  // Create group task (called from HierarchyView)
+  const handleCreateGroupTask = async (title: string, desc: string) => {
+    if (!hierarchyState) return;
+    await createGroupTask({
+      title,
+      description: desc || undefined,
+      groupId: hierarchyState.group.id,
+    });
+    // Reload hierarchy data
+    await openHierarchyView(hierarchyState.group.id);
+  };
+
+  // When HierarchyView closes, refresh list
+  const handleHierarchyClose = () => {
+    setHierarchyState(null);
     loadGroups();
   };
+
+  // If HierarchyView is open, render it as full-page
+  if (hierarchyState) {
+    return (
+      <HierarchyView
+        group={hierarchyState.group}
+        groupTasks={hierarchyState.groupTasks}
+        currentUserId={currentUserId}
+        onClose={handleHierarchyClose}
+        onCreateGroupTask={handleCreateGroupTask}
+      />
+    );
+  }
 
   // Separate groups by role
   const ownedGroups = groups.filter((g) => g.myRole === "owner");
@@ -87,7 +197,7 @@ export default function GroupsBoard() {
     <div
       key={group.id}
       className={styles.groupCard}
-      onClick={() => setSelectedGroupId(group.id)}
+      onClick={() => openHierarchyView(group.id)}
     >
       <div className={styles.cardHeader}>
         <h3 className={styles.groupName}>{group.name}</h3>
@@ -149,6 +259,14 @@ export default function GroupsBoard() {
           <button onClick={() => setError(null)} className={styles.dismissBtn}>
             ✕
           </button>
+        </div>
+      )}
+
+      {/* Loading hierarchy overlay */}
+      {loadingHierarchy && (
+        <div className={styles.loadingContainer}>
+          <div className={styles.spinner} />
+          <p>Đang tải dữ liệu nhóm...</p>
         </div>
       )}
 
@@ -259,14 +377,6 @@ export default function GroupsBoard() {
             </span>
           </div>
         </>
-      )}
-
-      {/* Detail modal */}
-      {selectedGroupId && (
-        <GroupDetailModal
-          groupId={selectedGroupId}
-          onClose={handleModalClose}
-        />
       )}
     </div>
   );
