@@ -84,7 +84,7 @@ export default function HierarchyMainArea({
       setStaffMembers(staffList);
       
       // Auto-select first staff
-      if (staffList.length > 0 && !selectedStaff) {
+      if (staffList.length > 0 && !selectedStaff && staffList[0]) {
         setSelectedStaff(staffList[0].userId);
       }
     } catch (error) {
