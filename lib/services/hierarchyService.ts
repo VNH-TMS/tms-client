@@ -11,6 +11,9 @@ import {
   CreateIndividualTaskDto,
   UploadEvidenceDto,
   SubtaskWithIndividualTasks,
+  TaskProposal,
+  CreateProposalDto,
+  ReviewProposalDto,
 } from '../types/hierarchy';
 
 const API_BASE = '/api/tasks/hierarchy';
@@ -279,4 +282,121 @@ export function canApproveTask(groupOwnerId: string, currentUserId: string | nul
  */
 export function canSubmitTask(task: IndividualTask, currentUserId: string | null): boolean {
   return currentUserId === task.assignedTo;
+}
+
+// ============================================================
+// Phase 4: Task Proposals
+// ============================================================
+
+const PROPOSALS_BASE = '/api/tasks/proposals';
+
+/**
+ * Create a task proposal (staff submits idea to owner)
+ */
+export async function createProposal(dto: CreateProposalDto): Promise<TaskProposal> {
+  const res = await fetch(PROPOSALS_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dto),
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to create proposal');
+  }
+
+  return res.json();
+}
+
+/**
+ * Get proposals for a group
+ */
+export async function getGroupProposals(
+  groupId: string,
+  status?: string
+): Promise<TaskProposal[]> {
+  let url = `${PROPOSALS_BASE}/group/${groupId}`;
+  if (status) url += `?status=${status}`;
+
+  const res = await fetch(url);
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to fetch proposals');
+  }
+
+  return res.json();
+}
+
+/**
+ * Review (approve/reject) a proposal
+ */
+export async function reviewProposal(
+  proposalId: string,
+  dto: ReviewProposalDto
+): Promise<TaskProposal> {
+  const res = await fetch(`${PROPOSALS_BASE}/${proposalId}/review`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dto),
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to review proposal');
+  }
+
+  return res.json();
+}
+
+// ============================================================
+// Phase 5: Soft Delete, Restore, Cascade Complete
+// ============================================================
+
+/**
+ * Soft delete a task (and its children via cascade)
+ */
+export async function softDeleteTask(taskId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/${taskId}/soft-delete`, {
+    method: 'DELETE',
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to delete task');
+  }
+
+  return res.json();
+}
+
+/**
+ * Restore a soft-deleted task
+ */
+export async function restoreTask(taskId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/${taskId}/restore`, {
+    method: 'PATCH',
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to restore task');
+  }
+
+  return res.json();
+}
+
+/**
+ * Cascade complete a task and all children
+ */
+export async function cascadeCompleteTask(taskId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/${taskId}/cascade-complete`, {
+    method: 'POST',
+  });
+
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || 'Failed to cascade complete task');
+  }
+
+  return res.json();
 }

@@ -15,9 +15,10 @@ import {
   getUsersByIds,
 } from "@/lib/services/groupService";
 import GroupTasksTab from "./GroupTasksTab";
+import ProposalsTab from "./ProposalsTab";
 import styles from "./GroupDetailModal.module.css";
 
-type ModalTab = "members" | "tasks";
+type ModalTab = "members" | "tasks" | "proposals";
 
 /**
  * Extract userId from JWT cookie (client-side)
@@ -486,6 +487,12 @@ export default function GroupDetailModal({
                   📋 Tasks
                 </button>
                 <button
+                  className={`${styles.tab} ${activeTab === "proposals" ? styles.tabActive : ""}`}
+                  onClick={() => setActiveTab("proposals")}
+                >
+                  💡 Đề xuất
+                </button>
+                <button
                   className={`${styles.tab} ${activeTab === "members" ? styles.tabActive : ""}`}
                   onClick={() => setActiveTab("members")}
                 >
@@ -499,6 +506,16 @@ export default function GroupDetailModal({
                   groupId={groupId}
                   isOwner={isOwner}
                   members={members}
+                  currentUserId={currentUserId}
+                  usernames={usernames}
+                />
+              )}
+
+              {/* Proposals Tab */}
+              {activeTab === "proposals" && (
+                <ProposalsTab
+                  groupId={groupId}
+                  isOwner={isOwner}
                   currentUserId={currentUserId}
                   usernames={usernames}
                 />

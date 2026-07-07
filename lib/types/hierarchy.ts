@@ -8,6 +8,8 @@
 export type TaskType = 'personal' | 'group' | 'subtask' | 'individual';
 export type ExecutionStatus = 'todo' | 'processing' | 'done';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+export type ProposalStatus = 'pending' | 'approved' | 'rejected';
+export type ProposalType = 'new_subtask' | 'new_individual' | 'modify_task' | 'general';
 
 /**
  * Base task fields shared across all task types
@@ -27,6 +29,8 @@ interface BaseTaskFields {
   updatedBy?: string;
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string | null;
+  deletedBy?: string | null;
 }
 
 /**
@@ -125,4 +129,35 @@ export interface SubtaskStats {
   pendingApproval: number;
   approved: number;
   rejected: number;
+}
+
+/**
+ * Task Proposal types (Phase 4)
+ */
+export interface TaskProposal {
+  id: string;
+  groupId: string;
+  proposedBy: string;
+  title: string;
+  description?: string;
+  proposalType: ProposalType;
+  status: ProposalStatus;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  feedback?: string;
+  resultTaskId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProposalDto {
+  groupId: string;
+  title: string;
+  description?: string;
+  proposalType: ProposalType;
+}
+
+export interface ReviewProposalDto {
+  action: 'approved' | 'rejected';
+  feedback?: string;
 }
