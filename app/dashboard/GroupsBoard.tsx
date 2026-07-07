@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   Group,
-  GroupTask,
   fetchMyGroups,
   createGroup,
-  getGroupDetails,
-  getGroupMembers,
-  getGroupTasks,
-  createGroupTask,
 } from "@/lib/services/groupService";
-import { getGroupTaskTree } from "@/lib/services/hierarchyService";
-import HierarchyView from "./HierarchyView";
 import styles from "./GroupsBoard.module.css";
 
 /**
@@ -41,17 +35,8 @@ function getUserIdFromCookie(): string | null {
   return null;
 }
 
-interface HierarchyState {
-  group: {
-    id: string;
-    name: string;
-    ownerId: string;
-    members?: Array<{ userId: string; role: string; name?: string }>;
-  };
-  groupTasks: any[]; // Full tree structure
-}
-
 export default function GroupsBoard() {
+  const router = useRouter();
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,10 +46,6 @@ export default function GroupsBoard() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
-
-  // HierarchyView state (replaces old modal)
-  const [hierarchyState, setHierarchyState] = useState<HierarchyState | null>(null);
-  const [loadingHierarchy, setLoadingHierarchy] = useState(false);
 
   const currentUserId = getUserIdFromCookie() || "";
 
@@ -87,109 +68,9 @@ export default function GroupsBoard() {
     loadGroups();
   }, [loadGroups]);
 
-  // Open HierarchyView for a group
-  const openHierarchyView = async (groupId: string) => {
-    try {
-      setLoadingHierarchy(true);
-      setError(null);
-
-      // Load group details + members + tasks in parallel
-      const [groupDetail, members, tasksResult] = await Promise.all([
-        getGroupDetails(groupId),
-        getGroupMembers(groupId),
-        getGroupTasks(groupId).catch(() => ({ data: [] as GroupTask[], meta: { total: 0 } })),
-      ]);
-
-      // Map members to user dict for quick lookup
-      const membersMap = new Map(members.map(m => [m.userId, m]));
-
-      // For each group task, fetch its full tree
-      const fullTrees = await Promise.all(
-        tasksResult.data.map(async (gt) => {
-          try {
-            const tree = await getGroupTaskTree(gt.id);
-            // Transform to match HierarchyView expected format
-            return {
-              id: tree.id,
-              title: tree.title,
-              description: tree.description,
-              subtasks: tree.subtasks?.map(st => {
-                // Extract unique staff from individualTasks
-                const uniqueStaffIds = Array.from(new Set(
-                  st.individualTasks?.map(it => it.assignedTo).filter(Boolean) || []
-                ));
-                
-                return {
-                  id: st.id,
-                  title: st.title,
-                  description: st.description,
-                  staffCount: uniqueStaffIds.length,
-                  // Create staff objects based on members data
-                  staff: uniqueStaffIds.map((userId: string) => {
-                    const memberInfo = membersMap.get(userId);
-                    // Default task count 0, will be updated by tasks below
-                    return {
-                      userId,
-                      name: memberInfo ? `Member ${userId.substring(0,4)}` : 'Unknown',
-                      taskCount: 0,
-                      isOwner: groupDetail.ownerId === userId
-                    };
-                  }),
-                  individualTasks: st.individualTasks?.map(it => ({
-                  id: it.id,
-                  title: it.title,
-                  description: it.description,
-                  status: it.executionStatus === 'todo' ? 'TODO' : 
-                         it.executionStatus === 'processing' ? 'IN_PROGRESS' :
-                         it.executionStatus === 'done' ? 'COMPLETED' : 'PENDING_APPROVAL', // Map properly
-                  requiresEvidence: it.requiresEvidence || false,
-                  evidenceUrl: it.evidenceUrl,
-                    assignedTo: it.assignedTo
-                  })) || []
-                };
-              }) || []
-            };
-          } catch (e) {
-            console.error(`Failed to load tree for ${gt.id}`, e);
-            // Fallback for failed tree load
-            return {
-              id: gt.id,
-              title: gt.title,
-              description: gt.description,
-              subtasks: []
-            };
-          }
-        })
-      );
-
-      // Calculate task counts for staff
-      fullTrees.forEach(project => {
-        project.subtasks.forEach((subtask: any) => {
-          subtask.staff.forEach((staffMember: any) => {
-            const count = subtask.individualTasks.filter(
-              (t: any) => t.assignedTo === staffMember.userId
-            ).length;
-            staffMember.taskCount = count;
-          });
-        });
-      });
-
-      setHierarchyState({
-        group: {
-          id: groupDetail.id,
-          name: groupDetail.name,
-          ownerId: groupDetail.ownerId,
-          members: members.map((m) => ({ userId: m.userId, role: m.role })),
-        },
-        groupTasks: fullTrees,
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Không thể tải thông tin nhóm"
-      );
-    } finally {
-      setLoadingHierarchy(false);
-    }
+  // Navigate to group hierarchy page
+  const openHierarchyView = (groupId: string) => {
+    router.push(`/dashboard/groups/${groupId}`);
   };
 
   // Create group
@@ -214,47 +95,6 @@ export default function GroupsBoard() {
     }
   };
 
-  // Create group task (called from HierarchyView)
-  const handleCreateGroupTask = async (title: string, desc: string) => {
-    if (!hierarchyState) return;
-    await createGroupTask({
-      title,
-      description: desc || undefined,
-      groupId: hierarchyState.group.id,
-    });
-    // Reload hierarchy data
-    await openHierarchyView(hierarchyState.group.id);
-  };
-
-  // When HierarchyView closes, refresh list
-  const handleHierarchyClose = () => {
-    setHierarchyState(null);
-    loadGroups();
-  };
-
-  // If HierarchyView is open, render it as full-page
-  if (hierarchyState) {
-    // Determine user role
-    let role: 'OWNER' | 'LEADER' | 'STAFF' = 'STAFF';
-    if (hierarchyState.group.ownerId === currentUserId) {
-      role = 'OWNER';
-    } else {
-      const myMemberInfo = hierarchyState.group.members?.find(m => m.userId === currentUserId);
-      if (myMemberInfo?.role === 'leader') role = 'LEADER';
-    }
-
-    return (
-      <HierarchyView
-        groupId={hierarchyState.group.id}
-        groupName={hierarchyState.group.name}
-        userRole={role}
-        userId={currentUserId}
-        groupTasks={hierarchyState.groupTasks}
-        onClose={handleHierarchyClose}
-      />
-    );
-  }
-
   // Separate groups by role
   const ownedGroups = groups.filter((g) => g.myRole === "owner");
   const joinedGroups = groups.filter((g) => g.myRole === "staff");
@@ -277,9 +117,8 @@ export default function GroupsBoard() {
       <div className={styles.cardHeader}>
         <h3 className={styles.groupName}>{group.name}</h3>
         <span
-          className={`${styles.roleBadge} ${
-            group.myRole === "owner" ? styles.roleOwner : styles.roleStaff
-          }`}
+          className={`${styles.roleBadge} ${group.myRole === "owner" ? styles.roleOwner : styles.roleStaff
+            }`}
         >
           {group.myRole === "owner" ? "👑 Owner" : "👤 Staff"}
         </span>
@@ -334,14 +173,6 @@ export default function GroupsBoard() {
           <button onClick={() => setError(null)} className={styles.dismissBtn}>
             ✕
           </button>
-        </div>
-      )}
-
-      {/* Loading hierarchy overlay */}
-      {loadingHierarchy && (
-        <div className={styles.loadingContainer}>
-          <div className={styles.spinner} />
-          <p>Đang tải dữ liệu nhóm...</p>
         </div>
       )}
 
