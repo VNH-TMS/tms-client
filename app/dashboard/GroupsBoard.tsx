@@ -11,6 +11,7 @@ import {
   getGroupTasks,
   createGroupTask,
 } from "@/lib/services/groupService";
+import { getGroupTaskTree } from "@/lib/services/hierarchyService";
 import HierarchyView from "./HierarchyView";
 import styles from "./GroupsBoard.module.css";
 
@@ -45,14 +46,9 @@ interface HierarchyState {
     id: string;
     name: string;
     ownerId: string;
-    members?: Array<{ userId: string; role: string }>;
+    members?: Array<{ userId: string; role: string; name?: string }>;
   };
-  groupTasks: Array<{
-    id: string;
-    title: string;
-    description?: string;
-    groupId: string;
-  }>;
+  groupTasks: any[]; // Full tree structure
 }
 
 export default function GroupsBoard() {
@@ -104,6 +100,80 @@ export default function GroupsBoard() {
         getGroupTasks(groupId).catch(() => ({ data: [] as GroupTask[], meta: { total: 0 } })),
       ]);
 
+      // Map members to user dict for quick lookup
+      const membersMap = new Map(members.map(m => [m.userId, m]));
+
+      // For each group task, fetch its full tree
+      const fullTrees = await Promise.all(
+        tasksResult.data.map(async (gt) => {
+          try {
+            const tree = await getGroupTaskTree(gt.id);
+            // Transform to match HierarchyView expected format
+            return {
+              id: tree.id,
+              title: tree.title,
+              description: tree.description,
+              subtasks: tree.subtasks?.map(st => {
+                // Extract unique staff from individualTasks
+                const uniqueStaffIds = Array.from(new Set(
+                  st.individualTasks?.map(it => it.assignedTo).filter(Boolean) || []
+                ));
+                
+                return {
+                  id: st.id,
+                  title: st.title,
+                  description: st.description,
+                  staffCount: uniqueStaffIds.length,
+                  // Create staff objects based on members data
+                  staff: uniqueStaffIds.map((userId: string) => {
+                    const memberInfo = membersMap.get(userId);
+                    // Default task count 0, will be updated by tasks below
+                    return {
+                      userId,
+                      name: memberInfo ? `Member ${userId.substring(0,4)}` : 'Unknown',
+                      taskCount: 0,
+                      isOwner: groupDetail.ownerId === userId
+                    };
+                  }),
+                  individualTasks: st.individualTasks?.map(it => ({
+                  id: it.id,
+                  title: it.title,
+                  description: it.description,
+                  status: it.executionStatus === 'todo' ? 'TODO' : 
+                         it.executionStatus === 'processing' ? 'IN_PROGRESS' :
+                         it.executionStatus === 'done' ? 'COMPLETED' : 'PENDING_APPROVAL', // Map properly
+                  requiresEvidence: it.requiresEvidence || false,
+                  evidenceUrl: it.evidenceUrl,
+                    assignedTo: it.assignedTo
+                  })) || []
+                };
+              }) || []
+            };
+          } catch (e) {
+            console.error(`Failed to load tree for ${gt.id}`, e);
+            // Fallback for failed tree load
+            return {
+              id: gt.id,
+              title: gt.title,
+              description: gt.description,
+              subtasks: []
+            };
+          }
+        })
+      );
+
+      // Calculate task counts for staff
+      fullTrees.forEach(project => {
+        project.subtasks.forEach((subtask: any) => {
+          subtask.staff.forEach((staffMember: any) => {
+            const count = subtask.individualTasks.filter(
+              (t: any) => t.assignedTo === staffMember.userId
+            ).length;
+            staffMember.taskCount = count;
+          });
+        });
+      });
+
       setHierarchyState({
         group: {
           id: groupDetail.id,
@@ -111,12 +181,7 @@ export default function GroupsBoard() {
           ownerId: groupDetail.ownerId,
           members: members.map((m) => ({ userId: m.userId, role: m.role })),
         },
-        groupTasks: tasksResult.data.map((gt) => ({
-          id: gt.id,
-          title: gt.title,
-          description: gt.description || undefined,
-          groupId: gt.groupId,
-        })),
+        groupTasks: fullTrees,
       });
     } catch (err) {
       setError(
@@ -169,13 +234,23 @@ export default function GroupsBoard() {
 
   // If HierarchyView is open, render it as full-page
   if (hierarchyState) {
+    // Determine user role
+    let role: 'OWNER' | 'LEADER' | 'STAFF' = 'STAFF';
+    if (hierarchyState.group.ownerId === currentUserId) {
+      role = 'OWNER';
+    } else {
+      const myMemberInfo = hierarchyState.group.members?.find(m => m.userId === currentUserId);
+      if (myMemberInfo?.role === 'leader') role = 'LEADER';
+    }
+
     return (
       <HierarchyView
-        group={hierarchyState.group}
+        groupId={hierarchyState.group.id}
+        groupName={hierarchyState.group.name}
+        userRole={role}
+        userId={currentUserId}
         groupTasks={hierarchyState.groupTasks}
-        currentUserId={currentUserId}
         onClose={handleHierarchyClose}
-        onCreateGroupTask={handleCreateGroupTask}
       />
     );
   }
