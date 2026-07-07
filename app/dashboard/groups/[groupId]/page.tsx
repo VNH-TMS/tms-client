@@ -4,6 +4,18 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import HierarchyPageLayout from '../../HierarchyPageLayout';
 
+function getUserIdFromCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const cookies = document.cookie.split(';');
+  for (const cookie of cookies) {
+    const [name, value] = cookie.trim().split('=');
+    if (name === 'userId' && value) {
+      return decodeURIComponent(value);
+    }
+  }
+  return null;
+}
+
 interface GroupDetails {
   id: string;
   name: string;
@@ -27,13 +39,11 @@ export default function GroupHierarchyPage() {
 
   const loadGroupDetails = async () => {
     try {
-      // Fetch current user ID from session/cookie
-      const userResponse = await fetch('/api/auth/session');
-      if (!userResponse.ok) {
+      const uid = getUserIdFromCookie();
+      if (!uid) {
         throw new Error('Not authenticated');
       }
-      const userData = await userResponse.json();
-      setCurrentUserId(userData.userId);
+      setCurrentUserId(uid);
 
       // Fetch group details
       const groupResponse = await fetch(`/api/groups/${groupId}`);
