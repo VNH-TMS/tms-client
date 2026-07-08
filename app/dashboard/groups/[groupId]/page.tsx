@@ -82,13 +82,78 @@ export default function GroupHierarchyPage() {
 
   const userRole = groupDetails.ownerId === currentUserId ? 'OWNER' : 'STAFF';
 
+  // Mock data mô phỏng chính xác giao diện Hình 2 của user
+  const mockGroupTasks = [
+    {
+      id: 'p1',
+      title: 'Dự án 1: Web Bán Hàng',
+      subtasks: [
+        {
+          id: 's1',
+          title: 'Frontend',
+          staffCount: 3,
+          staff: [
+            { userId: 'bob1', name: 'Bob Tran', taskCount: 3 },
+            { userId: currentUserId, name: 'Vinh', taskCount: 1, isOwner: true },
+            { userId: 'alice1', name: 'Alice N.', taskCount: 0 }
+          ],
+          individualTasks: [
+            {
+              id: 't1',
+              title: 'Thiết kế Responsive Mobile',
+              description: 'Làm giao diện mobile cho trang checkout.',
+              status: 'TODO' as const,
+              requiresEvidence: true,
+              assignedTo: 'bob1'
+            },
+            {
+              id: 't2',
+              title: 'Code logic giỏ hàng',
+              status: 'IN_PROGRESS' as const,
+              requiresEvidence: false,
+              assignedTo: currentUserId
+            },
+            {
+              id: 't3',
+              title: 'UI/UX Figma Trang Chủ',
+              description: '',
+              status: 'PENDING_APPROVAL' as const,
+              requiresEvidence: true,
+              evidenceUrl: 'https://figma.com/file/...',
+              assignedTo: 'bob1'
+            }
+          ]
+        },
+        {
+          id: 's2',
+          title: 'Backend',
+          staffCount: 0,
+          staff: [],
+          individualTasks: []
+        },
+        {
+          id: 's3',
+          title: 'Database',
+          staffCount: 1,
+          staff: [{ userId: 'dave1', name: 'Dave', taskCount: 0 }],
+          individualTasks: []
+        }
+      ]
+    },
+    {
+      id: 'p2',
+      title: 'Dự án 2: Mobile App',
+      subtasks: []
+    }
+  ];
+
   return (
     <HierarchyView
       groupId={groupId}
       groupName={groupDetails.name}
       userRole={userRole}
       userId={currentUserId}
-      groupTasks={[]} // TODO: Fetch real group tasks here
+      groupTasks={mockGroupTasks}
       onClose={() => router.push('/dashboard')}
     />
   );

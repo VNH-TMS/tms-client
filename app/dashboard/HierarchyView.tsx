@@ -121,17 +121,25 @@ export default function HierarchyView({
   const canApprove = userRole === 'OWNER' || userRole === 'LEADER';
   const isStaffView = userRole === 'STAFF';
 
-  const handleStatusChange = async (taskId: string, newStatus: string) => {
-    console.log('Updating task', taskId, 'to status', newStatus);
-    // Optimistic UI update could go here
+  const handleStatusChange = async (taskId: string, newStatus: 'TODO' | 'IN_PROGRESS' | 'PENDING_APPROVAL' | 'COMPLETED') => {
+    // Optimistic UI update
+    setGroupTasks(prev => prev.map(project => ({
+      ...project,
+      subtasks: project.subtasks.map(sub => ({
+        ...sub,
+        individualTasks: sub.individualTasks.map(t => 
+          t.id === taskId ? { ...t, status: newStatus } : t
+        )
+      }))
+    })));
   };
 
   const handleApprove = async (taskId: string) => {
-    console.log('Approving task', taskId);
+    handleStatusChange(taskId, 'COMPLETED');
   };
 
   const handleReject = async (taskId: string) => {
-    console.log('Rejecting task', taskId);
+    handleStatusChange(taskId, 'IN_PROGRESS'); // return to in progress
   };
 
   const pendingTaskCount = (staffId: string) => {
@@ -347,7 +355,7 @@ export default function HierarchyView({
                           <div className="mt-3">
                             <button 
                               className="w-full bg-slate-50 text-slate-600 text-xs font-bold py-1.5 rounded hover:bg-slate-100 border border-slate-200 transition"
-                              onClick={() => handleStatusChange(task.id, 'IN_PROGRESS')}
+                              onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'IN_PROGRESS'); }}
                             >
                               Bắt đầu làm →
                             </button>
@@ -382,7 +390,7 @@ export default function HierarchyView({
                           <div className="mt-3">
                             <button 
                               className="w-full bg-blue-50 text-blue-600 text-xs font-bold py-1.5 rounded hover:bg-blue-100 border border-blue-100 transition"
-                              onClick={() => handleStatusChange(task.id, 'PENDING_APPROVAL')}
+                              onClick={(e) => { e.stopPropagation(); handleStatusChange(task.id, 'PENDING_APPROVAL'); }}
                             >
                               Nộp duyệt (Submit)
                             </button>
