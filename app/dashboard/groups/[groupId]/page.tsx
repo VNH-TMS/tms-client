@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import HierarchyPageLayout from '../../HierarchyPageLayout';
+import { useRouter } from 'next/navigation';
+import HierarchyView from '../../HierarchyView';
 
 interface GroupDetails {
   id: string;
@@ -13,6 +14,7 @@ interface GroupDetails {
 }
 
 export default function GroupHierarchyPage() {
+  const router = useRouter();
   const params = useParams();
   const groupId = params.groupId as string;
   
@@ -78,13 +80,16 @@ export default function GroupHierarchyPage() {
     );
   }
 
-  const userRole = groupDetails.ownerId === currentUserId ? 'owner' : 'staff';
+  const userRole = groupDetails.ownerId === currentUserId ? 'OWNER' : 'STAFF';
 
   return (
-    <HierarchyPageLayout
+    <HierarchyView
       groupId={groupId}
       groupName={groupDetails.name}
       userRole={userRole}
+      userId={currentUserId}
+      groupTasks={[]} // TODO: Fetch real group tasks here
+      onClose={() => router.push('/dashboard')}
     />
   );
 }
