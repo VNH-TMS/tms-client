@@ -9,32 +9,6 @@ import {
 } from "@/lib/services/groupService";
 import styles from "./GroupsBoard.module.css";
 
-/**
- * Extract userId from JWT cookie (client-side)
- */
-function getUserIdFromCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const cookies = document.cookie.split("; ");
-  const tokenNames = ["tms_id_token", "tms_access_token"];
-  for (const name of tokenNames) {
-    const cookie = cookies.find((c) => c.startsWith(`${name}=`));
-    if (!cookie) continue;
-    const token = cookie.split("=").slice(1).join("=");
-    try {
-      const parts = token.split(".");
-      if (parts.length >= 2) {
-        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(atob(base64));
-        const userId = payload.sub || payload.user_id;
-        if (userId) return userId;
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-  return null;
-}
-
 export default function GroupsBoard() {
   const router = useRouter();
   const [groups, setGroups] = useState<Group[]>([]);
@@ -46,8 +20,6 @@ export default function GroupsBoard() {
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
-
-  const currentUserId = getUserIdFromCookie() || "";
 
   const loadGroups = useCallback(async () => {
     try {
