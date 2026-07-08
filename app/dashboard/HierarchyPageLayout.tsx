@@ -19,6 +19,8 @@ export default function HierarchyPageLayout({
   const router = useRouter();
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [selectedSubtask, setSelectedSubtask] = useState<string | null>(null);
+  const [selectedProjectName, setSelectedProjectName] = useState<string>('');
+  const [selectedSubtaskName, setSelectedSubtaskName] = useState<string>('');
 
   return (
     <div className="h-screen flex flex-col font-sans overflow-hidden bg-slate-50">
@@ -52,15 +54,17 @@ export default function HierarchyPageLayout({
           groupId={groupId}
           selectedProject={selectedProject}
           selectedSubtask={selectedSubtask}
-          onSelectProject={setSelectedProject}
-          onSelectSubtask={setSelectedSubtask}
+          onSelectProject={(id, name) => { setSelectedProject(id); if (name) setSelectedProjectName(name); }}
+          onSelectSubtask={(id, name) => { setSelectedSubtask(id); if (name) setSelectedSubtaskName(name); }}
           userRole={userRole}
         />
 
         <HierarchyMainArea
           groupId={groupId}
           projectId={selectedProject}
+          projectName={selectedProjectName}
           subtaskId={selectedSubtask}
+          subtaskName={selectedSubtaskName}
           userRole={userRole}
         />
       </div>

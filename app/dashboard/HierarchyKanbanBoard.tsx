@@ -39,7 +39,6 @@ export default function HierarchyKanbanBoard({
     setLoading(true);
     try {
       const allTasks = await hierarchyService.getIndividualTasks(subtaskId);
-      // Filter tasks for the selected staff
       const filteredTasks = allTasks.filter((t: any) => t.assignedTo === staffUserId);
       setTasks(filteredTasks);
     } catch (error) {
@@ -85,7 +84,7 @@ export default function HierarchyKanbanBoard({
   const handleReject = async (taskId: string) => {
     const feedback = prompt('Nhập lý do từ chối:');
     if (!feedback) return;
-    
+
     try {
       await hierarchyService.rejectIndividualTask(taskId, feedback);
       await loadTasks();
@@ -96,108 +95,189 @@ export default function HierarchyKanbanBoard({
     }
   };
 
-  // Organize tasks into columns
-  const todoTasks = tasks.filter(t => t.executionStatus === 'todo');
-  const processingTasks = tasks.filter(t => t.executionStatus === 'processing' && t.approvalStatus !== 'pending');
+  // Organize tasks into 4 columns (matching mockup)
+  const todoTasks = tasks.filter(t => t.executionStatus === 'todo' && t.approvalStatus !== 'pending' && t.approvalStatus !== 'approved');
+  const processingTasks = tasks.filter(t => t.executionStatus === 'processing' && t.approvalStatus !== 'pending' && t.approvalStatus !== 'approved');
   const pendingTasks = tasks.filter(t => t.approvalStatus === 'pending');
+  const doneTasks = tasks.filter(t => t.approvalStatus === 'approved' || t.executionStatus === 'done');
 
-  const renderTaskCard = (task: Task) => {
+  // Evidence badge component
+  const EvidenceBadge = ({ task }: { task: Task }) => {
+    if (!task.requiresEvidence) {
+      return (
+        <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+          <i className="fas fa-minus-circle mr-1 text-[10px]"></i>Không yc Bằng chứng
+        </span>
+      );
+    }
+    if (task.evidenceUrl) {
+      return (
+        <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+          <i className="fas fa-check-circle mr-1 text-[10px]"></i>Đã nộp Bằng chứng
+        </span>
+      );
+    }
+    return (
+      <span className="text-xs bg-red-50 text-red-600 px-2 py-0.5 rounded-full">
+        <i className="fas fa-camera mr-1 text-[10px]"></i>Bắt buộc Bằng chứng
+      </span>
+    );
+  };
+
+  // --- COLUMN DEFINITIONS (matching mockup) ---
+  const columns = [
+    {
+      key: 'todo',
+      title: 'CẦN LÀM',
+      icon: 'fa-list-check',
+      headerBg: 'bg-slate-100',
+      headerText: 'text-slate-600',
+      iconColor: 'text-slate-500',
+      badgeBg: 'bg-slate-200',
+      badgeText: 'text-slate-700',
+      bodyBg: 'bg-slate-50',
+      emptyIcon: 'fa-check-circle',
+      emptyColor: 'text-slate-400',
+      tasks: todoTasks,
+      showCreateBtn: userRole === 'owner',
+    },
+    {
+      key: 'processing',
+      title: 'ĐANG LÀM',
+      icon: 'fa-spinner',
+      headerBg: 'bg-blue-100',
+      headerText: 'text-blue-700',
+      iconColor: 'text-blue-500',
+      badgeBg: 'bg-blue-200',
+      badgeText: 'text-blue-700',
+      bodyBg: 'bg-blue-50/50',
+      emptyIcon: 'fa-tasks',
+      emptyColor: 'text-blue-400',
+      tasks: processingTasks,
+      showCreateBtn: false,
+    },
+    {
+      key: 'pending',
+      title: 'CHỜ DUYỆT',
+      icon: 'fa-hourglass-half',
+      headerBg: 'bg-amber-100',
+      headerText: 'text-amber-700',
+      iconColor: 'text-amber-500',
+      badgeBg: 'bg-amber-200',
+      badgeText: 'text-amber-700',
+      bodyBg: 'bg-amber-50/50',
+      emptyIcon: 'fa-inbox',
+      emptyColor: 'text-amber-400',
+      tasks: pendingTasks,
+      showCreateBtn: false,
+    },
+    {
+      key: 'done',
+      title: 'HOÀN THÀNH',
+      icon: 'fa-circle-check',
+      headerBg: 'bg-emerald-100',
+      headerText: 'text-emerald-700',
+      iconColor: 'text-emerald-500',
+      badgeBg: 'bg-emerald-200',
+      badgeText: 'text-emerald-700',
+      bodyBg: 'bg-emerald-50/50',
+      emptyIcon: 'fa-trophy',
+      emptyColor: 'text-emerald-400',
+      tasks: doneTasks,
+      showCreateBtn: false,
+    },
+  ];
+
+  const renderTaskCard = (task: Task, columnKey: string) => {
     const canMoveTask = userRole === 'staff' && task.assignedTo === staffUserId;
     const canApprove = userRole === 'owner';
 
-    return (
-      <div
-        key={task.id}
-        className={`bg-white rounded-lg border-2 shadow-sm p-3 mb-2 transition hover:shadow-md ${
-          task.approvalStatus === 'pending' ? 'border-purple-400 bg-purple-50' : 'border-slate-200'
-        }`}
-      >
-        <h4 className="font-semibold text-slate-800 text-sm mb-1">{task.title}</h4>
-        {task.description && (
-          <p className="text-xs text-slate-600 mb-2 line-clamp-2">{task.description}</p>
-        )}
+    // Card border styles per column (matching mockup)
+    let cardClasses = 'bg-white rounded-lg shadow-sm p-3 mb-3 transition hover:shadow-md border';
+    if (columnKey === 'processing') {
+      cardClasses += ' border-blue-200 border-l-4 border-l-blue-500';
+    } else if (columnKey === 'pending') {
+      cardClasses = 'bg-amber-50 rounded-lg shadow-sm p-3 mb-3 transition hover:shadow-md border border-amber-200 relative';
+    } else if (columnKey === 'done') {
+      cardClasses += ' border-emerald-200 opacity-80';
+    } else {
+      cardClasses += ' border-slate-200';
+    }
 
-        {/* Evidence Badge */}
-        {task.requiresEvidence && (
-          <div className="flex items-center gap-1 text-xs mb-2">
-            {task.evidenceUrl ? (
-              <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">
-                <i className="fas fa-check-circle mr-1"></i>Đã có ảnh
-              </span>
-            ) : (
-              <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded">
-                <i className="fas fa-exclamation-circle mr-1"></i>Cần ảnh
-              </span>
-            )}
+    return (
+      <div key={task.id} className={cardClasses}>
+        {/* "Chờ Owner Duyệt" absolute badge for pending column */}
+        {columnKey === 'pending' && (
+          <div className="absolute -top-2 right-2 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+            Chờ Owner Duyệt
           </div>
         )}
 
-        {/* Approval Status Badge */}
-        {task.approvalStatus && (
+        <h4 className="font-semibold text-slate-800 text-sm mb-1.5">{task.title}</h4>
+        {task.description && (
+          <p className="text-xs text-slate-500 mb-2 line-clamp-2">{task.description}</p>
+        )}
+
+        {/* Evidence Badge */}
+        <div className="mb-2">
+          <EvidenceBadge task={task} />
+        </div>
+
+        {/* Done badge for completed column */}
+        {columnKey === 'done' && (
           <div className="mb-2">
-            {task.approvalStatus === 'pending' && (
-              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">
-                <i className="fas fa-clock mr-1"></i>Chờ duyệt
-              </span>
-            )}
-            {task.approvalStatus === 'approved' && (
-              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">
-                <i className="fas fa-check mr-1"></i>Đã duyệt
-              </span>
-            )}
-            {task.approvalStatus === 'rejected' && (
-              <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">
-                <i className="fas fa-times mr-1"></i>Từ chối
-              </span>
-            )}
+            <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+              <i className="fas fa-check-double mr-1"></i>Đã hoàn thành
+            </span>
           </div>
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap gap-1 mt-2">
-          {/* Staff Actions */}
-          {canMoveTask && task.executionStatus === 'todo' && (
+        <div className="flex flex-col gap-1.5 mt-2">
+          {/* Staff: Todo -> Processing */}
+          {canMoveTask && columnKey === 'todo' && (
             <button
               onClick={() => handleStatusChange(task.id, 'processing')}
-              className="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600"
+              className="w-full text-xs bg-blue-500 text-white px-3 py-1.5 rounded hover:bg-blue-600 transition font-medium"
             >
-              <i className="fas fa-play mr-1"></i>Bắt đầu
+              <i className="fas fa-play mr-1"></i>Bắt đầu làm
             </button>
           )}
-          
-          {canMoveTask && task.executionStatus === 'processing' && task.approvalStatus !== 'pending' && (
+
+          {/* Staff: Processing -> back to todo OR submit */}
+          {canMoveTask && columnKey === 'processing' && (
             <>
               <button
-                onClick={() => handleStatusChange(task.id, 'todo')}
-                className="text-xs bg-slate-400 text-white px-2 py-1 rounded hover:bg-slate-500"
+                onClick={() => handleSubmitForApproval(task.id)}
+                className="w-full text-xs bg-amber-500 text-white px-3 py-1.5 rounded hover:bg-amber-600 transition font-medium"
               >
-                <i className="fas fa-arrow-left mr-1"></i>Về Todo
+                <i className="fas fa-paper-plane mr-1"></i>Nộp duyệt (Submit)
               </button>
               <button
-                onClick={() => handleSubmitForApproval(task.id)}
-                className="text-xs bg-purple-500 text-white px-2 py-1 rounded hover:bg-purple-600"
+                onClick={() => handleStatusChange(task.id, 'todo')}
+                className="w-full text-xs bg-white border border-slate-300 text-slate-600 px-3 py-1.5 rounded hover:bg-slate-50 transition"
               >
-                <i className="fas fa-paper-plane mr-1"></i>Gửi duyệt
+                <i className="fas fa-arrow-left mr-1"></i>Chuyển về Cần làm
               </button>
             </>
           )}
 
-          {/* Owner Actions */}
-          {canApprove && task.approvalStatus === 'pending' && (
-            <>
+          {/* Owner: Approve / Reject for pending column */}
+          {canApprove && columnKey === 'pending' && (
+            <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => handleApprove(task.id)}
-                className="text-xs bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                className="text-xs bg-emerald-500 text-white px-3 py-1.5 rounded hover:bg-emerald-600 transition font-medium"
               >
                 <i className="fas fa-check mr-1"></i>Duyệt
               </button>
               <button
                 onClick={() => handleReject(task.id)}
-                className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
+                className="text-xs bg-red-500 text-white px-3 py-1.5 rounded hover:bg-red-600 transition font-medium"
               >
                 <i className="fas fa-times mr-1"></i>Từ chối
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -207,8 +287,8 @@ export default function HierarchyKanbanBoard({
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <div className="text-slate-400">
-          <i className="fas fa-spinner fa-spin text-3xl mb-2"></i>
+        <div className="text-slate-400 text-center">
+          <i className="fas fa-spinner fa-spin text-3xl mb-2 block"></i>
           <p>Đang tải...</p>
         </div>
       </div>
@@ -216,76 +296,46 @@ export default function HierarchyKanbanBoard({
   }
 
   return (
-    <div className="flex-1 p-4 overflow-auto">
-      <div className="grid grid-cols-3 gap-4 h-full">
-        {/* Column 1: To Do */}
-        <div className="flex flex-col">
-          <div className="bg-slate-100 rounded-t-lg px-4 py-2 flex justify-between items-center">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2">
-              <i className="fas fa-list text-slate-500"></i>
-              Cần làm
-            </h3>
-            <span className="bg-slate-200 text-slate-700 text-xs font-bold px-2 py-0.5 rounded-full">
-              {todoTasks.length}
-            </span>
-          </div>
-          <div className="flex-1 bg-slate-50 rounded-b-lg p-3 overflow-y-auto">
-            {todoTasks.length === 0 ? (
-              <div className="text-center text-slate-400 text-sm py-8">
-                <i className="fas fa-check-circle text-2xl mb-2"></i>
-                <p>Không có task</p>
+    <div className="flex-1 p-4 overflow-x-auto overflow-y-hidden">
+      <div className="flex gap-5 h-full min-w-max">
+        {columns.map(col => (
+          <div key={col.key} className="w-72 shrink-0 flex flex-col rounded-xl bg-white/80 shadow-sm overflow-hidden">
+            {/* Column Header */}
+            <div className={`${col.headerBg} px-4 py-2.5 flex justify-between items-center`}>
+              <h3 className={`font-bold text-sm ${col.headerText} flex items-center gap-2 tracking-wide`}>
+                <i className={`fas ${col.icon} ${col.iconColor}`}></i>
+                {col.title}
+              </h3>
+              <div className="flex items-center gap-2">
+                <span className={`${col.badgeBg} ${col.badgeText} text-xs font-bold px-2 py-0.5 rounded-full`}>
+                  {col.tasks.length}
+                </span>
+                <button className="text-slate-400 hover:text-slate-600 text-xs">
+                  <i className="fas fa-ellipsis-vertical"></i>
+                </button>
               </div>
-            ) : (
-              todoTasks.map(renderTaskCard)
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Column 2: In Progress */}
-        <div className="flex flex-col">
-          <div className="bg-blue-100 rounded-t-lg px-4 py-2 flex justify-between items-center">
-            <h3 className="font-bold text-blue-700 flex items-center gap-2">
-              <i className="fas fa-spinner text-blue-500"></i>
-              Đang làm
-            </h3>
-            <span className="bg-blue-200 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
-              {processingTasks.length}
-            </span>
-          </div>
-          <div className="flex-1 bg-blue-50 rounded-b-lg p-3 overflow-y-auto">
-            {processingTasks.length === 0 ? (
-              <div className="text-center text-blue-400 text-sm py-8">
-                <i className="fas fa-tasks text-2xl mb-2"></i>
-                <p>Không có task</p>
-              </div>
-            ) : (
-              processingTasks.map(renderTaskCard)
-            )}
-          </div>
-        </div>
+            {/* Column Body */}
+            <div className={`flex-1 ${col.bodyBg} p-3 overflow-y-auto`}>
+              {col.tasks.length === 0 ? (
+                <div className={`text-center ${col.emptyColor} text-sm py-8`}>
+                  <i className={`fas ${col.emptyIcon} text-2xl mb-2 block`}></i>
+                  <p>Không có task</p>
+                </div>
+              ) : (
+                col.tasks.map(task => renderTaskCard(task, col.key))
+              )}
 
-        {/* Column 3: Awaiting Approval */}
-        <div className="flex flex-col">
-          <div className="bg-purple-100 rounded-t-lg px-4 py-2 flex justify-between items-center">
-            <h3 className="font-bold text-purple-700 flex items-center gap-2">
-              <i className="fas fa-clock text-purple-500"></i>
-              Chờ duyệt
-            </h3>
-            <span className="bg-purple-200 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">
-              {pendingTasks.length}
-            </span>
+              {/* Create task button in "Cần làm" column (owner only) */}
+              {col.showCreateBtn && (
+                <button className="w-full mt-2 text-xs text-indigo-600 text-center py-2 border-2 border-dashed border-indigo-200 rounded-lg hover:bg-indigo-50 transition font-medium">
+                  <i className="fas fa-plus mr-1"></i> Giao Task Mới
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex-1 bg-purple-50 rounded-b-lg p-3 overflow-y-auto">
-            {pendingTasks.length === 0 ? (
-              <div className="text-center text-purple-400 text-sm py-8">
-                <i className="fas fa-inbox text-2xl mb-2"></i>
-                <p>Không có task</p>
-              </div>
-            ) : (
-              pendingTasks.map(renderTaskCard)
-            )}
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );

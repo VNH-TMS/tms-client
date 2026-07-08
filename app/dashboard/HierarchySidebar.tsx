@@ -20,8 +20,8 @@ interface HierarchySidebarProps {
   groupId: string;
   selectedProject: string | null;
   selectedSubtask: string | null;
-  onSelectProject: (id: string) => void;
-  onSelectSubtask: (id: string) => void;
+  onSelectProject: (id: string, name?: string) => void;
+  onSelectSubtask: (id: string, name?: string) => void;
   userRole: 'owner' | 'staff';
 }
 
@@ -82,9 +82,9 @@ export default function HierarchySidebar({
       
       // Auto-select first project & subtask
       if (projectsList.length > 0 && !selectedProject) {
-        onSelectProject(projectsList[0].id);
+        onSelectProject(projectsList[0].id, projectsList[0].title);
         if (projectsList[0].subtasks.length > 0) {
-          onSelectSubtask(projectsList[0].subtasks[0].id);
+          onSelectSubtask(projectsList[0].subtasks[0].id, projectsList[0].subtasks[0].title);
         }
       }
     } catch (error) {
@@ -137,14 +137,25 @@ export default function HierarchySidebar({
                 className="flex items-center justify-between p-3 cursor-pointer hover:bg-slate-100 transition"
                 onClick={() => {
                   toggleProject(project.id);
-                  onSelectProject(project.id);
+                  onSelectProject(project.id, project.title);
                 }}
               >
                 <div className="flex items-center gap-2 font-semibold text-slate-700 text-sm">
                   <i className={`fas ${project.expanded ? 'fa-folder-open text-amber-500' : 'fa-folder text-slate-400'}`}></i>
                   {project.title}
                 </div>
-                <i className={`fas ${project.expanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-slate-400 text-xs`}></i>
+                <div className="flex items-center gap-2">
+                  {userRole === 'owner' && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); /* settings popup */ }}
+                      className="text-slate-400 hover:text-slate-600 p-1 rounded hover:bg-slate-200 transition"
+                      title="Cài đặt dự án"
+                    >
+                      <i className="fas fa-gear text-xs"></i>
+                    </button>
+                  )}
+                  <i className={`fas ${project.expanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-slate-400 text-xs`}></i>
+                </div>
               </div>
 
               {/* Subtasks List */}
@@ -153,7 +164,7 @@ export default function HierarchySidebar({
                   {project.subtasks.map(subtask => (
                     <button
                       key={subtask.id}
-                      onClick={() => onSelectSubtask(subtask.id)}
+                      onClick={() => onSelectSubtask(subtask.id, subtask.title)}
                       className={`w-full rounded p-2 mb-1 text-left flex justify-between items-center transition ${
                         selectedSubtask === subtask.id
                           ? 'bg-indigo-50 text-indigo-700 border-l-4 border-indigo-500'
