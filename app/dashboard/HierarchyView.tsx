@@ -42,6 +42,7 @@ interface HierarchyViewProps {
   userId: string;
   groupTasks: GroupTask[];
   onClose: () => void;
+  onRefresh?: () => void;
 }
 
 export default function HierarchyView({
