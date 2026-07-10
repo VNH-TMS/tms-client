@@ -346,14 +346,11 @@ export default function GroupHierarchyPage() {
   const userRole = groupDetails.ownerId === currentUserId ? 'OWNER' : 'STAFF';
 
   return (
-    <HierarchyView
+    <HierarchyView 
       groupId={groupId}
       groupName={groupDetails.name}
-      userRole={userRole}
-      userId={currentUserId}
-      groupTasks={groupTasks}
-      onClose={() => router.push('/dashboard')}
-      onRefresh={loadData}
+      isOwner={userRole === 'OWNER'}
+      currentUserId={currentUserId || ''}
     />
   );
 }
