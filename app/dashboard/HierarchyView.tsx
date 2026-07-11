@@ -75,21 +75,66 @@ export default function HierarchyView({ groupId, groupName, isOwner, currentUser
   const fetchTree = useCallback(async () => {
     try {
       setLoading(true);
-      const r = await fetch(`/api/tasks/hierarchy/group-tasks/${groupId}/tree`);
-      if (!r.ok) throw new Error('Failed');
-      const d = await r.json();
+      setError('');
+
+      // Step 1: Fetch group tasks for this group
+      const tasksRes = await fetch(`/api/tasks/groups?groupId=${groupId}`);
+      if (!tasksRes.ok) throw new Error('Không thể tải danh sách group tasks');
+      const tasksData = await tasksRes.json();
+      let groupTaskList = tasksData?.data || tasksData || [];
+      if (!Array.isArray(groupTaskList)) groupTaskList = [];
+
+      if (groupTaskList.length === 0) {
+        // No group tasks yet - show empty state
+        setTree({ groupTask: { id: '', title: groupName, subtasks: [] } });
+        setLoading(false);
+        return;
+      }
+
+      // Step 2: Fetch tree for each group task and merge subtasks
+      const allSubtasks: Subtask[] = [];
+      let mainGroupTaskId = groupTaskList[0].id;
+      let mainGroupTaskTitle = groupTaskList[0].title || groupName;
+
+      for (const gt of groupTaskList) {
+        try {
+          const treeRes = await fetch(`/api/tasks/hierarchy/group-tasks/${gt.id}/tree`);
+          if (treeRes.ok) {
+            const treeData = await treeRes.json();
+            const groupTask = treeData?.groupTask || treeData;
+            if (groupTask?.subtasks) {
+              allSubtasks.push(...groupTask.subtasks);
+            }
+            if (!mainGroupTaskId) {
+              mainGroupTaskId = groupTask.id || gt.id;
+              mainGroupTaskTitle = groupTask.title || gt.title;
+            }
+          }
+        } catch (err) {
+          console.error(`Failed to fetch tree for group task ${gt.id}:`, err);
+        }
+      }
+
+      const d: TreeData = {
+        groupTask: {
+          id: mainGroupTaskId,
+          title: mainGroupTaskTitle,
+          subtasks: allSubtasks,
+        }
+      };
+
       setTree(d);
       // auto expand first project
-      if (d?.groupTask?.subtasks?.length) {
-        const first = d.groupTask.subtasks[0];
+      const firstSubtask = allSubtasks[0];
+      if (firstSubtask) {
         setExpandedProjects(prev => {
           const next = { ...prev };
-          if (Object.keys(next).length === 0) next[first.id] = true;
+          if (Object.keys(next).length === 0) next[firstSubtask.id] = true;
           return next;
         });
       }
     } catch { setError('Không thể tải dữ liệu'); } finally { setLoading(false); }
-  }, [groupId]);
+  }, [groupId, groupName]);
 
   useEffect(() => { fetchTree(); }, [fetchTree]);
 
