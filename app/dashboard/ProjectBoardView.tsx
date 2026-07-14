@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
 /* ═══════════ types ═══════════ */
@@ -29,10 +29,6 @@ interface GroupTask {
   title: string;
   description?: string;
   subtasks?: SubtaskNode[];
-}
-
-interface TreeData {
-  groupTask: GroupTask;
 }
 
 interface GroupMember {
@@ -167,7 +163,7 @@ export default function ProjectBoardView({
   const router = useRouter();
 
   /* ── state ── */
-  const [tree, setTree] = useState<TreeData | null>(null);
+  const [allGroupTasks, setAllGroupTasks] = useState<GroupTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -188,7 +184,6 @@ export default function ProjectBoardView({
   const [showAddProjectMember, setShowAddProjectMember] = useState(false);
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [showProjectSettings, setShowProjectSettings] = useState(false);
-  const [createTaskCol, setCreateTaskCol] = useState('TODO');
 
   // Search users
   const [searchQuery, setSearchQuery] = useState('');
@@ -212,42 +207,45 @@ export default function ProjectBoardView({
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  /* ── fetch tree ── */
+  /* ── fetch ALL group tasks and their trees ── */
   const fetchTree = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      // Get group tasks
+      // Get ALL group tasks for this group
       const tasksRes = await fetch(`/api/tasks/groups?groupId=${groupId}`);
       if (!tasksRes.ok) throw new Error('Không thể tải dữ liệu');
       const tasksData = await tasksRes.json();
-      const groupTasks = tasksData.data || tasksData || [];
+      const groupTasks: GroupTask[] = tasksData.data || tasksData || [];
 
       if (groupTasks.length === 0) {
-        setTree({ groupTask: { id: '', title: groupName, subtasks: [] } });
+        setAllGroupTasks([]);
         setLoading(false);
         return;
       }
 
-      // Get tree for first group task
-      const gt = groupTasks[0];
-      try {
-        const treeRes = await fetch(`/api/tasks/hierarchy/group-tasks/${gt.id}/tree`);
-        if (treeRes.ok) {
-          const treeData = await treeRes.json();
-          setTree({ groupTask: treeData });
-        } else {
-          setTree({ groupTask: { id: gt.id, title: gt.title, description: gt.description, subtasks: [] } });
+      // Fetch tree for EACH group task in parallel
+      const treePromises = groupTasks.map(async (gt) => {
+        try {
+          const treeRes = await fetch(`/api/tasks/hierarchy/group-tasks/${gt.id}/tree`);
+          if (treeRes.ok) {
+            return await treeRes.json() as GroupTask;
+          }
+          return { id: gt.id, title: gt.title, description: gt.description, subtasks: [] } as GroupTask;
+        } catch {
+          return { id: gt.id, title: gt.title, description: gt.description, subtasks: [] } as GroupTask;
         }
-      } catch {
-        setTree({ groupTask: { id: gt.id, title: gt.title, description: gt.description, subtasks: [] } });
-      }
-    } catch (err: any) {
-      setError(err.message || 'Lỗi tải dữ liệu');
+      });
+
+      const allTrees = await Promise.all(treePromises);
+      setAllGroupTasks(allTrees);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
+      setError(message);
     } finally {
       setLoading(false);
     }
-  }, [groupId, groupName]);
+  }, [groupId]);
 
   /* ── fetch members ── */
   const fetchMembers = useCallback(async () => {
@@ -281,11 +279,13 @@ export default function ProjectBoardView({
     fetchMembers();
   }, [fetchTree, fetchMembers]);
 
+  /* ── collect ALL Dự án (level 1 subtasks) from all group tasks ── */
+  const allDuAnList: SubtaskNode[] = allGroupTasks.flatMap(gt => gt.subtasks || []);
+
   /* ── auto-select first Hạng mục ── */
   useEffect(() => {
-    if (!tree || selectedHangMuc) return;
-    const subtasks = tree.groupTask.subtasks || [];
-    const firstDuAn = subtasks[0];
+    if (allDuAnList.length === 0 || selectedHangMuc) return;
+    const firstDuAn = allDuAnList[0];
     if (firstDuAn) {
       setExpandedProjects(prev => ({ ...prev, [firstDuAn.id]: true }));
       setSelectedDuAn(firstDuAn);
@@ -294,10 +294,11 @@ export default function ProjectBoardView({
         setSelectedHangMuc(firstHm);
       }
     }
-  }, [tree, selectedHangMuc]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allGroupTasks]);
 
   /* ── search users ── */
-  const searchUsers = useCallback(async (q: string) => {
+  const searchUsersApi = useCallback(async (q: string) => {
     if (!q || q.length < 1) { setSearchResults([]); return; }
     setSearching(true);
     try {
@@ -308,9 +309,9 @@ export default function ProjectBoardView({
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => searchUsers(searchQuery), 300);
+    const t = setTimeout(() => searchUsersApi(searchQuery), 300);
     return () => clearTimeout(t);
-  }, [searchQuery, searchUsers]);
+  }, [searchQuery, searchUsersApi]);
 
   /* ── get tasks for selected Hạng mục ── */
   const getTasksForHangMuc = useCallback((): IndividualTask[] => {
@@ -322,7 +323,7 @@ export default function ProjectBoardView({
     return tasks;
   }, [selectedHangMuc, filterStaffId]);
 
-  /* ── get staff for current Dự án ── */
+  /* ── get staff for current Dự án (collect from members + tasks) ── */
   const getProjectStaff = useCallback((): string[] => {
     if (!selectedDuAn) return [];
     const memberSet = new Set<string>();
@@ -363,8 +364,9 @@ export default function ProjectBoardView({
       setSearchQuery('');
       setSearchResults([]);
       fetchMembers();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Lỗi';
+      showToast(message, 'error');
     }
   };
 
@@ -392,8 +394,9 @@ export default function ProjectBoardView({
       setSearchQuery('');
       setSearchResults([]);
       fetchTree();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Lỗi';
+      showToast(message, 'error');
     }
   };
 
@@ -421,8 +424,9 @@ export default function ProjectBoardView({
       setNewTaskDesc('');
       setNewTaskAssignee('');
       fetchTree();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Lỗi';
+      showToast(message, 'error');
     }
   };
 
@@ -469,7 +473,7 @@ export default function ProjectBoardView({
       }
       showToast('Đã cập nhật trạng thái');
       fetchTree();
-    } catch (err: any) {
+    } catch {
       showToast('Lỗi cập nhật trạng thái', 'error');
     }
   };
@@ -479,6 +483,7 @@ export default function ProjectBoardView({
   if (loading) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
+        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
         <div style={{ textAlign: 'center' }}>
           <IconLoader size={40} />
           <p style={{ color: '#64748B', marginTop: 12 }}>Đang tải dự án...</p>
@@ -500,13 +505,12 @@ export default function ProjectBoardView({
     );
   }
 
-  const duAnList = tree?.groupTask.subtasks || [];
   const tasks = getTasksForHangMuc();
   const projectStaff = getProjectStaff();
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#F8FAFC' }}>
-      {/* ── GLOBAL STYLES for spin animation ── */}
+      {/* ── GLOBAL STYLES ── */}
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
       {/* ── HEADER ── */}
@@ -524,6 +528,13 @@ export default function ProjectBoardView({
         <div style={{ width: 1, height: 24, background: '#E2E8F0' }} />
         <h1 style={{ fontSize: 18, fontWeight: 700, color: '#1E293B', margin: 0 }}>{groupName}</h1>
         <div style={{ flex: 1 }} />
+
+        {/* Members info */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748B', fontSize: 13 }}>
+          <IconUsers size={16} />
+          <span>{groupMembers.length} thành viên</span>
+        </div>
+
         {isOwner && (
           <button
             onClick={() => { setShowAddGroupMember(true); setSearchQuery(''); setSearchResults([]); }}
@@ -551,12 +562,12 @@ export default function ProjectBoardView({
             </div>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-            {duAnList.length === 0 && (
+            {allDuAnList.length === 0 && (
               <div style={{ padding: '24px 16px', textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
                 Chưa có dự án nào
               </div>
             )}
-            {duAnList.map(duAn => {
+            {allDuAnList.map(duAn => {
               const isExpanded = expandedProjects[duAn.id] || false;
               const hangMucs = duAn.subtasks || [];
               return (
@@ -582,16 +593,17 @@ export default function ProjectBoardView({
                     <span style={{
                       fontSize: 14, fontWeight: selectedDuAn?.id === duAn.id ? 600 : 400,
                       color: '#1E293B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      flex: 1,
                     }}>
                       {duAn.title}
                     </span>
                     {hangMucs.length > 0 && (
-                      <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94A3B8', background: '#F1F5F9', padding: '1px 6px', borderRadius: 10 }}>
+                      <span style={{ fontSize: 11, color: '#94A3B8', background: '#F1F5F9', padding: '1px 6px', borderRadius: 10, flexShrink: 0 }}>
                         {hangMucs.length}
                       </span>
                     )}
                   </div>
-                  {/* Hạng mục children */}
+                  {/* Hạng mục children — NO "Thêm Hạng mục" button */}
                   {isExpanded && hangMucs.map(hm => (
                     <div
                       key={hm.id}
@@ -609,11 +621,11 @@ export default function ProjectBoardView({
                       onMouseEnter={e => { if (selectedHangMuc?.id !== hm.id) e.currentTarget.style.background = '#F8FAFC'; }}
                       onMouseLeave={e => { if (selectedHangMuc?.id !== hm.id) e.currentTarget.style.background = 'transparent'; }}
                     >
-                      <span style={{ fontSize: 13, color: selectedHangMuc?.id === hm.id ? '#4F46E5' : '#475569', fontWeight: selectedHangMuc?.id === hm.id ? 600 : 400 }}>
+                      <span style={{ fontSize: 13, color: selectedHangMuc?.id === hm.id ? '#4F46E5' : '#475569', fontWeight: selectedHangMuc?.id === hm.id ? 600 : 400, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {hm.title}
                       </span>
                       {(hm.individualTasks || []).length > 0 && (
-                        <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94A3B8' }}>
+                        <span style={{ fontSize: 11, color: '#94A3B8', flexShrink: 0 }}>
                           {(hm.individualTasks || []).length}
                         </span>
                       )}
@@ -656,9 +668,9 @@ export default function ProjectBoardView({
                 </div>
                 <div style={{ width: 1, height: 24, background: '#E2E8F0' }} />
 
-                {/* Staff avatars */}
+                {/* Staff avatars for filtering */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  {/* All button */}
+                  {/* "All" button */}
                   <div
                     onClick={() => setFilterStaffId(null)}
                     style={{
@@ -683,7 +695,7 @@ export default function ProjectBoardView({
 
                 <div style={{ flex: 1 }} />
 
-                {/* Project settings ("..." button) */}
+                {/* Project settings ("..." button) — add staff to project */}
                 {isOwner && selectedDuAn && (
                   <div style={{ position: 'relative' }}>
                     <button
@@ -727,7 +739,7 @@ export default function ProjectBoardView({
                 {/* Add task button */}
                 {isOwner && (
                   <button
-                    onClick={() => { setShowCreateTask(true); setCreateTaskCol('TODO'); }}
+                    onClick={() => setShowCreateTask(true)}
                     style={{
                       background: '#6366F1', color: '#fff', border: 'none', borderRadius: 8,
                       padding: '8px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
