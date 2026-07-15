@@ -12,6 +12,20 @@ interface IndividualTask {
   approvalStatus: 'pending' | 'approved' | 'rejected' | null;
   requiresEvidence: boolean;
   evidenceUrl?: string;
+  feedback?: string;
+  createdAt: string;
+}
+
+interface Proposal {
+  id: string;
+  groupId: string;
+  proposedBy: string;
+  title: string;
+  description?: string;
+  proposalType: 'subtask' | 'individual';
+  parentTaskId?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  feedback?: string;
   createdAt: string;
 }
 
@@ -102,6 +116,27 @@ function IconImage({ size = 14 }: { size?: number }) {
 }
 function IconFolder({ size = 18 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>;
+}
+function IconEdit({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>;
+}
+function IconTrash({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
+}
+function IconUpload({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
+}
+function IconThumbsDown({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>;
+}
+function IconCheck({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>;
+}
+function IconLightbulb({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>;
+}
+function IconInbox({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>;
 }
 
 /* ═══════════ Avatar helper ═══════════ */
@@ -196,6 +231,25 @@ export default function ProjectBoardView({
 
   // Toast
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+
+  // Proposals
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [showProposalModal, setShowProposalModal] = useState(false);
+  const [showProposalQueue, setShowProposalQueue] = useState(false);
+  const [newProposalTitle, setNewProposalTitle] = useState('');
+  const [newProposalDesc, setNewProposalDesc] = useState('');
+  const [newProposalType, setNewProposalType] = useState<'subtask' | 'individual'>('individual');
+
+  // Reject with feedback
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectTaskId, setRejectTaskId] = useState<string | null>(null);
+  const [rejectFeedback, setRejectFeedback] = useState('');
+
+  // Evidence upload
+  const [showEvidenceModal, setShowEvidenceModal] = useState(false);
+  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   /* ── helpers ── */
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
@@ -522,6 +576,119 @@ export default function ProjectBoardView({
     }
   };
 
+  /* ── fetch proposals ── */
+  const fetchProposals = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/tasks/proposals/group/${groupId}?status=pending`);
+      if (res.ok) {
+        const data = await res.json();
+        setProposals(data);
+      }
+    } catch { /* ignore */ }
+  }, [groupId]);
+
+  useEffect(() => {
+    if (isOwner) fetchProposals();
+  }, [isOwner, fetchProposals]);
+
+  /* ── create proposal ── */
+  const handleCreateProposal = async () => {
+    if (!newProposalTitle.trim()) return;
+    try {
+      const res = await fetch('/api/tasks/proposals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          groupId,
+          proposedBy: currentUserId,
+          title: newProposalTitle.trim(),
+          description: newProposalDesc.trim() || undefined,
+          proposalType: newProposalType,
+          parentTaskId: newProposalType === 'individual' && selectedHangMuc ? selectedHangMuc.id : undefined,
+        }),
+      });
+      if (!res.ok) throw new Error('Không thể tạo đề xuất');
+      showToast('Đã gửi đề xuất công việc');
+      setShowProposalModal(false);
+      setNewProposalTitle('');
+      setNewProposalDesc('');
+      fetchProposals();
+    } catch {
+      showToast('Lỗi tạo đề xuất', 'error');
+    }
+  };
+
+  /* ── review proposal ── */
+  const handleReviewProposal = async (proposalId: string, decision: 'approved' | 'rejected', feedback?: string) => {
+    try {
+      const res = await fetch(`/api/tasks/proposals/${proposalId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewedBy: currentUserId,
+          decision,
+          feedback: feedback || undefined,
+        }),
+      });
+      if (!res.ok) throw new Error('Không thể xử lý đề xuất');
+      showToast(decision === 'approved' ? 'Đã duyệt đề xuất' : 'Đã từ chối đề xuất');
+      fetchProposals();
+      fetchTree();
+    } catch {
+      showToast('Lỗi xử lý đề xuất', 'error');
+    }
+  };
+
+  /* ── reject task with feedback ── */
+  const handleRejectTask = async () => {
+    if (!rejectTaskId || !rejectFeedback.trim()) return;
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${rejectTaskId}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewerId: currentUserId,
+          feedback: rejectFeedback.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('Không thể từ chối công việc');
+      showToast('Đã từ chối công việc');
+      setShowRejectModal(false);
+      setRejectTaskId(null);
+      setRejectFeedback('');
+      fetchTree();
+    } catch {
+      showToast('Lỗi từ chối công việc', 'error');
+    }
+  };
+
+  /* ── upload evidence ── */
+  const handleUploadEvidence = async () => {
+    if (!evidenceTaskId || !evidenceFile) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', evidenceFile);
+      formData.append('taskId', evidenceTaskId);
+      formData.append('uploadedBy', currentUserId);
+
+      const res = await fetch('/api/tasks/hierarchy/evidence', {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Không thể tải lên bằng chứng');
+      showToast('Đã tải lên bằng chứng');
+      setShowEvidenceModal(false);
+      setEvidenceTaskId(null);
+      setEvidenceFile(null);
+      fetchTree();
+    } catch {
+      showToast('Lỗi tải lên bằng chứng', 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   /* ══════════════════════════════════ RENDER ══════════════════════════════════ */
 
   if (loading) {
@@ -576,6 +743,34 @@ export default function ProjectBoardView({
           <IconUsers size={16} />
           <span>{groupMembers.length} thành viên</span>
         </div>
+
+        {!isOwner && (
+          <button
+            onClick={() => { setShowProposalModal(true); setNewProposalTitle(''); setNewProposalDesc(''); }}
+            style={{
+              background: '#F59E0B', color: '#fff', border: 'none', borderRadius: 8,
+              padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+              fontSize: 13, fontWeight: 500,
+            }}
+          >
+            <IconLightbulb size={16} />
+            Đề xuất công việc
+          </button>
+        )}
+
+        {isOwner && proposals.length > 0 && (
+          <button
+            onClick={() => setShowProposalQueue(true)}
+            style={{
+              background: '#fff', color: '#F59E0B', border: '2px solid #F59E0B', borderRadius: 8,
+              padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+              fontSize: 13, fontWeight: 500, position: 'relative',
+            }}
+          >
+            <IconInbox size={16} />
+            Đề xuất ({proposals.length})
+          </button>
+        )}
 
         {isOwner && (
           <button
@@ -858,7 +1053,7 @@ export default function ProjectBoardView({
                             }}
                           >
                             {task.requiresEvidence && (
-                              <div style={{ marginBottom: 8 }}>
+                              <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{
                                   fontSize: 11, fontWeight: 600,
                                   background: task.evidenceUrl ? '#D1FAE5' : '#FEE2E2',
@@ -868,18 +1063,51 @@ export default function ProjectBoardView({
                                 }}>
                                   {task.evidenceUrl ? '✓ Đã nộp bằng chứng' : 'Yêu cầu bằng chứng'}
                                 </span>
+                                {!task.evidenceUrl && (task.assignedTo === currentUserId || isOwner) && (
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); setEvidenceTaskId(task.id); setShowEvidenceModal(true); }}
+                                    style={{
+                                      background: 'none', border: 'none', cursor: 'pointer',
+                                      color: '#6366F1', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500
+                                    }}
+                                  >
+                                    <IconUpload size={12} /> Tải lên
+                                  </button>
+                                )}
                               </div>
                             )}
                             <h4 style={{ fontSize: 14, fontWeight: 600, color: '#1E293B', margin: '0 0 6px' }}>{task.title}</h4>
                             {task.description && (
                               <p style={{ fontSize: 12, color: '#64748B', margin: '0 0 8px', lineHeight: 1.4 }}>{task.description}</p>
                             )}
-                            {task.assignedTo && (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
-                                <Avatar name={getDisplayName(task.assignedTo)} size={20} />
-                                <span style={{ fontSize: 11, color: '#64748B' }}>{getDisplayName(task.assignedTo)}</span>
+                            
+                            {task.approvalStatus === 'rejected' && task.feedback && (
+                              <div style={{ background: '#FEF2F2', padding: 8, borderRadius: 6, marginBottom: 8, border: '1px solid #FCA5A5' }}>
+                                <div style={{ fontSize: 11, fontWeight: 600, color: '#DC2626', marginBottom: 2 }}>Phản hồi từ trưởng nhóm:</div>
+                                <div style={{ fontSize: 12, color: '#991B1B' }}>{task.feedback}</div>
                               </div>
                             )}
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                              {task.assignedTo && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <Avatar name={getDisplayName(task.assignedTo)} size={20} />
+                                  <span style={{ fontSize: 11, color: '#64748B' }}>{getDisplayName(task.assignedTo)}</span>
+                                </div>
+                              )}
+                              
+                              {col === 'PENDING_APPROVAL' && isOwner && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setRejectTaskId(task.id); setShowRejectModal(true); }}
+                                  style={{
+                                    background: '#FEE2E2', color: '#DC2626', border: 'none', borderRadius: 4,
+                                    padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500
+                                  }}
+                                >
+                                  <IconThumbsDown size={12} /> Từ chối
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -1177,6 +1405,146 @@ export default function ProjectBoardView({
               }}
             >
               Tạo công việc
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── New Modals ── */}
+      {showProposalModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowProposalModal(false)}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IconLightbulb size={20} /> Đề xuất công việc
+              </h3>
+              <button onClick={() => setShowProposalModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
+            </div>
+            
+            <label style={{ display: 'block', marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 500, color: '#475569', marginBottom: 4 }}>Loại đề xuất</div>
+              <select value={newProposalType} onChange={e => setNewProposalType(e.target.value as 'subtask' | 'individual')} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none' }}>
+                <option value="individual">Công việc (trong Hạng mục hiện tại)</option>
+                <option value="subtask">Hạng mục mới</option>
+              </select>
+            </label>
+
+            <input type="text" placeholder="Tiêu đề đề xuất" value={newProposalTitle} onChange={e => setNewProposalTitle(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12 }} />
+            <textarea placeholder="Mô tả chi tiết / Lý do đề xuất..." value={newProposalDesc} onChange={e => setNewProposalDesc(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16, minHeight: 100, resize: 'vertical' }} />
+            
+            <button onClick={handleCreateProposal} disabled={!newProposalTitle.trim()} style={{ width: '100%', background: newProposalTitle.trim() ? '#F59E0B' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: newProposalTitle.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500 }}>
+              Gửi đề xuất
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showProposalQueue && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowProposalQueue(false)}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 0, width: 600, maxWidth: '90%', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IconInbox size={20} /> Hàng đợi đề xuất ({proposals.length})
+              </h3>
+              <button onClick={() => setShowProposalQueue(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
+            </div>
+            
+            <div style={{ padding: 24, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {proposals.length === 0 ? (
+                <div style={{ textAlign: 'center', color: '#94A3B8', padding: 32 }}>Không có đề xuất nào đang chờ duyệt.</div>
+              ) : (
+                proposals.map(prop => (
+                  <div key={prop.id} style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: 16, background: '#F8FAFC' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: '#6366F1', background: '#EEF2FF', padding: '2px 8px', borderRadius: 4 }}>
+                        {prop.proposalType === 'subtask' ? 'Hạng mục mới' : 'Công việc mới'}
+                      </span>
+                      <span style={{ fontSize: 12, color: '#64748B' }}>
+                        Người đề xuất: {getDisplayName(prop.proposedBy)}
+                      </span>
+                    </div>
+                    <h4 style={{ fontSize: 15, fontWeight: 600, color: '#1E293B', margin: '0 0 8px' }}>{prop.title}</h4>
+                    {prop.description && (
+                      <p style={{ fontSize: 13, color: '#475569', margin: '0 0 16px', lineHeight: 1.5 }}>{prop.description}</p>
+                    )}
+                    
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+                      <button onClick={() => handleReviewProposal(prop.id, 'approved')} style={{ flex: 1, background: '#10B981', color: '#fff', border: 'none', borderRadius: 6, padding: '8px', cursor: 'pointer', fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <IconCheck size={14} /> Duyệt & Tạo
+                      </button>
+                      <button onClick={() => {
+                        const feedback = window.prompt('Nhập lý do từ chối:');
+                        if (feedback !== null) handleReviewProposal(prop.id, 'rejected', feedback);
+                      }} style={{ flex: 1, background: '#fff', color: '#DC2626', border: '1px solid #DC2626', borderRadius: 6, padding: '8px', cursor: 'pointer', fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <IconX size={14} /> Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showRejectModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowRejectModal(false)}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#DC2626', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IconThumbsDown size={20} /> Từ chối công việc
+              </h3>
+              <button onClick={() => setShowRejectModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
+            </div>
+            
+            <p style={{ fontSize: 14, color: '#475569', marginBottom: 16 }}>Vui lòng cung cấp phản hồi để thành viên biết cần sửa chữa những gì.</p>
+            
+            <textarea placeholder="Lý do từ chối / Phản hồi..." value={rejectFeedback} onChange={e => setRejectFeedback(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16, minHeight: 100, resize: 'vertical' }} />
+            
+            <button onClick={handleRejectTask} disabled={!rejectFeedback.trim()} style={{ width: '100%', background: rejectFeedback.trim() ? '#DC2626' : '#FCA5A5', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: rejectFeedback.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500 }}>
+              Xác nhận từ chối
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showEvidenceModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowEvidenceModal(false)}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <IconUpload size={20} /> Tải lên bằng chứng
+              </h3>
+              <button onClick={() => setShowEvidenceModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
+            </div>
+            
+            <div style={{ border: '2px dashed #E2E8F0', borderRadius: 8, padding: 32, textAlign: 'center', marginBottom: 16 }}>
+              <input type="file" id="evidence-file" onChange={e => setEvidenceFile(e.target.files?.[0] || null)} style={{ display: 'none' }} />
+              
+              {!evidenceFile ? (
+                <label htmlFor="evidence-file" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ background: '#EEF2FF', color: '#6366F1', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                    <IconUpload size={24} />
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 500, color: '#475569' }}>Click để chọn file</span>
+                  <span style={{ fontSize: 12, color: '#94A3B8', marginTop: 4 }}>Hình ảnh, PDF, Tài liệu...</span>
+                </label>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ background: '#D1FAE5', color: '#059669', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                    <IconCheck size={24} />
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 500, color: '#1E293B' }}>{evidenceFile.name}</span>
+                  <span style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>{(evidenceFile.size / 1024 / 1024).toFixed(2)} MB</span>
+                  <button onClick={() => setEvidenceFile(null)} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 12, marginTop: 8, cursor: 'pointer', textDecoration: 'underline' }}>
+                    Chọn file khác
+                  </button>
+                </div>
+              )}
+            </div>
+            
+            <button onClick={handleUploadEvidence} disabled={!evidenceFile || uploading} style={{ width: '100%', background: evidenceFile && !uploading ? '#6366F1' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: evidenceFile && !uploading ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              {uploading ? <><IconLoader size={16} /> Đang tải lên...</> : 'Tải lên & Lưu'}
             </button>
           </div>
         </div>
