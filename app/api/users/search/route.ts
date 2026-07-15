@@ -60,35 +60,66 @@ export async function GET(request: NextRequest) {
 
   try {
     const adminToken = await getAdminToken();
+    
+    // Try multiple search strategies for better results
+    // 1. General search (searches across username, email, firstName, lastName)
     const searchUrl = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users?search=${encodeURIComponent(query)}&max=10&briefRepresentation=true`;
+    // 2. Username-specific search (more precise for username matching)
+    const usernameUrl = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users?username=${encodeURIComponent(query)}&exact=false&max=10&briefRepresentation=true`;
 
-    const res = await fetchWithTimeout(searchUrl, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-        "Content-Type": "application/json",
-      },
-    }, 5000);
+    // Execute both searches in parallel
+    const [searchRes, usernameRes] = await Promise.all([
+      fetchWithTimeout(searchUrl, {
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+      }, 5000).catch(() => null),
+      fetchWithTimeout(usernameUrl, {
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+      }, 5000).catch(() => null)
+    ]);
 
-    if (!res.ok) {
-      // Token expired, clear cache and retry once
-      if (res.status === 401) {
-        cachedToken = null;
-        const retryToken = await getAdminToken();
-        const retryRes = await fetchWithTimeout(searchUrl, {
-          headers: {
-            Authorization: `Bearer ${retryToken}`,
-            "Content-Type": "application/json",
-          },
-        }, 5000);
-        if (!retryRes.ok) throw new Error(`Keycloak search failed: ${retryRes.status}`);
-        const users = await retryRes.json();
-        return NextResponse.json(users.map(mapUser));
+    let allUsers: KeycloakUser[] = [];
+
+    // Collect users from general search
+    if (searchRes?.ok) {
+      const users = await searchRes.json();
+      allUsers = users;
+    } else if (searchRes?.status === 401) {
+      // Token expired, retry
+      cachedToken = null;
+      const retryToken = await getAdminToken();
+      const retryRes = await fetchWithTimeout(searchUrl, {
+        headers: {
+          Authorization: `Bearer ${retryToken}`,
+          "Content-Type": "application/json",
+        },
+      }, 5000);
+      if (retryRes.ok) {
+        allUsers = await retryRes.json();
       }
-      throw new Error(`Keycloak search failed: ${res.status}`);
     }
 
-    const users = await res.json();
-    return NextResponse.json(users.map(mapUser));
+    // Merge with username-specific search results
+    if (usernameRes?.ok) {
+      const usernameUsers = await usernameRes.json();
+      // Add users that aren't already in the results
+      const existingIds = new Set(allUsers.map(u => u.id));
+      for (const user of usernameUsers) {
+        if (!existingIds.has(user.id)) {
+          allUsers.push(user);
+        }
+      }
+    }
+
+    // Remove duplicates and limit to 10 results
+    const uniqueUsers = Array.from(new Map(allUsers.map(u => [u.id, u])).values()).slice(0, 10);
+    
+    return NextResponse.json(uniqueUsers.map(mapUser));
   } catch (err) {
     console.error("[UserSearch] Error:", err);
     return NextResponse.json(
