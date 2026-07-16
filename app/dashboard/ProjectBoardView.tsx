@@ -386,15 +386,10 @@ export default function ProjectBoardView({
   }, [selectedHangMuc, filterStaffId]);
 
   /* ── get staff for current Hạng mục ── */
+  // Show ALL group members so tasks can be assigned to anyone in the group
   const getHangMucStaff = useCallback((): string[] => {
-    if (!selectedHangMuc) return [];
-    const memberSet = new Set<string>();
-    // Collect assigned staff from all tasks in this Hạng mục
-    (selectedHangMuc.individualTasks || []).forEach(t => {
-      if (t.assignedTo) memberSet.add(t.assignedTo);
-    });
-    return Array.from(memberSet);
-  }, [selectedHangMuc]);
+    return groupMembers.map(m => m.userId);
+  }, [groupMembers]);
 
   /* ── get display name ── */
   const getDisplayName = useCallback((userId: string): string => {
