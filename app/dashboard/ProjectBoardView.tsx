@@ -1,49 +1,138 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
-/* ═══════════ Types ═══════════ */
+// ── Icon components ──────────────────────────────────────────────────────────
+const FolderIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
+const ListIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+    <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+  </svg>
+);
+
+const PlusIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const UserIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
+const ChevronRightIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+);
+
+const SearchIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+const AlertIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+);
+
+const LinkIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+);
+
+const CopyIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+const UploadIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+);
+
+const BackIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </svg>
+);
+
+const SettingsIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+const MoreIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" />
+  </svg>
+);
+
+const EditIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+  </svg>
+);
+
+// ── Types ────────────────────────────────────────────────────────────────────
+interface Project {
+  id: string;
+  title: string;
+  subtasks?: HangMuc[];
+}
+
+interface HangMuc {
+  id: string;
+  title: string;
+  parentId: string;
+}
+
 interface IndividualTask {
   id: string;
   title: string;
   description?: string;
-  assignedTo?: string;
-  executionStatus: 'todo' | 'processing' | 'done';
-  approvalStatus: 'pending' | 'approved' | 'rejected' | null;
-  requiresEvidence: boolean;
+  status: string;
+  priority: string;
+  assigneeId?: string;
+  assigneeName?: string;
+  subtaskId: string;
+  dueDate?: string;
+  requiresEvidence?: boolean;
   evidenceUrl?: string;
-  feedback?: string;
-  createdAt: string;
-}
-
-interface Proposal {
-  id: string;
-  groupId: string;
-  proposedBy: string;
-  title: string;
-  description?: string;
-  proposalType: 'subtask' | 'individual';
-  parentTaskId?: string;
-  status: 'pending' | 'approved' | 'rejected';
-  feedback?: string;
-  createdAt: string;
-}
-
-interface SubtaskNode {
-  id: string;
-  title: string;
-  description?: string;
-  individualTasks?: IndividualTask[];
-  members?: { userId: string }[];
-  executionStatus?: string;
-}
-
-interface GroupTask {
-  id: string;
-  title: string;
-  description?: string;
-  subtasks?: SubtaskNode[];
-  members?: { userId: string }[];
 }
 
 interface GroupMember {
@@ -52,464 +141,261 @@ interface GroupMember {
   role: string;
 }
 
-interface UserInfo {
-  id: string;
-  username: string;
-  displayName?: string;
-}
-
-interface SearchUser {
-  id: string;
-  username: string;
-  displayName?: string;
-}
-
-/* ═══════════ Helpers ═══════════ */
-function mapTaskToColumn(task: IndividualTask): string {
-  if (task.approvalStatus === 'approved') return 'COMPLETED';
-  if (task.approvalStatus === 'pending') return 'PENDING_APPROVAL';
-  if (task.executionStatus === 'processing') return 'IN_PROGRESS';
-  return 'TODO';
-}
-
-function mapColumnToApi(col: string): { executionStatus?: string; submit?: boolean } {
-  if (col === 'TODO') return { executionStatus: 'todo' };
-  if (col === 'IN_PROGRESS') return { executionStatus: 'processing' };
-  if (col === 'PENDING_APPROVAL') return { submit: true };
-  if (col === 'COMPLETED') return {};
-  return {};
-}
-
-/* ═══════════ Inline SVG Icons ═══════════ */
-function IconChevronDown({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6"/></svg>;
-}
-function IconChevronRight({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>;
-}
-function IconArrowLeft({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>;
-}
-function IconPlus({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>;
-}
-function IconUsers({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-}
-function IconUserPlus({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>;
-}
-function IconX({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>;
-}
-function IconSearch({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>;
-}
-function IconSettings({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>;
-}
-function IconLoader({ size = 20 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>;
-}
-function IconImage({ size = 14 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>;
-}
-function IconFolder({ size = 18 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>;
-}
-function IconEdit({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>;
-}
-function IconTrash({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
-}
-function IconUpload({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
-}
-function IconThumbsDown({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>;
-}
-function IconCheck({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>;
-}
-function IconLightbulb({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>;
-}
-function IconInbox({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>;
-}
-function IconLink({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>;
-}
-function IconCopy({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>;
-}
-function IconMoreVertical({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>;
-}
-function IconArrowRight({ size = 16 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>;
-}
-
-/* ═══════════ Avatar helper ═══════════ */
-function Avatar({ name, size = 32, onClick, selected }: { name: string; size?: number; onClick?: () => void; selected?: boolean }) {
-  const initials = name ? name.slice(0, 2).toUpperCase() : '??';
-  const colors = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#3B82F6', '#EF4444', '#14B8A6'];
-  const colorIndex = name ? name.charCodeAt(0) % colors.length : 0;
-  return (
-    <div
-      onClick={onClick}
-      title={name}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        background: colors[colorIndex],
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: size * 0.38,
-        fontWeight: 600,
-        cursor: onClick ? 'pointer' : 'default',
-        border: selected ? '3px solid #4F46E5' : '2px solid #fff',
-        boxShadow: selected ? '0 0 0 2px #6366F1' : '0 1px 2px rgba(0,0,0,0.1)',
-        transition: 'all 0.15s',
-        flexShrink: 0,
-      }}
-    >
-      {initials}
-    </div>
-  );
-}
-
-/* ═══════════ Main Component ═══════════ */
-export default function ProjectBoardView({
-  groupId, groupName, isOwner, currentUserId,
-}: {
+interface ProjectBoardViewProps {
   groupId: string;
   groupName: string;
   isOwner: boolean;
   currentUserId: string;
-}) {
+}
+
+// ── Color constants (Gradient Design System) ─────────────────────────────────
+const COLORS = {
+  primary: '#990FFA',
+  primaryLight: '#F3E8FF',
+  primaryBorder: '#990FFA30',
+  secondary: '#E60076',
+  gradient: 'linear-gradient(135deg, #990FFA, #E60076)',
+  surface: '#FFFFFF',
+  background: '#F8F9FA',
+  text: '#111827',
+  textMuted: '#6B7280',
+  border: '#E5E7EB',
+  borderLight: '#F3F4F6',
+};
+
+// ── Status / Priority helpers ────────────────────────────────────────────────
+const STATUS_COLUMNS = ['CẦN LÀM', 'ĐANG LÀM', 'CHỜ DUYỆT', 'HOÀN THÀNH'];
+
+const statusMeta: Record<string, { label: string; color: string; bg: string; dot: string }> = {
+  'CẦN LÀM': { label: 'Cần làm', color: '#6B7280', bg: '#F3F4F6', dot: '#9CA3AF' },
+  'ĐANG LÀM': { label: 'Đang làm', color: '#2563EB', bg: '#EFF6FF', dot: '#3B82F6' },
+  'CHỜ DUYỆT': { label: 'Chờ duyệt', color: '#D97706', bg: '#FFFBEB', dot: '#F59E0B' },
+  'HOÀN THÀNH': { label: 'Hoàn thành', color: '#059669', bg: '#ECFDF5', dot: '#10B981' },
+};
+
+const priorityMeta: Record<string, { label: string; color: string; bg: string }> = {
+  URGENT: { label: 'Khẩn cấp', color: '#DC2626', bg: '#FEF2F2' },
+  HIGH: { label: 'Cao', color: '#EA580C', bg: '#FFF7ED' },
+  MEDIUM: { label: 'Trung bình', color: '#2563EB', bg: '#EFF6FF' },
+  LOW: { label: 'Thấp', color: '#16A34A', bg: '#F0FDF4' },
+};
+
+// ── Status transition logic ──────────────────────────────────────────────────
+interface StatusAction {
+  label: string;
+  targetStatus: string;
+  color: string;
+  bg: string;
+}
+
+const getNextStatusActions = (currentStatus: string, isOwner: boolean): StatusAction[] => {
+  switch (currentStatus) {
+    case 'CẦN LÀM':
+      return [{ label: 'Chuyển sang Đang làm', targetStatus: 'ĐANG LÀM', color: '#2563EB', bg: '#EFF6FF' }];
+    case 'ĐANG LÀM':
+      return [{ label: 'Chuyển sang Chờ duyệt', targetStatus: 'CHỜ DUYỆT', color: '#D97706', bg: '#FFFBEB' }];
+    case 'CHỜ DUYỆT':
+      if (isOwner) {
+        return [
+          { label: 'Duyệt', targetStatus: 'HOÀN THÀNH', color: '#059669', bg: '#ECFDF5' },
+          { label: 'Từ chối', targetStatus: 'CẦN LÀM', color: '#DC2626', bg: '#FEF2F2' },
+        ];
+      }
+      return [];
+    case 'HOÀN THÀNH':
+      return [];
+    default:
+      return [];
+  }
+};
+
+// ── Main Component ──────────────────────────────────────────────────────────
+export default function ProjectBoardView({ groupId, groupName, isOwner, currentUserId }: ProjectBoardViewProps) {
   const router = useRouter();
 
-  /* ── state ── */
-  const [allGroupTasks, setAllGroupTasks] = useState<GroupTask[]>([]);
+  /* ── state ────────────────────────────────────────────────── */
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  const [selectedHangMuc, setSelectedHangMuc] = useState<HangMuc | null>(null);
+  const [tasks, setTasks] = useState<IndividualTask[]>([]);
+  const [selectedTask, setSelectedTask] = useState<IndividualTask | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  // Sidebar state: Dự án = Group Tasks, Hạng mục = Subtasks
-  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
-  const [selectedDuAn, setSelectedDuAn] = useState<GroupTask | null>(null);
-  const [selectedHangMuc, setSelectedHangMuc] = useState<SubtaskNode | null>(null);
-
-  // Staff filter
-  const [filterStaffId, setFilterStaffId] = useState<string | null>(null);
-
-  // Group members
-  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
-  const [userMap, setUserMap] = useState<Record<string, UserInfo>>({});
-
-  // Modals
-  const [showAddGroupMember, setShowAddGroupMember] = useState(false);
-  const [showAddProjectMember, setShowAddProjectMember] = useState(false);
-  const [showCreateDuAn, setShowCreateDuAn] = useState(false);
-  const [showCreateHangMuc, setShowCreateHangMuc] = useState(false);
-  const [showCreateTask, setShowCreateTask] = useState(false);
-  const [showProjectSettings, setShowProjectSettings] = useState(false);
-
-  // Search users
+  const [members, setMembers] = useState<GroupMember[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
-  const [searching, setSearching] = useState(false);
 
-  // Create Dự án form
-  const [newDuAnTitle, setNewDuAnTitle] = useState('');
-  const [newDuAnDesc, setNewDuAnDesc] = useState('');
+  // toast
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info');
+  const [showToast, setShowToast] = useState(false);
 
-  // Create Hạng mục form
+  // modals
+  const [showCreateProjectModal, setShowCreateProjectModal] = useState(false);
+  const [showCreateHangMucModal, setShowCreateHangMucModal] = useState(false);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [showEvidenceModal, setShowEvidenceModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+
+  // delete task
+  const [showDeleteTaskModal, setShowDeleteTaskModal] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+
+  // group settings
+  const [showGroupSettingsMenu, setShowGroupSettingsMenu] = useState(false);
+  const [showDeleteGroupModal, setShowDeleteGroupModal] = useState(false);
+
+  // project settings
+  const [showProjectMenu, setShowProjectMenu] = useState<string | null>(null);
+  const [showDeleteProjectModal, setShowDeleteProjectModal] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
+  const [showEditProjectModal, setShowEditProjectModal] = useState(false);
+  const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
+  const [editProjectTitle, setEditProjectTitle] = useState('');
+
+  // form fields
+  const [newProjectTitle, setNewProjectTitle] = useState('');
   const [newHangMucTitle, setNewHangMucTitle] = useState('');
-  const [newHangMucDesc, setNewHangMucDesc] = useState('');
-
-  // Create task form
   const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDesc, setNewTaskDesc] = useState('');
-  const [newTaskAssignee, setNewTaskAssignee] = useState('');
+  const [newTaskDescription, setNewTaskDescription] = useState('');
+  const [newTaskPriority, setNewTaskPriority] = useState('MEDIUM');
+  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState('');
+  const [newTaskDueDate, setNewTaskDueDate] = useState('');
   const [newTaskRequiresEvidence, setNewTaskRequiresEvidence] = useState(false);
 
-  // Drag state
-  const [dragTaskId, setDragTaskId] = useState<string | null>(null);
-
-  // Toast
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-
-  // Proposals
-  const [proposals, setProposals] = useState<Proposal[]>([]);
-  const [showProposalModal, setShowProposalModal] = useState(false);
-  const [showProposalQueue, setShowProposalQueue] = useState(false);
-  const [newProposalTitle, setNewProposalTitle] = useState('');
-  const [newProposalDesc, setNewProposalDesc] = useState('');
-  const [newProposalType, setNewProposalType] = useState<'subtask' | 'individual'>('individual');
-
-  // Reject with feedback
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectTaskId, setRejectTaskId] = useState<string | null>(null);
-  const [rejectFeedback, setRejectFeedback] = useState('');
-
-  // Evidence upload
-  const [showEvidenceModal, setShowEvidenceModal] = useState(false);
-  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
+  // evidence
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
+  const [uploadingEvidence, setUploadingEvidence] = useState(false);
 
-  // Status change menu
-  const [openStatusMenu, setOpenStatusMenu] = useState<string | null>(null);
+  // drag
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
 
-  /* ── helpers ── */
-  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+  // invite
+  const [inviteLink, setInviteLink] = useState('');
+
+  // sidebar
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const groupSettingsRef = useRef<HTMLDivElement>(null);
+  const projectMenuRef = useRef<HTMLDivElement>(null);
+
+  /* ── toast helper ────────────────────────────────────────── */
+  const showToastMessage = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setToastMessage(message);
+    setToastType(type);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
   }, []);
 
-  /* ── fetch ALL group tasks and their trees ── */
-  const fetchTree = useCallback(async () => {
+  /* ── fetch projects ──────────────────────────────────────── */
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
-      setError('');
-      // Get ALL group tasks for this group
-      const tasksRes = await fetch(`/api/tasks/groups?groupId=${groupId}`);
-      if (!tasksRes.ok) throw new Error('Không thể tải dữ liệu');
-      const tasksData = await tasksRes.json();
-      const groupTasks: GroupTask[] = tasksData.data || tasksData || [];
-
-      if (groupTasks.length === 0) {
-        setAllGroupTasks([]);
-        setLoading(false);
-        return;
+      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/subtasks`);
+      if (!res.ok) throw new Error('Failed to fetch projects');
+      const data = await res.json();
+      setProjects(data);
+      if (data.length > 0 && !selectedProject) {
+        setSelectedProject(data[0]);
+        setExpandedProjects(new Set([data[0].id]));
       }
-
-      // Fetch tree for EACH group task in parallel
-      const treePromises = groupTasks.map(async (gt) => {
-        try {
-          const treeRes = await fetch(`/api/tasks/hierarchy/group-tasks/${gt.id}/tree`);
-          if (treeRes.ok) {
-            return await treeRes.json() as GroupTask;
-          }
-          return { ...gt, subtasks: [] } as GroupTask;
-        } catch {
-          return { ...gt, subtasks: [] } as GroupTask;
-        }
-      });
-
-      const allTrees = await Promise.all(treePromises);
-      setAllGroupTasks(allTrees);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
-      setError(message);
+    } catch {
+      showToastMessage('Lỗi tải dữ liệu dự án', 'error');
     } finally {
       setLoading(false);
     }
-  }, [groupId]);
+  }, [groupId, selectedProject, showToastMessage]);
 
-  /* ── fetch members ── */
+  /* ── fetch tasks for a hạng mục ────────────────────────── */
+  const fetchTasks = useCallback(async (hangMucId: string) => {
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/subtasks/${hangMucId}/individual-tasks`);
+      if (!res.ok) throw new Error('Failed to fetch tasks');
+      const data = await res.json();
+      setTasks(data);
+    } catch {
+      showToastMessage('Lỗi tải danh sách công việc', 'error');
+    }
+  }, [showToastMessage]);
+
+  /* ── fetch members ──────────────────────────────────────── */
   const fetchMembers = useCallback(async () => {
     try {
       const res = await fetch(`/api/groups/${groupId}/members`);
-      if (res.ok) {
-        const members = await res.json();
-        setGroupMembers(members);
-
-        // Fetch user info for all member IDs
-        const userIds = members.map((m: GroupMember) => m.userId);
-        if (userIds.length > 0) {
-          try {
-            const usersRes = await fetch('/api/users/by-ids', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ids: userIds }),
-            });
-            if (usersRes.ok) {
-              const usersData = await usersRes.json();
-              setUserMap(prev => ({ ...prev, ...usersData }));
-            }
-          } catch { /* ignore */ }
-        }
-      }
-    } catch { /* ignore */ }
+      if (!res.ok) throw new Error('Failed to fetch members');
+      const data = await res.json();
+      setMembers(data);
+    } catch {
+      console.error('Failed to fetch members');
+    }
   }, [groupId]);
 
-  useEffect(() => {
-    fetchTree();
-    fetchMembers();
-  }, [fetchTree, fetchMembers]);
+  useEffect(() => { fetchProjects(); }, [fetchProjects]);
+  useEffect(() => { fetchMembers(); }, [fetchMembers]);
+  useEffect(() => { if (selectedHangMuc) fetchTasks(selectedHangMuc.id); }, [selectedHangMuc, fetchTasks]);
 
-  /* ── auto-select first Hạng mục ── */
+  // Close menus on outside click
   useEffect(() => {
-    if (allGroupTasks.length === 0 || selectedHangMuc) return;
-    const firstDuAn = allGroupTasks[0];
-    if (firstDuAn && firstDuAn.subtasks && firstDuAn.subtasks.length > 0) {
-      const firstHangMuc = firstDuAn.subtasks[0];
-      if (firstHangMuc) {
-        setExpandedProjects({ [firstDuAn.id]: true });
-        setSelectedDuAn(firstDuAn);
-        setSelectedHangMuc(firstHangMuc);
+    const handleClickOutside = (e: MouseEvent) => {
+      if (groupSettingsRef.current && !groupSettingsRef.current.contains(e.target as Node)) {
+        setShowGroupSettingsMenu(false);
       }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allGroupTasks]);
-
-  /* ── search users ── */
-  const searchUsersApi = useCallback(async (q: string) => {
-    if (!q || q.length < 1) { setSearchResults([]); return; }
-    setSearching(true);
-    try {
-      const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`);
-      if (res.ok) setSearchResults(await res.json());
-    } catch { /* ignore */ }
-    setSearching(false);
+      if (projectMenuRef.current && !projectMenuRef.current.contains(e.target as Node)) {
+        setShowProjectMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    const t = setTimeout(() => searchUsersApi(searchQuery), 300);
-    return () => clearTimeout(t);
-  }, [searchQuery, searchUsersApi]);
-
-  /* ── get tasks for selected Hạng mục ── */
-  const getTasksForHangMuc = useCallback((): IndividualTask[] => {
-    if (!selectedHangMuc) return [];
-    const tasks = selectedHangMuc.individualTasks || [];
-    if (filterStaffId) {
-      return tasks.filter(t => t.assignedTo === filterStaffId);
-    }
-    return tasks;
-  }, [selectedHangMuc, filterStaffId]);
-
-  /* ── get staff for current Hạng mục ── */
-  // Show ALL group members so tasks can be assigned to anyone in the group
-  const getHangMucStaff = useCallback((): string[] => {
-    return groupMembers.map(m => m.userId);
-  }, [groupMembers]);
-
-  /* ── get display name ── */
-  const getDisplayName = useCallback((userId: string): string => {
-    const user = userMap[userId];
-    if (user) return user.displayName || user.username;
-    const member = groupMembers.find(m => m.userId === userId);
-    if (member?.username) return member.username;
-    return userId.slice(0, 8);
-  }, [userMap, groupMembers]);
-
-  /* ── add member to group ── */
-  const handleAddGroupMember = async (user: SearchUser) => {
+  /* ── create project (subtask of group task) ─────────────── */
+  const handleCreateProject = async () => {
+    if (!newProjectTitle.trim()) return;
     try {
-      const res = await fetch(`/api/groups/${groupId}/members`, {
+      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/subtasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, username: user.username }),
+        body: JSON.stringify({ title: newProjectTitle.trim() }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể thêm thành viên');
-      }
-      showToast(`Đã thêm ${user.displayName || user.username} vào nhóm`);
-      setShowAddGroupMember(false);
-      setSearchQuery('');
-      setSearchResults([]);
-      fetchMembers();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi';
-      showToast(message, 'error');
+      if (!res.ok) throw new Error('Failed');
+      const created = await res.json();
+      setProjects(prev => [...prev, created]);
+      setNewProjectTitle('');
+      setShowCreateProjectModal(false);
+      showToastMessage('Tạo dự án thành công!', 'success');
+    } catch {
+      showToastMessage('Lỗi khi tạo dự án', 'error');
     }
   };
 
-  /* ── add member to Dự án (Group Task) ── */
-  const handleAddProjectMember = async (user: SearchUser) => {
-    // Validate: must be a group member first
-    const isGroupMember = groupMembers.some(m => m.userId === user.id);
-    if (!isGroupMember) {
-      showToast('Người này chưa là thành viên nhóm. Hãy thêm vào nhóm trước!', 'error');
-      return;
-    }
-    if (!selectedDuAn) return;
-    try {
-      const res = await fetch(`/api/tasks/hierarchy/group-tasks/${selectedDuAn.id}/members`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể thêm thành viên vào dự án');
-      }
-      showToast(`Đã thêm ${user.displayName || user.username} vào dự án`);
-      setShowAddProjectMember(false);
-      setSearchQuery('');
-      setSearchResults([]);
-      fetchTree();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi';
-      showToast(message, 'error');
-    }
-  };
-
-  /* ── create Dự án (Group Task) ── */
-  const handleCreateDuAn = async () => {
-    if (!newDuAnTitle.trim()) return;
-    try {
-      const res = await fetch('/api/tasks/hierarchy/group-tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          groupId,
-          title: newDuAnTitle.trim(),
-          description: newDuAnDesc.trim() || undefined,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể tạo dự án');
-      }
-      showToast('Đã tạo dự án mới');
-      setShowCreateDuAn(false);
-      setNewDuAnTitle('');
-      setNewDuAnDesc('');
-      fetchTree();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi';
-      showToast(message, 'error');
-    }
-  };
-
-  /* ── create Hạng mục (Subtask) ── */
+  /* ── create hạng mục (child subtask) ───────────────────── */
   const handleCreateHangMuc = async () => {
-    if (!newHangMucTitle.trim() || !selectedDuAn) return;
+    if (!newHangMucTitle.trim() || !selectedProject) return;
     try {
       const res = await fetch('/api/tasks/hierarchy/subtasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          groupTaskId: selectedDuAn.id,
-          title: newHangMucTitle.trim(),
-          description: newHangMucDesc.trim() || undefined,
-        }),
+        body: JSON.stringify({ title: newHangMucTitle.trim(), parentId: selectedProject.id }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể tạo hạng mục');
-      }
-      showToast('Đã tạo hạng mục mới');
-      setShowCreateHangMuc(false);
+      if (!res.ok) throw new Error('Failed');
+      const created = await res.json();
+      setProjects(prev =>
+        prev.map(p =>
+          p.id === selectedProject.id
+            ? { ...p, subtasks: [...(p.subtasks || []), created] }
+            : p,
+        ),
+      );
       setNewHangMucTitle('');
-      setNewHangMucDesc('');
-      fetchTree();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi';
-      showToast(message, 'error');
+      setShowCreateHangMucModal(false);
+      showToastMessage('Tạo hạng mục thành công!', 'success');
+    } catch {
+      showToastMessage('Lỗi khi tạo hạng mục', 'error');
     }
   };
 
-  /* ── create individual task ── */
+  /* ── create individual task ─────────────────────────────── */
   const handleCreateTask = async () => {
     if (!newTaskTitle.trim() || !selectedHangMuc) return;
     try {
@@ -517,68 +403,131 @@ export default function ProjectBoardView({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subtaskId: selectedHangMuc.id,
           title: newTaskTitle.trim(),
-          description: newTaskDesc.trim() || undefined,
-          assignedTo: newTaskAssignee || currentUserId,
+          description: newTaskDescription.trim() || undefined,
+          subtaskId: selectedHangMuc.id,
+          priority: newTaskPriority,
+          assigneeId: newTaskAssigneeId || undefined,
+          dueDate: newTaskDueDate || undefined,
           requiresEvidence: newTaskRequiresEvidence,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể tạo công việc');
-      }
-      showToast('Đã tạo công việc mới');
-      setShowCreateTask(false);
+      if (!res.ok) throw new Error('Failed');
+      const created = await res.json();
+      setTasks(prev => [...prev, created]);
       setNewTaskTitle('');
-      setNewTaskDesc('');
-      setNewTaskAssignee('');
+      setNewTaskDescription('');
+      setNewTaskPriority('MEDIUM');
+      setNewTaskAssigneeId('');
+      setNewTaskDueDate('');
       setNewTaskRequiresEvidence(false);
-      fetchTree();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi';
-      showToast(message, 'error');
-    }
-  };
-
-  /* ── status change handler ── */
-  const handleStatusChange = async (taskId: string, targetCol: string) => {
-    const tasks = getTasksForHangMuc();
-    const task = tasks.find(t => t.id === taskId);
-    if (!task) return;
-
-    const currentCol = mapTaskToColumn(task);
-    if (currentCol === targetCol) {
-      setOpenStatusMenu(null);
-      return;
-    }
-
-    const apiData = mapColumnToApi(targetCol);
-    try {
-      if (apiData.submit) {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/submit`, { method: 'POST' });
-      } else if (targetCol === 'COMPLETED') {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/approve`, { method: 'POST' });
-      } else {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/status`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: apiData.executionStatus }),
-        });
-      }
-      showToast('Đã cập nhật trạng thái');
-      setOpenStatusMenu(null);
-      fetchTree();
+      setShowCreateTaskModal(false);
+      showToastMessage('Tạo công việc thành công!', 'success');
     } catch {
-      showToast('Lỗi cập nhật trạng thái', 'error');
+      showToastMessage('Lỗi khi tạo công việc', 'error');
     }
   };
 
-  /* ── drag & drop handlers ── */
+  /* ── update task status ─────────────────────────────────── */
+  const updateTaskStatus = async (taskId: string, newStatus: string) => {
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!res.ok) throw new Error('Failed');
+      setTasks(prev => prev.map(t => (t.id === taskId ? { ...t, status: newStatus } : t)));
+      if (selectedTask?.id === taskId) setSelectedTask(prev => prev ? { ...prev, status: newStatus } : null);
+      showToastMessage('Cập nhật trạng thái thành công!', 'success');
+    } catch {
+      showToastMessage('Lỗi cập nhật trạng thái', 'error');
+    }
+  };
+
+  /* ── delete individual task ─────────────────────────────── */
+  const handleDeleteTask = async (taskId: string) => {
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete task');
+      setTasks(prev => prev.filter(t => t.id !== taskId));
+      setShowDeleteTaskModal(false);
+      setTaskToDelete(null);
+      if (selectedTask?.id === taskId) setSelectedTask(null);
+      showToastMessage('Đã xóa công việc', 'success');
+    } catch {
+      showToastMessage('Lỗi khi xóa công việc', 'error');
+    }
+  };
+
+  /* ── delete group ───────────────────────────────────────── */
+  const handleDeleteGroup = async () => {
+    try {
+      const res = await fetch(`/api/groups/${groupId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete group');
+      showToastMessage('Đã xóa nhóm', 'success');
+      router.push('/dashboard');
+    } catch {
+      showToastMessage('Lỗi khi xóa nhóm', 'error');
+    }
+  };
+
+  /* ── delete project ─────────────────────────────────────── */
+  const handleDeleteProject = async (projectId: string) => {
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/subtasks/${projectId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete project');
+      setProjects(prev => prev.filter(p => p.id !== projectId));
+      if (selectedProject?.id === projectId) {
+        setSelectedProject(null);
+        setSelectedHangMuc(null);
+      }
+      setShowDeleteProjectModal(false);
+      setProjectToDelete(null);
+      showToastMessage('Đã xóa dự án', 'success');
+    } catch {
+      showToastMessage('Lỗi khi xóa dự án', 'error');
+    }
+  };
+
+  /* ── edit project title ─────────────────────────────────── */
+  const handleEditProject = async () => {
+    if (!projectToEdit || !editProjectTitle.trim()) return;
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/subtasks/${projectToEdit.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: editProjectTitle.trim() }),
+      });
+      if (!res.ok) throw new Error('Failed to edit project');
+      setProjects(prev =>
+        prev.map(p =>
+          p.id === projectToEdit.id ? { ...p, title: editProjectTitle.trim() } : p,
+        ),
+      );
+      if (selectedProject?.id === projectToEdit.id) {
+        setSelectedProject(prev => prev ? { ...prev, title: editProjectTitle.trim() } : null);
+      }
+      setShowEditProjectModal(false);
+      setProjectToEdit(null);
+      setEditProjectTitle('');
+      showToastMessage('Đã cập nhật dự án', 'success');
+    } catch {
+      showToastMessage('Lỗi khi cập nhật dự án', 'error');
+    }
+  };
+
+  /* ── drag and drop ──────────────────────────────────────── */
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
-    setDragTaskId(taskId);
-    e.dataTransfer.effectAllowed = 'move';
+    setDraggedTaskId(taskId);
     e.dataTransfer.setData('text/plain', taskId);
+    e.dataTransfer.effectAllowed = 'move';
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -586,1114 +535,1489 @@ export default function ProjectBoardView({
     e.dataTransfer.dropEffect = 'move';
   };
 
-  const handleDrop = async (e: React.DragEvent, targetCol: string) => {
+  const handleDrop = async (e: React.DragEvent, targetStatus: string) => {
     e.preventDefault();
-    const taskId = e.dataTransfer.getData('text/plain') || dragTaskId;
+    const taskId = e.dataTransfer.getData('text/plain');
     if (!taskId) return;
-    setDragTaskId(null);
 
-    const tasks = getTasksForHangMuc();
     const task = tasks.find(t => t.id === taskId);
-    if (!task) return;
-
-    const currentCol = mapTaskToColumn(task);
-    if (currentCol === targetCol) return;
-
-    const apiData = mapColumnToApi(targetCol);
-    try {
-      if (apiData.submit) {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/submit`, { method: 'POST' });
-      } else if (targetCol === 'COMPLETED') {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/approve`, { method: 'POST' });
-      } else {
-        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/status`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: apiData.executionStatus }),
-        });
-      }
-      showToast('Đã cập nhật trạng thái');
-      fetchTree();
-    } catch {
-      showToast('Lỗi cập nhật trạng thái', 'error');
+    if (!task || task.status === targetStatus) {
+      setDraggedTaskId(null);
+      return;
     }
+
+    const validTransitions: Record<string, string[]> = {
+      'CẦN LÀM': ['ĐANG LÀM', 'CHỜ DUYỆT'],
+      'ĐANG LÀM': ['CHỜ DUYỆT'],
+      'CHỜ DUYỆT': ['HOÀN THÀNH', 'CẦN LÀM'],
+      'HOÀN THÀNH': [],
+    };
+
+    if (!validTransitions[task.status]?.includes(targetStatus)) {
+      showToastMessage(`Không thể chuyển từ "${statusMeta[task.status]?.label}" sang "${statusMeta[targetStatus]?.label}"`, 'error');
+      setDraggedTaskId(null);
+      return;
+    }
+
+    // Owner-only transitions for CHỜ DUYỆT
+    if (task.status === 'CHỜ DUYỆT' && !isOwner) {
+      showToastMessage('Chỉ chủ nhóm mới có thể duyệt hoặc từ chối', 'error');
+      setDraggedTaskId(null);
+      return;
+    }
+
+    if (targetStatus === 'CHỜ DUYỆT' && task.requiresEvidence) {
+      setEvidenceTaskId(taskId);
+      setShowEvidenceModal(true);
+      setDraggedTaskId(null);
+      return;
+    }
+
+    await updateTaskStatus(taskId, targetStatus);
+    setDraggedTaskId(null);
   };
 
-  /* ── fetch proposals ── */
-  const fetchProposals = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/tasks/proposals/group/${groupId}?status=pending`);
-      if (res.ok) {
-        const data = await res.json();
-        setProposals(data);
-      }
-    } catch { /* ignore */ }
-  }, [groupId]);
-
-  useEffect(() => {
-    if (isOwner) fetchProposals();
-  }, [isOwner, fetchProposals]);
-
-  /* ── close status menu on click outside ── */
-  useEffect(() => {
-    const handleClickOutside = () => setOpenStatusMenu(null);
-    if (openStatusMenu) {
-      document.addEventListener('click', handleClickOutside);
-      return () => document.removeEventListener('click', handleClickOutside);
-    }
-  }, [openStatusMenu]);
-
-  /* ── create proposal ── */
-  const handleCreateProposal = async () => {
-    if (!newProposalTitle.trim()) return;
-    try {
-      const res = await fetch('/api/tasks/proposals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          groupId,
-          proposedBy: currentUserId,
-          title: newProposalTitle.trim(),
-          description: newProposalDesc.trim() || undefined,
-          proposalType: newProposalType,
-          parentTaskId: newProposalType === 'individual' && selectedHangMuc ? selectedHangMuc.id : undefined,
-        }),
-      });
-      if (!res.ok) throw new Error('Không thể tạo đề xuất');
-      showToast('Đã gửi đề xuất công việc');
-      setShowProposalModal(false);
-      setNewProposalTitle('');
-      setNewProposalDesc('');
-      fetchProposals();
-    } catch {
-      showToast('Lỗi tạo đề xuất', 'error');
-    }
-  };
-
-  /* ── review proposal ── */
-  const handleReviewProposal = async (proposalId: string, decision: 'approved' | 'rejected', feedback?: string) => {
-    try {
-      const res = await fetch(`/api/tasks/proposals/${proposalId}/review`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reviewedBy: currentUserId,
-          decision,
-          feedback: feedback || undefined,
-        }),
-      });
-      if (!res.ok) throw new Error('Không thể xử lý đề xuất');
-      showToast(decision === 'approved' ? 'Đã duyệt đề xuất' : 'Đã từ chối đề xuất');
-      fetchProposals();
-      fetchTree();
-    } catch {
-      showToast('Lỗi xử lý đề xuất', 'error');
-    }
-  };
-
-  /* ── reject task with feedback ── */
-  const handleRejectTask = async () => {
-    if (!rejectTaskId || !rejectFeedback.trim()) return;
-    try {
-      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${rejectTaskId}/reject`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reviewerId: currentUserId,
-          feedback: rejectFeedback.trim(),
-        }),
-      });
-      if (!res.ok) throw new Error('Không thể từ chối công việc');
-      showToast('Đã từ chối công việc');
-      setShowRejectModal(false);
-      setRejectTaskId(null);
-      setRejectFeedback('');
-      fetchTree();
-    } catch {
-      showToast('Lỗi từ chối công việc', 'error');
-    }
-  };
-
-  /* ── upload evidence ── */
-  const handleUploadEvidence = async () => {
-    if (!evidenceTaskId || !evidenceFile) return;
-    setUploading(true);
+  /* ── evidence upload ────────────────────────────────────── */
+  const handleEvidenceUpload = async () => {
+    if (!evidenceFile || !evidenceTaskId) return;
+    setUploadingEvidence(true);
     try {
       const formData = new FormData();
       formData.append('file', evidenceFile);
       formData.append('taskId', evidenceTaskId);
-      formData.append('uploadedBy', currentUserId);
 
-      const res = await fetch('/api/tasks/hierarchy/evidence', {
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${evidenceTaskId}/evidence`, {
         method: 'POST',
         body: formData,
       });
-      if (!res.ok) throw new Error('Không thể tải lên bằng chứng');
-      showToast('Đã tải lên bằng chứng');
+      if (!res.ok) throw new Error('Upload failed');
+
+      await updateTaskStatus(evidenceTaskId, 'CHỜ DUYỆT');
       setShowEvidenceModal(false);
-      setEvidenceTaskId(null);
       setEvidenceFile(null);
-      fetchTree();
+      setEvidenceTaskId(null);
+      showToastMessage('Nộp minh chứng thành công!', 'success');
     } catch {
-      showToast('Lỗi tải lên bằng chứng', 'error');
+      showToastMessage('Lỗi khi nộp minh chứng', 'error');
     } finally {
-      setUploading(false);
+      setUploadingEvidence(false);
     }
   };
 
-  /* ══════════════════════════════════ RENDER ══════════════════════════════════ */
+  /* ── invite link ────────────────────────────────────────── */
+  const generateInviteLink = async () => {
+    try {
+      const res = await fetch(`/api/groups/${groupId}/invite`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      setInviteLink(`${window.location.origin}/dashboard/groups/${groupId}/join?token=${data.token}`);
+      setShowInviteModal(true);
+    } catch {
+      showToastMessage('Lỗi tạo link mời', 'error');
+    }
+  };
 
-  if (loading) {
-    return (
-      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
-        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-        <div style={{ textAlign: 'center' }}>
-          <IconLoader size={40} />
-          <p style={{ color: '#64748B', marginTop: 12 }}>Đang tải dự án...</p>
-        </div>
-      </div>
-    );
-  }
+  const copyInviteLink = () => {
+    navigator.clipboard.writeText(inviteLink);
+    showToastMessage('Đã copy link mời!', 'success');
+  };
 
-  if (error) {
-    return (
-      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ color: '#EF4444', fontSize: 18, marginBottom: 12 }}>{error}</p>
-          <button onClick={fetchTree} style={{ background: '#6366F1', color: '#fff', padding: '8px 20px', borderRadius: 8, border: 'none', cursor: 'pointer' }}>
-            Thử lại
-          </button>
-        </div>
-      </div>
-    );
-  }
+  /* ── sidebar toggle ─────────────────────────────────────── */
+  const toggleProject = (projectId: string) => {
+    setExpandedProjects(prev => {
+      const next = new Set(prev);
+      if (next.has(projectId)) next.delete(projectId);
+      else next.add(projectId);
+      return next;
+    });
+  };
 
-  const tasks = getTasksForHangMuc();
-  const hangMucStaff = getHangMucStaff();
+  /* ── filter tasks by search ─────────────────────────────── */
+  const filteredTasks = tasks.filter(t =>
+    t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    t.assigneeName?.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
+  /* ── render helpers ─────────────────────────────────────── */
+  const getTasksByStatus = (status: string) => filteredTasks.filter(t => t.status === status);
+
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleDateString('vi-VN');
+  };
+
+  /* ── RENDER ─────────────────────────────────────────────── */
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#F8FAFC' }}>
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    <div style={{ display: 'flex', height: '100vh', fontFamily: "'Montserrat', 'Inter', -apple-system, sans-serif", background: COLORS.background }}>
 
-      {/* ── HEADER ── */}
-      <div style={{
-        background: '#fff', borderBottom: '1px solid #E2E8F0', padding: '12px 24px',
-        display: 'flex', alignItems: 'center', gap: 16,
-      }}>
-        <button
-          onClick={() => router.push('/dashboard')}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}
+      {/* ── Sidebar ──────────────────────────────────────── */}
+      <aside
+        style={{
+          width: sidebarCollapsed ? 60 : 280,
+          background: COLORS.surface,
+          borderRight: `1px solid ${COLORS.border}`,
+          display: 'flex',
+          flexDirection: 'column',
+          transition: 'width 0.2s ease',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Sidebar header */}
+        <div
+          style={{
+            padding: '16px',
+            borderBottom: `1px solid ${COLORS.border}`,
+            background: COLORS.gradient,
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: 64,
+          }}
         >
-          <IconArrowLeft size={20} />
-          <span>Quay lại</span>
-        </button>
-        <div style={{ width: 1, height: 24, background: '#E2E8F0' }} />
-        <h1 style={{ fontSize: 18, fontWeight: 700, color: '#1E293B', margin: 0 }}>{groupName}</h1>
-        <div style={{ flex: 1 }} />
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748B', fontSize: 13 }}>
-          <IconUsers size={16} />
-          <span>{groupMembers.length} thành viên</span>
-        </div>
-
-        {!isOwner && (
           <button
-            onClick={() => { setShowProposalModal(true); setNewProposalTitle(''); setNewProposalDesc(''); }}
-            style={{
-              background: '#F59E0B', color: '#fff', border: 'none', borderRadius: 8,
-              padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-              fontSize: 13, fontWeight: 500,
-            }}
+            onClick={() => router.push('/dashboard')}
+            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer', color: '#fff', display: 'flex' }}
+            title="Quay lại"
           >
-            <IconLightbulb size={16} />
-            Đề xuất công việc
+            <BackIcon />
           </button>
-        )}
-
-        {isOwner && proposals.length > 0 && (
-          <button
-            onClick={() => setShowProposalQueue(true)}
-            style={{
-              background: '#fff', color: '#F59E0B', border: '2px solid #F59E0B', borderRadius: 8,
-              padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-              fontSize: 13, fontWeight: 500, position: 'relative',
-            }}
-          >
-            <IconInbox size={16} />
-            Đề xuất ({proposals.length})
-          </button>
-        )}
-
-        {isOwner && (
-          <>
-            <button
-              onClick={() => {
-                const inviteLink = `${window.location.origin}/dashboard/groups/${groupId}/join`;
-                navigator.clipboard.writeText(inviteLink);
-                showToast('Đã sao chép link mời');
-              }}
-              style={{
-                background: '#fff', color: '#10B981', border: '2px solid #10B981', borderRadius: 8,
-                padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-                fontSize: 13, fontWeight: 500,
-              }}
-              title="Sao chép link mời"
-            >
-              <IconLink size={16} />
-              Chia sẻ link
-            </button>
-            <button
-              onClick={() => { setShowAddGroupMember(true); setSearchQuery(''); setSearchResults([]); }}
-              style={{
-                background: '#6366F1', color: '#fff', border: 'none', borderRadius: 8,
-                padding: '8px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-                fontSize: 13, fontWeight: 500,
-              }}
-            >
-              <IconUserPlus size={16} />
-              Thêm thành viên nhóm
-            </button>
-          </>
-        )}
-      </div>
-
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        {/* ═══════════ SIDEBAR ═══════════ */}
-        <div style={{
-          width: 280, background: '#fff', borderRight: '1px solid #E2E8F0',
-          display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        }}>
-          <div style={{ padding: '16px 16px 12px', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Dự án & Hạng mục
-            </div>
-            {isOwner && (
-              <button
-                onClick={() => { setShowCreateDuAn(true); setNewDuAnTitle(''); setNewDuAnDesc(''); }}
-                style={{
-                  background: '#6366F1', color: '#fff', border: 'none', borderRadius: 6,
-                  padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
-                  fontSize: 12, fontWeight: 500,
-                }}
-                title="Thêm Dự án mới"
-              >
-                <IconPlus size={14} />
-                Dự án
-              </button>
-            )}
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-            {allGroupTasks.length === 0 && (
-              <div style={{ padding: '24px 16px', textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
-                Chưa có dự án nào
+          {!sidebarCollapsed && (
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {groupName}
               </div>
-            )}
-            {allGroupTasks.map(duAn => {
-              const isExpanded = expandedProjects[duAn.id] || false;
-              const hangMucs = duAn.subtasks || [];
-              return (
-                <div key={duAn.id}>
-                  {/* Dự án row */}
-                  <div
+              <div style={{ fontSize: 11, opacity: 0.85 }}>Quản lý dự án</div>
+            </div>
+          )}
+          {/* Group settings gear (owner only) */}
+          {!sidebarCollapsed && isOwner && (
+            <div ref={groupSettingsRef} style={{ position: 'relative' }}>
+              <button
+                onClick={() => setShowGroupSettingsMenu(!showGroupSettingsMenu)}
+                style={{ background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 8, padding: 6, cursor: 'pointer', color: '#fff', display: 'flex' }}
+                title="Cài đặt nhóm"
+              >
+                <SettingsIcon />
+              </button>
+              {showGroupSettingsMenu && (
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  right: 0,
+                  marginTop: 4,
+                  background: COLORS.surface,
+                  borderRadius: 8,
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                  border: `1px solid ${COLORS.border}`,
+                  zIndex: 100,
+                  minWidth: 160,
+                  overflow: 'hidden',
+                }}>
+                  <button
                     onClick={() => {
-                      setExpandedProjects(prev => ({ ...prev, [duAn.id]: !prev[duAn.id] }));
-                      setSelectedDuAn(duAn);
+                      setShowGroupSettingsMenu(false);
+                      setShowDeleteGroupModal(true);
                     }}
                     style={{
-                      padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8,
-                      cursor: 'pointer', transition: 'background 0.1s',
-                      background: selectedDuAn?.id === duAn.id ? '#EEF2FF' : 'transparent',
+                      width: '100%',
+                      padding: '10px 14px',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: 13,
+                      color: '#DC2626',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      textAlign: 'left',
                     }}
-                    onMouseEnter={e => { if (selectedDuAn?.id !== duAn.id) e.currentTarget.style.background = '#F8FAFC'; }}
-                    onMouseLeave={e => { if (selectedDuAn?.id !== duAn.id) e.currentTarget.style.background = 'transparent'; }}
+                    onMouseEnter={e => (e.currentTarget.style.background = '#FEF2F2')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'none')}
                   >
-                    <span style={{ color: '#94A3B8', flexShrink: 0 }}>
-                      {isExpanded ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-                    </span>
-                    <span style={{ color: '#6366F1', flexShrink: 0 }}><IconFolder size={16} /></span>
-                    <span style={{
-                      fontSize: 14, fontWeight: selectedDuAn?.id === duAn.id ? 600 : 400,
-                      color: '#1E293B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      flex: 1,
-                    }}>
-                      {duAn.title}
-                    </span>
-                    {hangMucs.length > 0 && (
-                      <span style={{
-                        fontSize: 11, color: '#94A3B8', background: '#F1F5F9',
-                        padding: '2px 6px', borderRadius: 10, fontWeight: 500,
-                      }}>
-                        {hangMucs.length}
-                      </span>
-                    )}
-                  </div>
+                    <TrashIcon /> Xóa nhóm
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-                  {/* Hạng mục list (when expanded) */}
-                  {isExpanded && hangMucs.map(hm => (
-                    <div
-                      key={hm.id}
-                      onClick={() => { setSelectedHangMuc(hm); setFilterStaffId(null); }}
-                      style={{
-                        padding: '8px 16px 8px 48px', display: 'flex', alignItems: 'center', gap: 8,
-                        cursor: 'pointer', transition: 'background 0.1s',
-                        background: selectedHangMuc?.id === hm.id ? '#EEF2FF' : 'transparent',
-                      }}
-                      onMouseEnter={e => { if (selectedHangMuc?.id !== hm.id) e.currentTarget.style.background = '#F8FAFC'; }}
-                      onMouseLeave={e => { if (selectedHangMuc?.id !== hm.id) e.currentTarget.style.background = 'transparent'; }}
-                    >
-                      <span style={{
-                        fontSize: 13, fontWeight: selectedHangMuc?.id === hm.id ? 600 : 400,
-                        color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        flex: 1,
-                      }}>
-                        {hm.title}
-                      </span>
-                      <span style={{
-                        fontSize: 11, color: '#94A3B8', background: '#F1F5F9',
-                        padding: '2px 6px', borderRadius: 10, fontWeight: 500,
-                      }}>
-                        {(hm.individualTasks || []).length}
-                      </span>
-                    </div>
-                  ))}
+        {/* Sidebar body */}
+        {!sidebarCollapsed && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
+            {/* Action buttons */}
+            <div style={{ display: 'flex', gap: 6, marginBottom: 12, padding: '0 4px' }}>
+              {isOwner && (
+                <button
+                  onClick={() => setShowCreateProjectModal(true)}
+                  style={{
+                    flex: 1,
+                    padding: '8px 12px',
+                    background: COLORS.primary,
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <PlusIcon /> Dự án
+                </button>
+              )}
+              {isOwner && (
+                <button
+                  onClick={generateInviteLink}
+                  style={{
+                    padding: '8px 12px',
+                    background: COLORS.borderLight,
+                    color: '#374151',
+                    border: `1px solid ${COLORS.border}`,
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <LinkIcon /> Mời
+                </button>
+              )}
+            </div>
 
-                  {/* Add Hạng mục button (when expanded and is owner) */}
-                  {isExpanded && isOwner && selectedDuAn?.id === duAn.id && (
-                    <div style={{ padding: '4px 16px 8px 48px' }}>
+            {/* Project list */}
+            <div style={{ fontSize: 11, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 0.5, padding: '8px 12px 4px' }}>
+              Dự án ({projects.length})
+            </div>
+
+            {projects.map(project => (
+              <div key={project.id}>
+                <div
+                  onClick={() => {
+                    setSelectedProject(project);
+                    toggleProject(project.id);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    cursor: 'pointer',
+                    background: selectedProject?.id === project.id ? COLORS.primaryLight : 'transparent',
+                    color: selectedProject?.id === project.id ? COLORS.primary : '#374151',
+                    fontWeight: selectedProject?.id === project.id ? 600 : 400,
+                    fontSize: 13,
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <span style={{ transform: expandedProjects.has(project.id) ? 'rotate(90deg)' : 'rotate(0)', transition: 'transform 0.2s' }}>
+                    <ChevronRightIcon />
+                  </span>
+                  <FolderIcon />
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {project.title}
+                  </span>
+                  {isOwner && (
+                    <div style={{ display: 'flex', gap: 2 }}>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setShowCreateHangMuc(true);
-                          setNewHangMucTitle('');
-                          setNewHangMucDesc('');
+                          setSelectedProject(project);
+                          setShowCreateHangMucModal(true);
                         }}
-                        style={{
-                          width: '100%', background: '#F8FAFC', border: '1px dashed #CBD5E1',
-                          color: '#64748B', padding: '6px 12px', borderRadius: 6, cursor: 'pointer',
-                          display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500,
-                        }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', padding: 2, borderRadius: 4 }}
+                        title="Thêm hạng mục"
                       >
-                        <IconPlus size={12} />
-                        Thêm Hạng mục
+                        <PlusIcon />
                       </button>
+                      <div ref={showProjectMenu === project.id ? projectMenuRef : undefined} style={{ position: 'relative' }}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowProjectMenu(showProjectMenu === project.id ? null : project.id);
+                          }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', padding: 2, borderRadius: 4 }}
+                          title="Tùy chọn"
+                        >
+                          <MoreIcon />
+                        </button>
+                        {showProjectMenu === project.id && (
+                          <div style={{
+                            position: 'absolute',
+                            top: '100%',
+                            right: 0,
+                            marginTop: 4,
+                            background: COLORS.surface,
+                            borderRadius: 8,
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                            border: `1px solid ${COLORS.border}`,
+                            zIndex: 100,
+                            minWidth: 140,
+                            overflow: 'hidden',
+                          }}>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowProjectMenu(null);
+                                setProjectToEdit(project);
+                                setEditProjectTitle(project.title);
+                                setShowEditProjectModal(true);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '8px 14px',
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontSize: 12,
+                                color: '#374151',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                textAlign: 'left',
+                              }}
+                              onMouseEnter={e => (e.currentTarget.style.background = COLORS.borderLight)}
+                              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                            >
+                              <EditIcon /> Đổi tên
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowProjectMenu(null);
+                                setProjectToDelete(project.id);
+                                setShowDeleteProjectModal(true);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '8px 14px',
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontSize: 12,
+                                color: '#DC2626',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                textAlign: 'left',
+                              }}
+                              onMouseEnter={e => (e.currentTarget.style.background = '#FEF2F2')}
+                              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                            >
+                              <TrashIcon /> Xóa
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* ═══════════ MAIN CONTENT ═══════════ */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          {selectedHangMuc ? (
-            <>
-              {/* Staff filter bar */}
-              <div style={{
-                background: '#fff', borderBottom: '1px solid #E2E8F0',
-                padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h2 style={{ fontSize: 16, fontWeight: 600, color: '#1E293B', margin: 0 }}>
-                    {selectedDuAn?.title} → {selectedHangMuc.title}
-                  </h2>
-                  {isOwner && selectedDuAn && (
-                    <button
-                      onClick={() => { setShowProjectSettings(true); setShowAddProjectMember(true); setSearchQuery(''); setSearchResults([]); }}
-                      style={{
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        color: '#94A3B8', padding: 4, display: 'flex', alignItems: 'center',
-                      }}
-                      title="Thêm staff vào dự án"
-                    >
-                      <IconSettings size={18} />
-                    </button>
-                  )}
-                </div>
-                <div style={{ flex: 1 }} />
-
-                {/* Staff avatars */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button
-                    onClick={() => setFilterStaffId(null)}
+                {/* Hạng mục list */}
+                {expandedProjects.has(project.id) && project.subtasks?.map(hm => (
+                  <div
+                    key={hm.id}
+                    onClick={() => {
+                      setSelectedHangMuc(hm);
+                      setSelectedProject(project);
+                      setSelectedTask(null);
+                    }}
                     style={{
-                      background: filterStaffId === null ? '#6366F1' : '#F1F5F9',
-                      color: filterStaffId === null ? '#fff' : '#64748B',
-                      border: 'none', borderRadius: 6, padding: '6px 12px',
-                      cursor: 'pointer', fontSize: 13, fontWeight: 500,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '6px 12px 6px 44px',
+                      borderRadius: 6,
+                      cursor: 'pointer',
+                      background: selectedHangMuc?.id === hm.id ? `${COLORS.primary}15` : 'transparent',
+                      color: selectedHangMuc?.id === hm.id ? COLORS.primary : COLORS.textMuted,
+                      fontSize: 12,
+                      fontWeight: selectedHangMuc?.id === hm.id ? 600 : 400,
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    Tất cả ({tasks.length})
-                  </button>
-                  {hangMucStaff.map(staffId => {
-                    const name = getDisplayName(staffId);
-                    const staffTasks = (selectedHangMuc.individualTasks || []).filter(t => t.assignedTo === staffId);
-                    return (
-                      <div
-                        key={staffId}
-                        onClick={() => setFilterStaffId(staffId === filterStaffId ? null : staffId)}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 6,
-                          background: filterStaffId === staffId ? '#EEF2FF' : '#fff',
-                          border: filterStaffId === staffId ? '2px solid #6366F1' : '1px solid #E2E8F0',
-                          padding: '6px 10px', borderRadius: 8, cursor: 'pointer',
-                        }}
-                      >
-                        <Avatar name={name} size={24} selected={filterStaffId === staffId} />
-                        <div>
-                          <p style={{ fontSize: 13, fontWeight: 500, color: '#1E293B', margin: 0, lineHeight: 1.2 }}>{name}</p>
-                          <p style={{ fontSize: 11, color: '#64748B', margin: 0, lineHeight: 1.2 }}>{staffTasks.length} tasks</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                    <ListIcon />
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {hm.title}
+                    </span>
+                  </div>
+                ))}
               </div>
+            ))}
 
-              {/* Kanban Board */}
-              <div style={{ flex: 1, overflowX: 'auto', overflowY: 'hidden', padding: 24, display: 'flex', gap: 20 }}>
-                {['TODO', 'IN_PROGRESS', 'PENDING_APPROVAL', 'COMPLETED'].map(col => {
-                  const colTasks = tasks.filter(t => mapTaskToColumn(t) === col);
-                  const colNames: Record<string, string> = {
-                    TODO: 'CẦN LÀM',
-                    IN_PROGRESS: 'ĐANG LÀM',
-                    PENDING_APPROVAL: 'CHỜ DUYỆT',
-                    COMPLETED: 'HOÀN THÀNH',
-                  };
-                  const colColors: Record<string, string> = {
-                    TODO: '#64748B',
-                    IN_PROGRESS: '#3B82F6',
-                    PENDING_APPROVAL: '#F59E0B',
-                    COMPLETED: '#10B981',
-                  };
-                  return (
-                    <div
-                      key={col}
-                      onDragOver={handleDragOver}
-                      onDrop={e => handleDrop(e, col)}
-                      style={{
-                        width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column',
-                        background: '#F8FAFC', borderRadius: 12, maxHeight: '100%',
-                      }}
-                    >
-                      <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <h3 style={{ fontSize: 13, fontWeight: 700, color: colColors[col], margin: 0 }}>
-                          {colNames[col]}{' '}
-                          <span style={{
-                            background: col === 'TODO' ? '#E2E8F0' : `${colColors[col]}20`,
-                            color: colColors[col],
-                            padding: '2px 8px', borderRadius: 10, fontSize: 12,
-                          }}>
-                            {colTasks.length}
-                          </span>
-                        </h3>
-                      </div>
+            {projects.length === 0 && !loading && (
+              <div style={{ textAlign: 'center', padding: 24, color: '#9CA3AF', fontSize: 13 }}>
+                Chưa có dự án nào
+              </div>
+            )}
+          </div>
+        )}
 
-                      {col === 'TODO' && (
-                        <button
-                          onClick={() => {
-                            setShowCreateTask(true);
-                            setNewTaskTitle('');
-                            setNewTaskDesc('');
-                            setNewTaskAssignee('');
-                            setNewTaskRequiresEvidence(false);
-                          }}
-                          style={{
-                            margin: '0 12px 12px', background: '#fff', border: '1px dashed #CBD5E1',
-                            color: '#64748B', padding: '8px 12px', borderRadius: 8, cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                            fontSize: 13, fontWeight: 500,
-                          }}
-                        >
-                          <IconPlus size={14} />
-                          Tạo công việc
-                        </button>
-                      )}
+        {/* Collapse toggle */}
+        <button
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          style={{
+            padding: 12,
+            background: 'none',
+            border: 'none',
+            borderTop: `1px solid ${COLORS.border}`,
+            cursor: 'pointer',
+            color: '#9CA3AF',
+            fontSize: 12,
+            display: 'flex',
+            justifyContent: 'center',
+          }}
+        >
+          {sidebarCollapsed ? '→' : '← Thu gọn'}
+        </button>
+      </aside>
 
-                      <div style={{ flex: 1, overflowY: 'auto', padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {colTasks.map(task => (
+      {/* ── Main content ────────────────────────────────────── */}
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+
+        {/* Header */}
+        <header
+          style={{
+            padding: '12px 24px',
+            background: COLORS.surface,
+            borderBottom: `1px solid ${COLORS.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            minHeight: 64,
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: COLORS.text, margin: 0 }}>
+              {selectedHangMuc ? selectedHangMuc.title : selectedProject ? selectedProject.title : groupName}
+            </h1>
+            <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 2 }}>
+              {selectedHangMuc
+                ? `${selectedProject?.title} • ${tasks.length} công việc`
+                : selectedProject
+                  ? `${(selectedProject.subtasks || []).length} hạng mục`
+                  : `${projects.length} dự án`}
+            </div>
+          </div>
+
+          {/* Search */}
+          {selectedHangMuc && (
+            <div style={{ position: 'relative' }}>
+              <SearchIcon />
+              <input
+                type="text"
+                placeholder="Tìm công việc..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                style={{
+                  padding: '8px 12px 8px 32px',
+                  border: `1px solid ${COLORS.border}`,
+                  borderRadius: 8,
+                  fontSize: 13,
+                  outline: 'none',
+                  width: 220,
+                  position: 'relative',
+                }}
+              />
+              <div style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>
+              </div>
+            </div>
+          )}
+
+          {/* Create task button */}
+          {selectedHangMuc && (
+            <button
+              onClick={() => setShowCreateTaskModal(true)}
+              style={{
+                padding: '8px 16px',
+                background: COLORS.gradient,
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <PlusIcon /> Tạo công việc
+            </button>
+          )}
+
+          {/* Members */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: -8 }}>
+            {members.slice(0, 5).map((m, i) => (
+              <div
+                key={m.userId}
+                title={m.username}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: i === 0 ? COLORS.primary : i === 1 ? COLORS.secondary : `hsl(${i * 60 + 120}, 70%, 50%)`,
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  border: '2px solid #fff',
+                  marginLeft: i > 0 ? -8 : 0,
+                  zIndex: 5 - i,
+                }}
+              >
+                {m.username?.[0]?.toUpperCase() || '?'}
+              </div>
+            ))}
+            {members.length > 5 && (
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: '#E5E7EB',
+                  color: COLORS.textMuted,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  border: '2px solid #fff',
+                  marginLeft: -8,
+                }}
+              >
+                +{members.length - 5}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Board content */}
+        <div style={{ flex: 1, overflowX: 'auto', overflowY: 'hidden', padding: 24 }}>
+          {loading ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <div style={{ textAlign: 'center', color: '#9CA3AF' }}>
+                <div style={{ width: 40, height: 40, border: `3px solid ${COLORS.border}`, borderTopColor: COLORS.primary, borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 12px' }} />
+                <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+                Đang tải...
+              </div>
+            </div>
+          ) : !selectedHangMuc ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <div style={{ textAlign: 'center', maxWidth: 400 }}>
+                <div style={{ width: 64, height: 64, borderRadius: 16, background: COLORS.primaryLight, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                  <FolderIcon />
+                </div>
+                <h3 style={{ fontSize: 16, fontWeight: 600, color: '#374151', marginBottom: 8 }}>
+                  Chọn hạng mục để xem công việc
+                </h3>
+                <p style={{ fontSize: 13, color: '#9CA3AF', lineHeight: 1.5 }}>
+                  Chọn một hạng mục từ thanh bên trái để xem và quản lý các công việc trên bảng Kanban.
+                </p>
+              </div>
+            </div>
+          ) : (
+            /* Kanban board */
+            <div style={{ display: 'flex', gap: 16, height: '100%', minWidth: 'fit-content' }}>
+              {STATUS_COLUMNS.map(status => {
+                const meta = statusMeta[status] || { label: status, color: '#6B7280', bg: '#F3F4F6', dot: '#9CA3AF' };
+                const columnTasks = getTasksByStatus(status);
+                return (
+                  <div
+                    key={status}
+                    onDragOver={handleDragOver}
+                    onDrop={e => handleDrop(e, status)}
+                    style={{
+                      flex: 1,
+                      minWidth: 280,
+                      maxWidth: 340,
+                      background: COLORS.surface,
+                      borderRadius: 12,
+                      border: `1px solid ${COLORS.border}`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {/* Column header */}
+                    <div style={{
+                      padding: '12px 16px',
+                      borderBottom: `1px solid ${COLORS.border}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      background: meta.bg,
+                    }}>
+                      <div style={{ width: 8, height: 8, borderRadius: '50%', background: meta.dot }} />
+                      <span style={{ fontSize: 13, fontWeight: 600, color: meta.color }}>{meta.label}</span>
+                      <span style={{
+                        marginLeft: 'auto',
+                        background: COLORS.surface,
+                        color: meta.color,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '2px 8px',
+                        borderRadius: 10,
+                        border: `1px solid ${meta.color}20`,
+                      }}>
+                        {columnTasks.length}
+                      </span>
+                    </div>
+
+                    {/* Task cards */}
+                    <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {columnTasks.map(task => {
+                        const pMeta = priorityMeta[task.priority] || { label: 'Trung bình', color: '#2563EB', bg: '#EFF6FF' };
+                        return (
                           <div
                             key={task.id}
                             draggable
                             onDragStart={e => handleDragStart(e, task.id)}
+                            onClick={() => setSelectedTask(task)}
                             style={{
-                              background: '#fff', borderRadius: 8, padding: 12,
-                              border: col === 'PENDING_APPROVAL' ? '2px solid #F59E0B' : '1px solid #E2E8F0',
-                              cursor: 'grab', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                              padding: 12,
+                              background: draggedTaskId === task.id ? COLORS.borderLight : COLORS.surface,
+                              border: `1px solid ${selectedTask?.id === task.id ? COLORS.primary : COLORS.border}`,
+                              borderRadius: 8,
+                              cursor: 'grab',
+                              transition: 'all 0.15s ease',
+                              opacity: draggedTaskId === task.id ? 0.5 : 1,
                             }}
                           >
-                            {task.requiresEvidence && (
-                              <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span style={{
-                                  fontSize: 11, fontWeight: 600,
-                                  background: task.evidenceUrl ? '#D1FAE5' : '#FEE2E2',
-                                  color: task.evidenceUrl ? '#059669' : '#DC2626',
-                                  padding: '3px 8px', borderRadius: 4,
-                                  border: task.evidenceUrl ? '1px solid #A7F3D0' : '1px solid #FECACA',
-                                }}>
-                                  {task.evidenceUrl ? '✓ Đã nộp bằng chứng' : 'Yêu cầu bằng chứng'}
-                                </span>
-                                {!task.evidenceUrl && (task.assignedTo === currentUserId || isOwner) && (
-                                  <button
-                                    onClick={(e) => { e.stopPropagation(); setEvidenceTaskId(task.id); setShowEvidenceModal(true); }}
-                                    style={{
-                                      background: 'none', border: 'none', cursor: 'pointer',
-                                      color: '#6366F1', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500
-                                    }}
-                                  >
-                                    <IconUpload size={12} /> Tải lên
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 }}>
-                              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#1E293B', margin: 0, flex: 1 }}>{task.title}</h4>
-                              <div style={{ position: 'relative' }}>
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); setOpenStatusMenu(openStatusMenu === task.id ? null : task.id); }}
-                                  style={{
-                                    background: 'none', border: 'none', cursor: 'pointer',
-                                    color: '#94A3B8', padding: 4, display: 'flex', alignItems: 'center',
-                                    borderRadius: 4,
-                                  }}
-                                  title="Chuyển trạng thái"
-                                >
-                                  <IconMoreVertical size={16} />
-                                </button>
-                                
-                                {openStatusMenu === task.id && (
-                                  <div
-                                    style={{
-                                      position: 'absolute', right: 0, top: '100%', marginTop: 4,
-                                      background: '#fff', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                                      border: '1px solid #E2E8F0', padding: 4, minWidth: 160, zIndex: 10,
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    {['TODO', 'IN_PROGRESS', 'PENDING_APPROVAL', 'COMPLETED']
-                                      .filter(status => mapTaskToColumn(task) !== status)
-                                      .map(status => {
-                                        const statusNames: Record<string, string> = {
-                                          TODO: 'Cần làm',
-                                          IN_PROGRESS: 'Đang làm',
-                                          PENDING_APPROVAL: 'Chờ duyệt',
-                                          COMPLETED: 'Hoàn thành',
-                                        };
-                                        const statusColors: Record<string, string> = {
-                                          TODO: '#64748B',
-                                          IN_PROGRESS: '#3B82F6',
-                                          PENDING_APPROVAL: '#F59E0B',
-                                          COMPLETED: '#10B981',
-                                        };
-                                        return (
-                                          <button
-                                            key={status}
-                                            onClick={() => handleStatusChange(task.id, status)}
-                                            style={{
-                                              width: '100%', background: 'none', border: 'none',
-                                              padding: '8px 12px', cursor: 'pointer', textAlign: 'left',
-                                              borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8,
-                                              fontSize: 13, transition: 'background 0.1s',
-                                            }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                                          >
-                                            <span style={{ color: statusColors[status], display: 'flex', alignItems: 'center' }}>
-                                              <IconArrowRight size={14} />
-                                            </span>
-                                            <span style={{ color: '#1E293B' }}>{statusNames[status]}</span>
-                                          </button>
-                                        );
-                                      })}
-                                  </div>
-                                )}
-                              </div>
+                            <div style={{ fontSize: 13, fontWeight: 500, color: COLORS.text, marginBottom: 8, lineHeight: 1.4 }}>
+                              {task.title}
                             </div>
-                            
-                            {task.description && (
-                              <p style={{ fontSize: 12, color: '#64748B', margin: '0 0 8px', lineHeight: 1.4 }}>{task.description}</p>
-                            )}
-                            
-                            {task.approvalStatus === 'rejected' && task.feedback && (
-                              <div style={{ background: '#FEF2F2', padding: 8, borderRadius: 6, marginBottom: 8, border: '1px solid #FCA5A5' }}>
-                                <div style={{ fontSize: 11, fontWeight: 600, color: '#DC2626', marginBottom: 2 }}>Phản hồi từ trưởng nhóm:</div>
-                                <div style={{ fontSize: 12, color: '#991B1B' }}>{task.feedback}</div>
-                              </div>
-                            )}
-
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                              {task.assignedTo && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                  <Avatar name={getDisplayName(task.assignedTo)} size={20} />
-                                  <span style={{ fontSize: 11, color: '#64748B' }}>{getDisplayName(task.assignedTo)}</span>
-                                </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span style={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                padding: '2px 6px',
+                                borderRadius: 4,
+                                background: pMeta.bg,
+                                color: pMeta.color,
+                              }}>
+                                {pMeta.label}
+                              </span>
+                              {task.dueDate && (
+                                <span style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: 2 }}>
+                                  <CalendarIcon /> {formatDate(task.dueDate)}
+                                </span>
                               )}
-                              
-                              {col === 'PENDING_APPROVAL' && isOwner && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); setRejectTaskId(task.id); setShowRejectModal(true); }}
-                                  style={{
-                                    background: '#FEE2E2', color: '#DC2626', border: 'none', borderRadius: 4,
-                                    padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500
-                                  }}
-                                >
-                                  <IconThumbsDown size={12} /> Từ chối
-                                </button>
+                              {task.assigneeName && (
+                                <span style={{ fontSize: 10, color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: 2, marginLeft: 'auto' }}>
+                                  <UserIcon /> {task.assigneeName}
+                                </span>
                               )}
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        );
+                      })}
+
+                      {columnTasks.length === 0 && (
+                        <div style={{ textAlign: 'center', padding: '24px 12px', color: '#D1D5DB', fontSize: 12 }}>
+                          Kéo thả công việc vào đây
+                        </div>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div style={{
-              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#94A3B8', fontSize: 15,
-            }}>
-              Chọn một hạng mục để xem công việc
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
-      </div>
+      </main>
 
-      {/* ═══════════ MODALS ═══════════ */}
-      {showAddGroupMember && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50,
-        }} onClick={() => setShowAddGroupMember(false)}>
+      {/* ── Task detail panel ────────────────────────────────── */}
+      {selectedTask && (
+        <aside
+          style={{
+            width: 380,
+            background: COLORS.surface,
+            borderLeft: `1px solid ${COLORS.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Detail header */}
           <div style={{
-            background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0 }}>Thêm thành viên vào nhóm</h3>
-              <button onClick={() => setShowAddGroupMember(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
-                <IconX size={20} />
+            padding: '16px 20px',
+            borderBottom: `1px solid ${COLORS.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
+            <h3 style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, margin: 0 }}>Chi tiết công việc</h3>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {/* Delete task button */}
+              <button
+                onClick={() => {
+                  setTaskToDelete(selectedTask.id);
+                  setShowDeleteTaskModal(true);
+                }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#DC2626', padding: 4, borderRadius: 4 }}
+                title="Xóa công việc"
+              >
+                <TrashIcon />
+              </button>
+              <button
+                onClick={() => setSelectedTask(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF', padding: 4 }}
+              >
+                <CloseIcon />
               </button>
             </div>
-            <div style={{ position: 'relative', marginBottom: 16 }}>
-              <input
-                type="text"
-                placeholder="Tìm user..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%', padding: '10px 12px 10px 36px', border: '1px solid #E2E8F0',
-                  borderRadius: 8, fontSize: 14, outline: 'none',
-                }}
-              />
-              <div style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}>
-                {searching ? <IconLoader size={16} /> : <IconSearch size={16} />}
+          </div>
+
+          {/* Detail body */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: COLORS.text, marginBottom: 16, lineHeight: 1.4 }}>
+              {selectedTask.title}
+            </h2>
+
+            {/* Status - current status badge */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Trạng thái</label>
+              <span style={{
+                display: 'inline-block',
+                padding: '4px 12px',
+                borderRadius: 6,
+                background: statusMeta[selectedTask.status]?.bg || '#F3F4F6',
+                color: statusMeta[selectedTask.status]?.color || COLORS.textMuted,
+                fontSize: 12,
+                fontWeight: 600,
+              }}>
+                {statusMeta[selectedTask.status]?.label || selectedTask.status}
+              </span>
+            </div>
+
+            {/* Next status action buttons */}
+            {(() => {
+              const actions = getNextStatusActions(selectedTask.status, isOwner);
+              if (actions.length === 0) return null;
+              return (
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Hành động</label>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {actions.map(action => (
+                      <button
+                        key={action.targetStatus}
+                        onClick={() => {
+                          // Check evidence requirement for CHỜ DUYỆT
+                          if (action.targetStatus === 'CHỜ DUYỆT' && selectedTask.requiresEvidence) {
+                            setEvidenceTaskId(selectedTask.id);
+                            setShowEvidenceModal(true);
+                            return;
+                          }
+                          updateTaskStatus(selectedTask.id, action.targetStatus);
+                        }}
+                        style={{
+                          padding: '6px 14px',
+                          borderRadius: 6,
+                          border: `1px solid ${action.color}`,
+                          background: action.bg,
+                          color: action.color,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Priority */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Độ ưu tiên</label>
+              <span style={{
+                padding: '4px 10px',
+                borderRadius: 6,
+                background: (priorityMeta[selectedTask.priority] || { label: 'Trung bình', color: '#2563EB', bg: '#EFF6FF' }).bg,
+                color: (priorityMeta[selectedTask.priority] || { label: 'Trung bình', color: '#2563EB', bg: '#EFF6FF' }).color,
+                fontSize: 12,
+                fontWeight: 500,
+              }}>
+                {(priorityMeta[selectedTask.priority] || { label: 'Trung bình', color: '#2563EB', bg: '#EFF6FF' }).label}
+              </span>
+            </div>
+
+            {/* Description */}
+            {selectedTask.description && (
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Mô tả</label>
+                <p style={{ fontSize: 13, color: '#374151', lineHeight: 1.6, margin: 0 }}>{selectedTask.description}</p>
+              </div>
+            )}
+
+            {/* Assignee */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Người thực hiện</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  background: COLORS.primary,
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 11,
+                  fontWeight: 600,
+                }}>
+                  {selectedTask.assigneeName?.[0]?.toUpperCase() || '?'}
+                </div>
+                <span style={{ fontSize: 13, color: '#374151' }}>
+                  {selectedTask.assigneeName || 'Chưa gán'}
+                </span>
               </div>
             </div>
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {searchResults.map(user => (
-                <div
-                  key={user.id}
-                  onClick={() => handleAddGroupMember(user)}
-                  style={{
-                    padding: 12, borderRadius: 8, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    background: '#F8FAFC', marginBottom: 8,
-                  }}
-                >
-                  <Avatar name={user.displayName || user.username} size={32} />
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 14, fontWeight: 500, color: '#1E293B', margin: 0 }}>{user.displayName || user.username}</p>
-                    <p style={{ fontSize: 12, color: '#64748B', margin: 0 }}>@{user.username}</p>
-                  </div>
-                </div>
-              ))}
-              {searchQuery && !searching && searchResults.length === 0 && (
-                <p style={{ textAlign: 'center', color: '#94A3B8', fontSize: 14 }}>Không tìm thấy</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
-      {showAddProjectMember && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50,
-        }} onClick={() => setShowAddProjectMember(false)}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0 }}>Thêm staff vào dự án</h3>
-              <button onClick={() => setShowAddProjectMember(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
-                <IconX size={20} />
-              </button>
-            </div>
-            <div style={{ position: 'relative', marginBottom: 16 }}>
-              <input
-                type="text"
-                placeholder="Tìm user..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%', padding: '10px 12px 10px 36px', border: '1px solid #E2E8F0',
-                  borderRadius: 8, fontSize: 14, outline: 'none',
-                }}
-              />
-              <div style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}>
-                {searching ? <IconLoader size={16} /> : <IconSearch size={16} />}
+            {/* Due date */}
+            {selectedTask.dueDate && (
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Hạn hoàn thành</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#374151' }}>
+                  <CalendarIcon /> {formatDate(selectedTask.dueDate)}
+                </div>
               </div>
-            </div>
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {searchResults.map(user => (
-                <div
-                  key={user.id}
-                  onClick={() => handleAddProjectMember(user)}
-                  style={{
-                    padding: 12, borderRadius: 8, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    background: '#F8FAFC', marginBottom: 8,
-                  }}
-                >
-                  <Avatar name={user.displayName || user.username} size={32} />
-                  <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 14, fontWeight: 500, color: '#1E293B', margin: 0 }}>{user.displayName || user.username}</p>
-                    <p style={{ fontSize: 12, color: '#64748B', margin: 0 }}>@{user.username}</p>
-                  </div>
-                </div>
-              ))}
-              {searchQuery && !searching && searchResults.length === 0 && (
-                <p style={{ textAlign: 'center', color: '#94A3B8', fontSize: 14 }}>Không tìm thấy</p>
-              )}
-            </div>
+            )}
+
+            {/* Evidence */}
+            {selectedTask.requiresEvidence && (
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Minh chứng</label>
+                {selectedTask.evidenceUrl ? (
+                  <a href={selectedTask.evidenceUrl} target="_blank" rel="noreferrer" style={{ color: COLORS.primary, fontSize: 13, textDecoration: 'underline' }}>
+                    Xem minh chứng
+                  </a>
+                ) : (
+                  <span style={{ fontSize: 13, color: '#D97706', display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <AlertIcon /> Chưa nộp minh chứng
+                  </span>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        </aside>
       )}
 
-      {showCreateDuAn && (
+      {/* ── Modals ───────────────────────────────────────────── */}
+
+      {/* Create Project Modal */}
+      {showCreateProjectModal && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50,
-        }} onClick={() => setShowCreateDuAn(false)}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0 }}>Tạo Dự án mới</h3>
-              <button onClick={() => setShowCreateDuAn(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
-                <IconX size={20} />
-              </button>
-            </div>
-            <input
-              type="text"
-              placeholder="Tên dự án"
-              value={newDuAnTitle}
-              onChange={e => setNewDuAnTitle(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12,
-              }}
-            />
-            <textarea
-              placeholder="Mô tả (tùy chọn)"
-              value={newDuAnDesc}
-              onChange={e => setNewDuAnDesc(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16,
-                minHeight: 80, resize: 'vertical',
-              }}
-            />
-            <button
-              onClick={handleCreateDuAn}
-              disabled={!newDuAnTitle.trim()}
-              style={{
-                width: '100%', background: newDuAnTitle.trim() ? '#6366F1' : '#CBD5E1',
-                color: '#fff', border: 'none', borderRadius: 8, padding: '10px',
-                cursor: newDuAnTitle.trim() ? 'pointer' : 'not-allowed',
-                fontSize: 14, fontWeight: 500,
-              }}
-            >
-              Tạo dự án
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showCreateHangMuc && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50,
-        }} onClick={() => setShowCreateHangMuc(false)}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0 }}>Tạo Hạng mục mới</h3>
-              <button onClick={() => setShowCreateHangMuc(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
-                <IconX size={20} />
-              </button>
-            </div>
-            <input
-              type="text"
-              placeholder="Tên hạng mục"
-              value={newHangMucTitle}
-              onChange={e => setNewHangMucTitle(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12,
-              }}
-            />
-            <textarea
-              placeholder="Mô tả (tùy chọn)"
-              value={newHangMucDesc}
-              onChange={e => setNewHangMucDesc(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16,
-                minHeight: 80, resize: 'vertical',
-              }}
-            />
-            <button
-              onClick={handleCreateHangMuc}
-              disabled={!newHangMucTitle.trim()}
-              style={{
-                width: '100%', background: newHangMucTitle.trim() ? '#6366F1' : '#CBD5E1',
-                color: '#fff', border: 'none', borderRadius: 8, padding: '10px',
-                cursor: newHangMucTitle.trim() ? 'pointer' : 'not-allowed',
-                fontSize: 14, fontWeight: 500,
-              }}
-            >
-              Tạo hạng mục
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showCreateTask && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50,
-        }} onClick={() => setShowCreateTask(false)}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0 }}>Tạo công việc mới</h3>
-              <button onClick={() => setShowCreateTask(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}>
-                <IconX size={20} />
-              </button>
-            </div>
-            <input
-              type="text"
-              placeholder="Tên công việc"
-              value={newTaskTitle}
-              onChange={e => setNewTaskTitle(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12,
-              }}
-            />
-            <textarea
-              placeholder="Mô tả (tùy chọn)"
-              value={newTaskDesc}
-              onChange={e => setNewTaskDesc(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12,
-                minHeight: 80, resize: 'vertical',
-              }}
-            />
-            <select
-              value={newTaskAssignee}
-              onChange={e => setNewTaskAssignee(e.target.value)}
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0',
-                borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12,
-              }}
-            >
-              <option value="">Gán cho tôi ({getDisplayName(currentUserId)})</option>
-              {hangMucStaff.filter(id => id !== currentUserId).map(staffId => (
-                <option key={staffId} value={staffId}>{getDisplayName(staffId)}</option>
-              ))}
-            </select>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={newTaskRequiresEvidence}
-                onChange={e => setNewTaskRequiresEvidence(e.target.checked)}
-                style={{ width: 16, height: 16, cursor: 'pointer' }}
-              />
-              <span style={{ fontSize: 14, color: '#475569' }}>Yêu cầu bằng chứng khi hoàn thành</span>
-            </label>
-            <button
-              onClick={handleCreateTask}
-              disabled={!newTaskTitle.trim()}
-              style={{
-                width: '100%', background: newTaskTitle.trim() ? '#6366F1' : '#CBD5E1',
-                color: '#fff', border: 'none', borderRadius: 8, padding: '10px',
-                cursor: newTaskTitle.trim() ? 'pointer' : 'not-allowed',
-                fontSize: 14, fontWeight: 500,
-              }}
-            >
-              Tạo công việc
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── New Modals ── */}
-      {showProposalModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowProposalModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <IconLightbulb size={20} /> Đề xuất công việc
-              </h3>
-              <button onClick={() => setShowProposalModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
-            </div>
-            
-            <label style={{ display: 'block', marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 500, color: '#475569', marginBottom: 4 }}>Loại đề xuất</div>
-              <select value={newProposalType} onChange={e => setNewProposalType(e.target.value as 'subtask' | 'individual')} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none' }}>
-                <option value="individual">Công việc (trong Hạng mục hiện tại)</option>
-                <option value="subtask">Hạng mục mới</option>
-              </select>
-            </label>
-
-            <input type="text" placeholder="Tiêu đề đề xuất" value={newProposalTitle} onChange={e => setNewProposalTitle(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 12 }} />
-            <textarea placeholder="Mô tả chi tiết / Lý do đề xuất..." value={newProposalDesc} onChange={e => setNewProposalDesc(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16, minHeight: 100, resize: 'vertical' }} />
-            
-            <button onClick={handleCreateProposal} disabled={!newProposalTitle.trim()} style={{ width: '100%', background: newProposalTitle.trim() ? '#F59E0B' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: newProposalTitle.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500 }}>
-              Gửi đề xuất
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showProposalQueue && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowProposalQueue(false)}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 0, width: 600, maxWidth: '90%', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <IconInbox size={20} /> Hàng đợi đề xuất ({proposals.length})
-              </h3>
-              <button onClick={() => setShowProposalQueue(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
-            </div>
-            
-            <div style={{ padding: 24, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {proposals.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#94A3B8', padding: 32 }}>Không có đề xuất nào đang chờ duyệt.</div>
-              ) : (
-                proposals.map(prop => (
-                  <div key={prop.id} style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: 16, background: '#F8FAFC' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: '#6366F1', background: '#EEF2FF', padding: '2px 8px', borderRadius: 4 }}>
-                        {prop.proposalType === 'subtask' ? 'Hạng mục mới' : 'Công việc mới'}
-                      </span>
-                      <span style={{ fontSize: 12, color: '#64748B' }}>
-                        Người đề xuất: {getDisplayName(prop.proposedBy)}
-                      </span>
-                    </div>
-                    <h4 style={{ fontSize: 15, fontWeight: 600, color: '#1E293B', margin: '0 0 8px' }}>{prop.title}</h4>
-                    {prop.description && (
-                      <p style={{ fontSize: 13, color: '#475569', margin: '0 0 16px', lineHeight: 1.5 }}>{prop.description}</p>
-                    )}
-                    
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
-                      <button onClick={() => handleReviewProposal(prop.id, 'approved')} style={{ flex: 1, background: '#10B981', color: '#fff', border: 'none', borderRadius: 6, padding: '8px', cursor: 'pointer', fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                        <IconCheck size={14} /> Duyệt & Tạo
-                      </button>
-                      <button onClick={() => {
-                        const feedback = window.prompt('Nhập lý do từ chối:');
-                        if (feedback !== null) handleReviewProposal(prop.id, 'rejected', feedback);
-                      }} style={{ flex: 1, background: '#fff', color: '#DC2626', border: '1px solid #DC2626', borderRadius: 6, padding: '8px', cursor: 'pointer', fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                        <IconX size={14} /> Từ chối
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showRejectModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowRejectModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#DC2626', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <IconThumbsDown size={20} /> Từ chối công việc
-              </h3>
-              <button onClick={() => setShowRejectModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
-            </div>
-            
-            <p style={{ fontSize: 14, color: '#475569', marginBottom: 16 }}>Vui lòng cung cấp phản hồi để thành viên biết cần sửa chữa những gì.</p>
-            
-            <textarea placeholder="Lý do từ chối / Phản hồi..." value={rejectFeedback} onChange={e => setRejectFeedback(e.target.value)} style={{ width: '100%', padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none', marginBottom: 16, minHeight: 100, resize: 'vertical' }} />
-            
-            <button onClick={handleRejectTask} disabled={!rejectFeedback.trim()} style={{ width: '100%', background: rejectFeedback.trim() ? '#DC2626' : '#FCA5A5', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: rejectFeedback.trim() ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500 }}>
-              Xác nhận từ chối
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showEvidenceModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }} onClick={() => setShowEvidenceModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, width: 480, maxWidth: '90%' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <IconUpload size={20} /> Tải lên bằng chứng
-              </h3>
-              <button onClick={() => setShowEvidenceModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><IconX size={20} /></button>
-            </div>
-            
-            <div style={{ border: '2px dashed #E2E8F0', borderRadius: 8, padding: 32, textAlign: 'center', marginBottom: 16 }}>
-              <input type="file" id="evidence-file" onChange={e => setEvidenceFile(e.target.files?.[0] || null)} style={{ display: 'none' }} />
-              
-              {!evidenceFile ? (
-                <label htmlFor="evidence-file" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div style={{ background: '#EEF2FF', color: '#6366F1', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                    <IconUpload size={24} />
-                  </div>
-                  <span style={{ fontSize: 14, fontWeight: 500, color: '#475569' }}>Click để chọn file</span>
-                  <span style={{ fontSize: 12, color: '#94A3B8', marginTop: 4 }}>Hình ảnh, PDF, Tài liệu...</span>
-                </label>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div style={{ background: '#D1FAE5', color: '#059669', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                    <IconCheck size={24} />
-                  </div>
-                  <span style={{ fontSize: 14, fontWeight: 500, color: '#1E293B' }}>{evidenceFile.name}</span>
-                  <span style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>{(evidenceFile.size / 1024 / 1024).toFixed(2)} MB</span>
-                  <button onClick={() => setEvidenceFile(null)} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 12, marginTop: 8, cursor: 'pointer', textDecoration: 'underline' }}>
-                    Chọn file khác
-                  </button>
-                </div>
-              )}
-            </div>
-            
-            <button onClick={handleUploadEvidence} disabled={!evidenceFile || uploading} style={{ width: '100%', background: evidenceFile && !uploading ? '#6366F1' : '#CBD5E1', color: '#fff', border: 'none', borderRadius: 8, padding: '10px', cursor: evidenceFile && !uploading ? 'pointer' : 'not-allowed', fontSize: 14, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              {uploading ? <><IconLoader size={16} /> Đang tải lên...</> : 'Tải lên & Lưu'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Toast notification */}
-      {toast && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 100,
-          background: toast.type === 'error' ? '#FEE2E2' : '#D1FAE5',
-          color: toast.type === 'error' ? '#DC2626' : '#059669',
-          padding: '12px 20px', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          display: 'flex', alignItems: 'center', gap: 8,
-          border: toast.type === 'error' ? '1px solid #FECACA' : '1px solid #A7F3D0',
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
         }}>
-          <span style={{ fontWeight: 500, fontSize: 14 }}>{toast.msg}</span>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 440,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: `3px solid ${COLORS.primary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Tạo dự án mới</h3>
+              <button onClick={() => setShowCreateProjectModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Tên dự án</label>
+              <input
+                type="text"
+                value={newProjectTitle}
+                onChange={e => setNewProjectTitle(e.target.value)}
+                placeholder="Nhập tên dự án..."
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  border: `1px solid ${COLORS.border}`,
+                  borderRadius: 8,
+                  fontSize: 14,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+                onFocus={e => (e.target.style.borderColor = COLORS.primary)}
+                onBlur={e => (e.target.style.borderColor = COLORS.border)}
+                autoFocus
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => setShowCreateProjectModal(false)}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleCreateProject}
+                disabled={!newProjectTitle.trim()}
+                style={{
+                  padding: '8px 16px',
+                  background: newProjectTitle.trim() ? COLORS.primary : '#D1D5DB',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: newProjectTitle.trim() ? 'pointer' : 'default',
+                }}
+              >
+                Tạo dự án
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Hạng Mục Modal */}
+      {showCreateHangMucModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 440,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: `3px solid ${COLORS.primary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Tạo hạng mục mới</h3>
+              <button onClick={() => setShowCreateHangMucModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div style={{ marginBottom: 8 }}>
+              <span style={{ fontSize: 12, color: '#9CA3AF' }}>Dự án: <strong style={{ color: '#374151' }}>{selectedProject?.title}</strong></span>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Tên hạng mục</label>
+              <input
+                type="text"
+                value={newHangMucTitle}
+                onChange={e => setNewHangMucTitle(e.target.value)}
+                placeholder="Nhập tên hạng mục..."
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  border: `1px solid ${COLORS.border}`,
+                  borderRadius: 8,
+                  fontSize: 14,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+                onFocus={e => (e.target.style.borderColor = COLORS.primary)}
+                onBlur={e => (e.target.style.borderColor = COLORS.border)}
+                autoFocus
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => setShowCreateHangMucModal(false)}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleCreateHangMuc}
+                disabled={!newHangMucTitle.trim()}
+                style={{
+                  padding: '8px 16px',
+                  background: newHangMucTitle.trim() ? COLORS.primary : '#D1D5DB',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: newHangMucTitle.trim() ? 'pointer' : 'default',
+                }}
+              >
+                Tạo hạng mục
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Task Modal */}
+      {showCreateTaskModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 500,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)', maxHeight: '80vh', overflowY: 'auto',
+            borderTop: `3px solid ${COLORS.primary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Tạo công việc mới</h3>
+              <button onClick={() => setShowCreateTaskModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div style={{ marginBottom: 8 }}>
+              <span style={{ fontSize: 12, color: '#9CA3AF' }}>
+                Hạng mục: <strong style={{ color: '#374151' }}>{selectedHangMuc?.title}</strong>
+              </span>
+            </div>
+
+            {/* Title */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Tiêu đề *</label>
+              <input
+                type="text"
+                value={newTaskTitle}
+                onChange={e => setNewTaskTitle(e.target.value)}
+                placeholder="Nhập tiêu đề..."
+                style={{
+                  width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box',
+                }}
+                onFocus={e => (e.target.style.borderColor = COLORS.primary)}
+                onBlur={e => (e.target.style.borderColor = COLORS.border)}
+                autoFocus
+              />
+            </div>
+
+            {/* Description */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Mô tả</label>
+              <textarea
+                value={newTaskDescription}
+                onChange={e => setNewTaskDescription(e.target.value)}
+                placeholder="Mô tả công việc..."
+                rows={3}
+                style={{
+                  width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'inherit',
+                }}
+                onFocus={e => (e.target.style.borderColor = COLORS.primary)}
+                onBlur={e => (e.target.style.borderColor = COLORS.border)}
+              />
+            </div>
+
+            {/* Priority & Assignee row */}
+            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Độ ưu tiên</label>
+                <select
+                  value={newTaskPriority}
+                  onChange={e => setNewTaskPriority(e.target.value)}
+                  style={{
+                    width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff',
+                  }}
+                >
+                  <option value="LOW">Thấp</option>
+                  <option value="MEDIUM">Trung bình</option>
+                  <option value="HIGH">Cao</option>
+                  <option value="URGENT">Khẩn cấp</option>
+                </select>
+              </div>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Người thực hiện</label>
+                <select
+                  value={newTaskAssigneeId}
+                  onChange={e => setNewTaskAssigneeId(e.target.value)}
+                  style={{
+                    width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff',
+                  }}
+                >
+                  <option value="">-- Chọn --</option>
+                  {members.map(m => (
+                    <option key={m.userId} value={m.userId}>{m.username}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Due date & evidence */}
+            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Hạn hoàn thành</label>
+                <input
+                  type="date"
+                  value={newTaskDueDate}
+                  onChange={e => setNewTaskDueDate(e.target.value)}
+                  style={{
+                    width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'end' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: '#374151' }}>
+                  <input
+                    type="checkbox"
+                    checked={newTaskRequiresEvidence}
+                    onChange={e => setNewTaskRequiresEvidence(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: COLORS.primary }}
+                  />
+                  Yêu cầu minh chứng
+                </label>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => setShowCreateTaskModal(false)}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleCreateTask}
+                disabled={!newTaskTitle.trim()}
+                style={{
+                  padding: '8px 16px',
+                  background: newTaskTitle.trim() ? COLORS.primary : '#D1D5DB',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: newTaskTitle.trim() ? 'pointer' : 'default',
+                }}
+              >
+                Tạo công việc
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Evidence Upload Modal */}
+      {showEvidenceModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 440,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: `3px solid ${COLORS.secondary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Nộp minh chứng</h3>
+              <button
+                onClick={() => { setShowEvidenceModal(false); setEvidenceFile(null); setEvidenceTaskId(null); }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              style={{
+                border: `2px dashed ${COLORS.border}`,
+                borderRadius: 12,
+                padding: 32,
+                textAlign: 'center',
+                cursor: 'pointer',
+                marginBottom: 16,
+                background: '#FAFAFA',
+              }}
+            >
+              <UploadIcon />
+              <p style={{ fontSize: 13, color: COLORS.textMuted, margin: '8px 0 0' }}>
+                {evidenceFile ? evidenceFile.name : 'Nhấn để chọn file hoặc kéo thả vào đây'}
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={e => setEvidenceFile(e.target.files?.[0] || null)}
+                style={{ display: 'none' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => { setShowEvidenceModal(false); setEvidenceFile(null); setEvidenceTaskId(null); }}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleEvidenceUpload}
+                disabled={!evidenceFile || uploadingEvidence}
+                style={{
+                  padding: '8px 16px',
+                  background: evidenceFile ? COLORS.primary : '#D1D5DB',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: evidenceFile ? 'pointer' : 'default',
+                }}
+              >
+                {uploadingEvidence ? 'Đang tải...' : 'Nộp minh chứng'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invite Modal */}
+      {showInviteModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 480,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: `3px solid ${COLORS.primary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Mời thành viên</h3>
+              <button onClick={() => setShowInviteModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+              <input
+                type="text"
+                readOnly
+                value={inviteLink}
+                style={{
+                  flex: 1, padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 13, outline: 'none', background: '#F9FAFB', color: '#374151',
+                }}
+              />
+              <button
+                onClick={copyInviteLink}
+                style={{
+                  padding: '10px 16px', background: COLORS.primary, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                <CopyIcon /> Copy
+              </button>
+            </div>
+
+            <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>
+              Chia sẻ link này để mời thành viên vào nhóm. Link có hiệu lực trong 7 ngày.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Task Confirmation Modal */}
+      {showDeleteTaskModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 400,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: '3px solid #DC2626',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Xóa công việc</h3>
+              <button onClick={() => { setShowDeleteTaskModal(false); setTaskToDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.5 }}>
+              Bạn có chắc chắn muốn xóa công việc này? Hành động này không thể hoàn tác.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => { setShowDeleteTaskModal(false); setTaskToDelete(null); }}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={() => taskToDelete && handleDeleteTask(taskToDelete)}
+                style={{
+                  padding: '8px 16px', background: '#DC2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Group Confirmation Modal */}
+      {showDeleteGroupModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 440,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: '3px solid #DC2626',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Xóa nhóm</h3>
+              <button onClick={() => setShowDeleteGroupModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.5 }}>
+              Bạn có chắc chắn muốn xóa nhóm <strong style={{ color: COLORS.text }}>{groupName}</strong>? Tất cả dự án và công việc trong nhóm sẽ bị xóa. Hành động này không thể hoàn tác.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => setShowDeleteGroupModal(false)}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleDeleteGroup}
+                style={{
+                  padding: '8px 16px', background: '#DC2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                Xóa nhóm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Project Confirmation Modal */}
+      {showDeleteProjectModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 400,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: '3px solid #DC2626',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Xóa dự án</h3>
+              <button onClick={() => { setShowDeleteProjectModal(false); setProjectToDelete(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.5 }}>
+              Bạn có chắc chắn muốn xóa dự án này? Tất cả hạng mục và công việc bên trong sẽ bị xóa.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => { setShowDeleteProjectModal(false); setProjectToDelete(null); }}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={() => projectToDelete && handleDeleteProject(projectToDelete)}
+                style={{
+                  padding: '8px 16px', background: '#DC2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Project Modal */}
+      {showEditProjectModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, padding: 24, width: 440,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
+            borderTop: `3px solid ${COLORS.primary}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, margin: 0 }}>Đổi tên dự án</h3>
+              <button onClick={() => { setShowEditProjectModal(false); setProjectToEdit(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}>
+                <CloseIcon />
+              </button>
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Tên dự án</label>
+              <input
+                type="text"
+                value={editProjectTitle}
+                onChange={e => setEditProjectTitle(e.target.value)}
+                placeholder="Nhập tên dự án..."
+                style={{
+                  width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box',
+                }}
+                onFocus={e => (e.target.style.borderColor = COLORS.primary)}
+                onBlur={e => (e.target.style.borderColor = COLORS.border)}
+                autoFocus
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => { setShowEditProjectModal(false); setProjectToEdit(null); }}
+                style={{ padding: '8px 16px', background: COLORS.borderLight, color: '#374151', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleEditProject}
+                disabled={!editProjectTitle.trim()}
+                style={{
+                  padding: '8px 16px',
+                  background: editProjectTitle.trim() ? COLORS.primary : '#D1D5DB',
+                  color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                  cursor: editProjectTitle.trim() ? 'pointer' : 'default',
+                }}
+              >
+                Lưu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Toast ─────────────────────────────────────────────── */}
+      {showToast && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            right: 24,
+            padding: '12px 20px',
+            borderRadius: 10,
+            background: toastType === 'success' ? '#059669' : toastType === 'error' ? '#DC2626' : COLORS.primary,
+            color: '#fff',
+            fontSize: 13,
+            fontWeight: 500,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+            zIndex: 2000,
+            animation: 'slideIn 0.3s ease',
+          }}
+        >
+          <style>{`@keyframes slideIn { from { transform: translateY(20px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }`}</style>
+          {toastMessage}
         </div>
       )}
     </div>
