@@ -144,6 +144,12 @@ function IconLink({ size = 16 }: { size?: number }) {
 function IconCopy({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>;
 }
+function IconMoreVertical({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>;
+}
+function IconArrowRight({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>;
+}
 
 /* ═══════════ Avatar helper ═══════════ */
 function Avatar({ name, size = 32, onClick, selected }: { name: string; size?: number; onClick?: () => void; selected?: boolean }) {
@@ -256,6 +262,9 @@ export default function ProjectBoardView({
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+
+  // Status change menu
+  const [openStatusMenu, setOpenStatusMenu] = useState<string | null>(null);
 
   /* ── helpers ── */
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
@@ -537,6 +546,39 @@ export default function ProjectBoardView({
     }
   };
 
+  /* ── status change handler ── */
+  const handleStatusChange = async (taskId: string, targetCol: string) => {
+    const tasks = getTasksForHangMuc();
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    const currentCol = mapTaskToColumn(task);
+    if (currentCol === targetCol) {
+      setOpenStatusMenu(null);
+      return;
+    }
+
+    const apiData = mapColumnToApi(targetCol);
+    try {
+      if (apiData.submit) {
+        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/submit`, { method: 'POST' });
+      } else if (targetCol === 'COMPLETED') {
+        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/approve`, { method: 'POST' });
+      } else {
+        await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: apiData.executionStatus }),
+        });
+      }
+      showToast('Đã cập nhật trạng thái');
+      setOpenStatusMenu(null);
+      fetchTree();
+    } catch {
+      showToast('Lỗi cập nhật trạng thái', 'error');
+    }
+  };
+
   /* ── drag & drop handlers ── */
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     setDragTaskId(taskId);
@@ -596,6 +638,15 @@ export default function ProjectBoardView({
   useEffect(() => {
     if (isOwner) fetchProposals();
   }, [isOwner, fetchProposals]);
+
+  /* ── close status menu on click outside ── */
+  useEffect(() => {
+    const handleClickOutside = () => setOpenStatusMenu(null);
+    if (openStatusMenu) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [openStatusMenu]);
 
   /* ── create proposal ── */
   const handleCreateProposal = async () => {
@@ -1100,7 +1151,70 @@ export default function ProjectBoardView({
                                 )}
                               </div>
                             )}
-                            <h4 style={{ fontSize: 14, fontWeight: 600, color: '#1E293B', margin: '0 0 6px' }}>{task.title}</h4>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 }}>
+                              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#1E293B', margin: 0, flex: 1 }}>{task.title}</h4>
+                              <div style={{ position: 'relative' }}>
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setOpenStatusMenu(openStatusMenu === task.id ? null : task.id); }}
+                                  style={{
+                                    background: 'none', border: 'none', cursor: 'pointer',
+                                    color: '#94A3B8', padding: 4, display: 'flex', alignItems: 'center',
+                                    borderRadius: 4,
+                                  }}
+                                  title="Chuyển trạng thái"
+                                >
+                                  <IconMoreVertical size={16} />
+                                </button>
+                                
+                                {openStatusMenu === task.id && (
+                                  <div
+                                    style={{
+                                      position: 'absolute', right: 0, top: '100%', marginTop: 4,
+                                      background: '#fff', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                                      border: '1px solid #E2E8F0', padding: 4, minWidth: 160, zIndex: 10,
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    {['TODO', 'IN_PROGRESS', 'PENDING_APPROVAL', 'COMPLETED']
+                                      .filter(status => mapTaskToColumn(task) !== status)
+                                      .map(status => {
+                                        const statusNames: Record<string, string> = {
+                                          TODO: 'Cần làm',
+                                          IN_PROGRESS: 'Đang làm',
+                                          PENDING_APPROVAL: 'Chờ duyệt',
+                                          COMPLETED: 'Hoàn thành',
+                                        };
+                                        const statusColors: Record<string, string> = {
+                                          TODO: '#64748B',
+                                          IN_PROGRESS: '#3B82F6',
+                                          PENDING_APPROVAL: '#F59E0B',
+                                          COMPLETED: '#10B981',
+                                        };
+                                        return (
+                                          <button
+                                            key={status}
+                                            onClick={() => handleStatusChange(task.id, status)}
+                                            style={{
+                                              width: '100%', background: 'none', border: 'none',
+                                              padding: '8px 12px', cursor: 'pointer', textAlign: 'left',
+                                              borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8,
+                                              fontSize: 13, transition: 'background 0.1s',
+                                            }}
+                                            onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
+                                            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                                          >
+                                            <span style={{ color: statusColors[status], display: 'flex', alignItems: 'center' }}>
+                                              <IconArrowRight size={14} />
+                                            </span>
+                                            <span style={{ color: '#1E293B' }}>{statusNames[status]}</span>
+                                          </button>
+                                        );
+                                      })}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            
                             {task.description && (
                               <p style={{ fontSize: 12, color: '#64748B', margin: '0 0 8px', lineHeight: 1.4 }}>{task.description}</p>
                             )}
