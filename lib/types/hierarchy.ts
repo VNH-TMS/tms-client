@@ -45,6 +45,7 @@ export interface GroupTask extends BaseTaskFields {
   approvalStatus?: undefined;
   // Relations
   subtasks?: Subtask[];
+  members?: ProjectMember[];
 }
 
 /**
@@ -94,8 +95,55 @@ export interface SubtaskWithIndividualTasks extends Subtask {
 }
 
 /**
+ * Subtask Member
+ */
+export interface SubtaskMember {
+  id: string;
+  subtaskId: string;
+  userId: string;
+  addedBy: string;
+  createdAt: string;
+  user?: {
+    id: string;
+    username: string;
+  };
+}
+
+/**
+ * Project Member
+ */
+export interface ProjectMember {
+  id: string;
+  projectId: string;
+  userId: string;
+  addedBy: string;
+  createdAt: string;
+  user?: {
+    id: string;
+    username: string;
+  };
+}
+
+// ALIAS TYPES for newer "Project -> SharedTask -> IndividualTask" workflow
+export type Project = GroupTask;
+export type SharedTask = Subtask;
+
+/**
  * DTOs for creating tasks
  */
+export interface CreateProjectDto {
+  groupId: string;
+  title: string;
+  description?: string;
+}
+
+export interface CreateSharedTaskDto {
+  projectId: string;
+  title: string;
+  description?: string;
+  requiresEvidence?: boolean;
+}
+
 export interface CreateSubtaskDto {
   groupTaskId: string;
   title: string;
