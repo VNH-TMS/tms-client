@@ -296,16 +296,20 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
       if (!res.ok) throw new Error('Failed to fetch projects');
       const data = await res.json();
       setProjects(data);
-      if (data.length > 0 && !selectedProject) {
-        setSelectedProject(data[0]);
-        setExpandedProjects(new Set([data[0].id]));
-      }
+      // Auto-select first project only if none is currently selected
+      setSelectedProject(prev => {
+        if (!prev && data.length > 0) {
+          setExpandedProjects(new Set([data[0].id]));
+          return data[0];
+        }
+        return prev;
+      });
     } catch {
       showToastMessage('Lỗi tải dữ liệu dự án', 'error');
     } finally {
       setLoading(false);
     }
-  }, [groupId, selectedProject, showToastMessage]);
+  }, [groupId, showToastMessage]);
 
   /* ── fetch tasks for a hạng mục ────────────────────────── */
   const fetchTasks = useCallback(async (hangMucId: string) => {
