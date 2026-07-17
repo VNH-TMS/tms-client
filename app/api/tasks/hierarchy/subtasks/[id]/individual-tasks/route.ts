@@ -19,7 +19,13 @@ export async function GET(
       }
     );
 
-    const data = await res.json();
+    const raw = await res.json();
+    // Backend may return { data: [...] } or a raw array
+    const data = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.data)
+        ? raw.data
+        : raw;
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
     console.error("[HierarchyProxy] GET individual-tasks error:", err);

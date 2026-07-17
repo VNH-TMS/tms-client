@@ -34,11 +34,17 @@ export async function GET(
       );
     }
 
-    const groupTasks = await groupTasksRes.json();
+    const groupTasksRaw = await groupTasksRes.json();
 
-    // Defensive: validate response is an array
-    if (!Array.isArray(groupTasks)) {
-      console.error("[HierarchyProxy] GET group tasks returned non-array:", JSON.stringify(groupTasks).slice(0, 200));
+    // Backend may return { data: [...], meta: {...} } or a raw array
+    const groupTasks = Array.isArray(groupTasksRaw)
+      ? groupTasksRaw
+      : Array.isArray(groupTasksRaw?.data)
+        ? groupTasksRaw.data
+        : null;
+
+    if (!groupTasks) {
+      console.error("[HierarchyProxy] GET group tasks returned unexpected format:", JSON.stringify(groupTasksRaw).slice(0, 200));
       return NextResponse.json([], { status: 200 });
     }
 
@@ -70,7 +76,13 @@ export async function GET(
       );
     }
 
-    const subtasks = await subtasksRes.json();
+    const subtasksRaw = await subtasksRes.json();
+    // Backend may return { data: [...] } or a raw array
+    const subtasks = Array.isArray(subtasksRaw)
+      ? subtasksRaw
+      : Array.isArray(subtasksRaw?.data)
+        ? subtasksRaw.data
+        : subtasksRaw;
     return NextResponse.json(subtasks, { status: 200 });
   } catch (err) {
     console.error("[HierarchyProxy] GET group subtasks error:", err);
@@ -112,12 +124,18 @@ export async function POST(
       );
     }
 
-    const groupTasks = await groupTasksRes.json();
+    const groupTasksRaw = await groupTasksRes.json();
     let groupTaskId: string;
 
-    // Defensive: validate response is an array
-    if (!Array.isArray(groupTasks)) {
-      console.error("[HierarchyProxy] POST - group tasks returned non-array:", JSON.stringify(groupTasks).slice(0, 200));
+    // Backend may return { data: [...], meta: {...} } or a raw array
+    const groupTasks = Array.isArray(groupTasksRaw)
+      ? groupTasksRaw
+      : Array.isArray(groupTasksRaw?.data)
+        ? groupTasksRaw.data
+        : null;
+
+    if (!groupTasks) {
+      console.error("[HierarchyProxy] POST - group tasks returned unexpected format:", JSON.stringify(groupTasksRaw).slice(0, 200));
       return NextResponse.json(
         { error: "Unexpected response from task service" },
         { status: 502 }
