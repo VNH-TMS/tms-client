@@ -34,6 +34,12 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await response.json();
+
+    // Defensive: if response is not ok, log and forward the error
+    if (!response.ok) {
+      console.error("[GroupProxy] GET non-ok response:", response.status, JSON.stringify(data).slice(0, 200));
+    }
+
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
     const isTimeout = err instanceof DOMException && err.name === "AbortError";
@@ -74,6 +80,12 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await response.json();
+
+    // Defensive: if response is not ok, log and forward the error
+    if (!response.ok) {
+      console.error("[GroupProxy] POST non-ok response:", response.status, JSON.stringify(data).slice(0, 200));
+    }
+
     return NextResponse.json(data, { status: response.status });
   } catch (err) {
     const isTimeout = err instanceof DOMException && err.name === "AbortError";

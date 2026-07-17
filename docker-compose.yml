@@ -15,9 +15,12 @@ services:
       NEXT_PUBLIC_KEYCLOAK_URL: http://keycloak:8080/auth
       NEXT_PUBLIC_KEYCLOAK_REALM: tms
       NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: tms-client
-      NEXT_PUBLIC_API_URL: http://tms-gateway:3001/api
+      NEXT_PUBLIC_API_URL: http://tms-task:3010
+      NEXT_PUBLIC_GROUP_API_URL: http://tms-group:3020
     depends_on:
       - tms-gateway
+      - tms-task
+      - tms-group
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
@@ -42,6 +45,92 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # TMS Task Service (NestJS Backend)
+  tms-task:
+    build:
+      context: ../tms-task
+      dockerfile: Dockerfile
+    container_name: tms-task-dev
+    ports:
+      - "127.0.0.1:3010:3010"
+    environment:
+      NODE_ENV: production
+      PORT: 3010
+      DATABASE_URL: postgresql://tms_task:tms_task_dev@task-postgres:5432/tms_task?schema=public
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      task-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3010/api"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # TMS Group Service (NestJS Backend)
+  tms-group:
+    build:
+      context: ../tms-group
+      dockerfile: Dockerfile
+    container_name: tms-group-dev
+    ports:
+      - "127.0.0.1:3020:3020"
+    environment:
+      NODE_ENV: production
+      PORT: 3020
+      DATABASE_URL: postgresql://tms_group:tms_group_dev@group-postgres:5432/tms_group?schema=public
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      group-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3020/api"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # PostgreSQL for TMS Task Service
+  task-postgres:
+    image: postgres:16-alpine
+    container_name: task-postgres-dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: tms_task
+      POSTGRES_USER: tms_task
+      POSTGRES_PASSWORD: tms_task_dev
+    volumes:
+      - task-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tms_task"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL for TMS Group Service
+  group-postgres:
+    image: postgres:16-alpine
+    container_name: group-postgres-dev
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_DB: tms_group
+      POSTGRES_USER: tms_group
+      POSTGRES_PASSWORD: tms_group_dev
+    volumes:
+      - group-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tms_group"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   # Keycloak (Identity Provider)
   keycloak:
@@ -82,6 +171,8 @@ services:
 
 volumes:
   keycloak-postgres-data:
+  task-postgres-data:
+  group-postgres-data:
 
 networks:
   default:

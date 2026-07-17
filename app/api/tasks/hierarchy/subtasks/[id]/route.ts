@@ -30,15 +30,17 @@ export async function DELETE(
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
+      console.error('[SubtaskProxy] DELETE non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
       return NextResponse.json(error, { status: response.status });
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting subtask:', error);
+    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
+    console.error('[SubtaskProxy] DELETE error:', isTimeout ? 'TIMEOUT' : error);
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
+      { status: 502 }
     );
   }
 }
@@ -75,16 +77,18 @@ export async function PATCH(
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
+      console.error('[SubtaskProxy] PATCH non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
       return NextResponse.json(error, { status: response.status });
     }
 
     const data = await response.json();
     return NextResponse.json(data);
   } catch (error) {
-    console.error('Error updating subtask:', error);
+    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
+    console.error('[SubtaskProxy] PATCH error:', isTimeout ? 'TIMEOUT' : error);
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
+      { status: 502 }
     );
   }
 }

@@ -30,15 +30,17 @@ export async function DELETE(
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
+      console.error('[IndividualTaskProxy] DELETE non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
       return NextResponse.json(error, { status: response.status });
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting individual task:', error);
+    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
+    console.error('[IndividualTaskProxy] DELETE error:', isTimeout ? 'TIMEOUT' : error);
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
+      { status: 502 }
     );
   }
 }

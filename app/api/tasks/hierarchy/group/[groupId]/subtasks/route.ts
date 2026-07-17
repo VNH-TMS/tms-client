@@ -27,6 +27,7 @@ export async function GET(
     );
 
     if (!groupTasksRes.ok) {
+      console.error(`[HierarchyProxy] GET group tasks failed: status=${groupTasksRes.status}`);
       return NextResponse.json(
         { error: "Failed to fetch group tasks" },
         { status: groupTasksRes.status }
@@ -35,13 +36,24 @@ export async function GET(
 
     const groupTasks = await groupTasksRes.json();
 
-    if (!groupTasks || groupTasks.length === 0) {
+    // Defensive: validate response is an array
+    if (!Array.isArray(groupTasks)) {
+      console.error("[HierarchyProxy] GET group tasks returned non-array:", JSON.stringify(groupTasks).slice(0, 200));
+      return NextResponse.json([], { status: 200 });
+    }
+
+    if (groupTasks.length === 0) {
       // No group tasks yet, return empty array
       return NextResponse.json([], { status: 200 });
     }
 
     // Step 2: Get subtasks for the first group task
     const groupTaskId = groupTasks[0].id;
+    if (!groupTaskId) {
+      console.error("[HierarchyProxy] First group task has no id:", JSON.stringify(groupTasks[0]).slice(0, 200));
+      return NextResponse.json([], { status: 200 });
+    }
+
     const subtasksRes = await fetchWithTimeout(
       `${TASK_API}/tasks/hierarchy/group-tasks/${groupTaskId}/subtasks`,
       {
@@ -51,6 +63,7 @@ export async function GET(
     );
 
     if (!subtasksRes.ok) {
+      console.error(`[HierarchyProxy] GET subtasks failed: status=${subtasksRes.status}`);
       return NextResponse.json(
         { error: "Failed to fetch subtasks" },
         { status: subtasksRes.status }
@@ -92,6 +105,7 @@ export async function POST(
     );
 
     if (!groupTasksRes.ok) {
+      console.error(`[HierarchyProxy] POST - GET group tasks failed: status=${groupTasksRes.status}`);
       return NextResponse.json(
         { error: "Failed to fetch group tasks" },
         { status: groupTasksRes.status }
@@ -101,7 +115,16 @@ export async function POST(
     const groupTasks = await groupTasksRes.json();
     let groupTaskId: string;
 
-    if (!groupTasks || groupTasks.length === 0) {
+    // Defensive: validate response is an array
+    if (!Array.isArray(groupTasks)) {
+      console.error("[HierarchyProxy] POST - group tasks returned non-array:", JSON.stringify(groupTasks).slice(0, 200));
+      return NextResponse.json(
+        { error: "Unexpected response from task service" },
+        { status: 502 }
+      );
+    }
+
+    if (groupTasks.length === 0) {
       // Auto-create a group task for this group
       const createRes = await fetchWithTimeout(
         `${TASK_API}/tasks/groups`,
@@ -120,6 +143,7 @@ export async function POST(
       );
 
       if (!createRes.ok) {
+        console.error(`[HierarchyProxy] POST - create group task failed: status=${createRes.status}`);
         return NextResponse.json(
           { error: "Failed to create group task" },
           { status: createRes.status }
@@ -127,8 +151,22 @@ export async function POST(
       }
 
       const createdGroupTask = await createRes.json();
+      if (!createdGroupTask || !createdGroupTask.id) {
+        console.error("[HierarchyProxy] POST - created group task has no id:", JSON.stringify(createdGroupTask).slice(0, 200));
+        return NextResponse.json(
+          { error: "Failed to create group task: invalid response" },
+          { status: 502 }
+        );
+      }
       groupTaskId = createdGroupTask.id;
     } else {
+      if (!groupTasks[0].id) {
+        console.error("[HierarchyProxy] POST - first group task has no id:", JSON.stringify(groupTasks[0]).slice(0, 200));
+        return NextResponse.json(
+          { error: "Invalid group task data" },
+          { status: 502 }
+        );
+      }
       groupTaskId = groupTasks[0].id;
     }
 
