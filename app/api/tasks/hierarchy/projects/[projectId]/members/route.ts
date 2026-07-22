@@ -1,97 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 
-const API_GATEWAY_URL = process.env.API_GATEWAY_URL || 'http://localhost:8000';
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { projectId: string } }
+  { params }: { params: { projectId: string } },
 ) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('accessToken')?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    const response = await fetch(
-      `${API_GATEWAY_URL}/api/v1/tasks/hierarchy/projects/${params.projectId}/members`,
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/members`,
       {
-        method: 'GET',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
+          'x-user-id': userId,
         },
-      }
+      },
     );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Failed to fetch project members' },
-        { status: response.status }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error fetching project members:', error);
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { error: 'Failed to fetch project members', details: String(err) },
+      { status: 500 },
     );
   }
 }
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { projectId: string } }
+  { params }: { params: { projectId: string } },
 ) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('accessToken')?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
-
-    const response = await fetch(
-      `${API_GATEWAY_URL}/api/v1/tasks/hierarchy/projects/${params.projectId}/members`,
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/members`,
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
+          'x-user-id': userId,
         },
         body: JSON.stringify(body),
-      }
+      },
     );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Failed to add project member' },
-        { status: response.status }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error adding project member:', error);
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { error: 'Failed to add project member', details: String(err) },
+      { status: 500 },
     );
   }
 }

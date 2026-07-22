@@ -10,6 +10,9 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
+      - TASK_SERVICE_URL=http://tms-task:3010
+      - GROUP_SERVICE_URL=http://tms-group:3020
+      - USER_SERVICE_URL=http://tms-user:3030
       NODE_ENV: development
       NEXT_PUBLIC_GATEWAY_URL: http://tms-gateway:3001
       NEXT_PUBLIC_KEYCLOAK_URL: http://keycloak:8080/auth

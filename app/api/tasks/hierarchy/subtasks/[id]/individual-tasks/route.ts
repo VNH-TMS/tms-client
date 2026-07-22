@@ -1,37 +1,59 @@
-import { NextRequest, NextResponse } from "next/server";
-import { fetchWithTimeout } from "../../../../../lib/proxyUtils";
+import { NextRequest, NextResponse } from 'next/server';
 
-const TASK_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
-/**
- * GET /api/tasks/hierarchy/subtasks/:id/individual-tasks
- * Get all individual tasks for a subtask
- */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const res = await fetchWithTimeout(
-      `${TASK_API}/tasks/hierarchy/subtasks/${params.id}/individual-tasks`,
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks/${id}/individual-tasks`,
       {
-        method: "GET",
-      }
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
     );
-
-    const raw = await res.json();
-    // Backend may return { data: [...] } or a raw array
-    const data = Array.isArray(raw)
-      ? raw
-      : Array.isArray(raw?.data)
-        ? raw.data
-        : raw;
+    const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
-    console.error("[HierarchyProxy] GET individual-tasks error:", err);
     return NextResponse.json(
-      { error: "Service unavailable" },
-      { status: 502 }
+      { error: 'Failed to fetch individual tasks', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } },
+) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const body = await request.json();
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+        body: JSON.stringify({ ...body, subtaskId: id }),
+      },
+    );
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to create individual task', details: String(err) },
+      { status: 500 },
     );
   }
 }

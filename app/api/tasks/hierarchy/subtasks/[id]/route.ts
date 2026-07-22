@@ -1,70 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserIdFromCookie, fetchWithTimeout } from '../../../../lib/proxyUtils';
 
-const TASK_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3010';
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
-/**
- * DELETE /api/tasks/hierarchy/subtasks/:id
- * Delete a subtask (project)
- */
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } },
 ) {
-  const userId = getUserIdFromCookie(req);
-  if (!userId) {
-    return NextResponse.json(
-      { error: 'Unauthorized', message: 'Vui lòng đăng nhập lại' },
-      { status: 401 }
-    );
-  }
-
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const response = await fetchWithTimeout(
-      `${TASK_API}/tasks/hierarchy/subtasks/${params.id}`,
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks/${id}`,
       {
-        method: 'DELETE',
-        headers: { 'x-user-id': userId },
-      }
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
     );
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      console.error('[SubtaskProxy] DELETE non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
-      return NextResponse.json(error, { status: response.status });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
-    console.error('[SubtaskProxy] DELETE error:', isTimeout ? 'TIMEOUT' : error);
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
-      { status: 502 }
+      { error: 'Failed to fetch subtask', details: String(err) },
+      { status: 500 },
     );
   }
 }
 
-/**
- * PATCH /api/tasks/hierarchy/subtasks/:id
- * Update a subtask (project) title
- */
 export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: { id: string } },
 ) {
-  const userId = getUserIdFromCookie(req);
-  if (!userId) {
-    return NextResponse.json(
-      { error: 'Unauthorized', message: 'Vui lòng đăng nhập lại' },
-      { status: 401 }
-    );
-  }
-
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const body = await req.json();
-    const response = await fetchWithTimeout(
-      `${TASK_API}/tasks/hierarchy/subtasks/${params.id}`,
+    const body = await request.json();
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks/${id}`,
       {
         method: 'PATCH',
         headers: {
@@ -72,23 +46,41 @@ export async function PATCH(
           'x-user-id': userId,
         },
         body: JSON.stringify(body),
-      }
+      },
     );
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      console.error('[SubtaskProxy] PATCH non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
-      return NextResponse.json(error, { status: response.status });
-    }
-
-    const data = await response.json();
-    return NextResponse.json(data);
-  } catch (error) {
-    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
-    console.error('[SubtaskProxy] PATCH error:', isTimeout ? 'TIMEOUT' : error);
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
-      { status: 502 }
+      { error: 'Failed to update subtask', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } },
+) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks/${id}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
+    );
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to delete subtask', details: String(err) },
+      { status: 500 },
     );
   }
 }

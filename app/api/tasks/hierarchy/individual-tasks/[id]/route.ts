@@ -1,46 +1,86 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserIdFromCookie, fetchWithTimeout } from '../../../../lib/proxyUtils';
 
-const TASK_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3010';
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
-/**
- * DELETE /api/tasks/hierarchy/individual-tasks/:id
- * Delete an individual task
- */
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } },
 ) {
-  const userId = getUserIdFromCookie(req);
-  if (!userId) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
+    );
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { error: 'Unauthorized', message: 'Vui lòng đăng nhập lại' },
-      { status: 401 }
+      { error: 'Failed to fetch individual task', details: String(err) },
+      { status: 500 },
     );
   }
+}
 
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } },
+) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const response = await fetchWithTimeout(
-      `${TASK_API}/tasks/hierarchy/individual-tasks/${params.id}`,
+    const body = await request.json();
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to update individual task', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } },
+) {
+  const { id } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`,
       {
         method: 'DELETE',
-        headers: { 'x-user-id': userId },
-      }
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
     );
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      console.error('[IndividualTaskProxy] DELETE non-ok response:', response.status, JSON.stringify(error).slice(0, 200));
-      return NextResponse.json(error, { status: response.status });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
-    console.error('[IndividualTaskProxy] DELETE error:', isTimeout ? 'TIMEOUT' : error);
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: isTimeout ? 'Task Service timeout' : 'Không thể kết nối tới Task Service' },
-      { status: 502 }
+      { error: 'Failed to delete individual task', details: String(err) },
+      { status: 500 },
     );
   }
 }

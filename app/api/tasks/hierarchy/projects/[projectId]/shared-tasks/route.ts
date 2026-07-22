@@ -1,57 +1,56 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 
-const API_GATEWAY_URL = process.env.API_GATEWAY_URL || 'http://localhost:8000';
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { projectId: string } },
+) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const res = await fetch(
+      `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/subtasks`,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId,
+        },
+      },
+    );
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to fetch shared tasks', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { projectId: string } }
+  { params }: { params: { projectId: string } },
 ) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('accessToken')?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
-
-    // Call backend API (tms-task) through gateway
-    // Shared tasks are represented as 'subtasks' in the backend
-    const response = await fetch(
-      `${API_GATEWAY_URL}/api/v1/tasks/hierarchy/subtasks`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...body,
-          groupTaskId: params.projectId, // project id is the group task id
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Failed to create shared task' },
-        { status: response.status }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error creating shared task:', error);
+    const res = await fetch(`${TASK_SERVICE_URL}/tasks/hierarchy/subtasks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': userId,
+      },
+      body: JSON.stringify({ ...body, groupTaskId: projectId }),
+    });
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { error: 'Failed to create shared task', details: String(err) },
+      { status: 500 },
     );
   }
 }

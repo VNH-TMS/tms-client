@@ -1,52 +1,77 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 
-const API_GATEWAY_URL = process.env.API_GATEWAY_URL || 'http://localhost:8000';
+const TASK_SERVICE_URL =
+  process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { projectId: string } }
+  { params }: { params: { projectId: string } },
 ) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('accessToken')?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Call backend API (tms-task) through gateway
-    // We get subtasks associated with the project (group task)
-    // Note: The backend returns the group task along with subtasks
-    const response = await fetch(
-      `${API_GATEWAY_URL}/api/v1/tasks/hierarchy/group/${params.projectId}/subtasks`,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { message: data.message || 'Failed to fetch project details' },
-        { status: response.status }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error fetching project details:', error);
+    const res = await fetch(`${TASK_SERVICE_URL}/tasks/groups/${projectId}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': userId,
+      },
+    });
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
     return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
+      { error: 'Failed to fetch project', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { projectId: string } },
+) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const body = await request.json();
+    const res = await fetch(`${TASK_SERVICE_URL}/tasks/groups/${projectId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': userId,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to update project', details: String(err) },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { projectId: string } },
+) {
+  const { projectId } = params;
+  const userId = request.headers.get('x-user-id') || '';
+  try {
+    const res = await fetch(`${TASK_SERVICE_URL}/tasks/groups/${projectId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': userId,
+      },
+    });
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    return NextResponse.json(
+      { error: 'Failed to delete project', details: String(err) },
+      { status: 500 },
     );
   }
 }
