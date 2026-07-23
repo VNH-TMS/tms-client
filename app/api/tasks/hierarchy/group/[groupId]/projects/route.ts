@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getUserId, ApiLogger } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL =
   process.env.TASK_SERVICE_URL || 'http://localhost:3010';
@@ -8,22 +9,26 @@ export async function GET(
   { params }: { params: { groupId: string } },
 ) {
   const { groupId } = params;
-  const userId = request.headers.get('x-user-id') || '';
+  const userId = getUserId(request);
+  const apiPath = `/api/tasks/hierarchy/group/${groupId}/projects`;
+  const startTime = ApiLogger.request('GET', apiPath, userId);
   try {
-    const res = await fetch(
-      `${TASK_SERVICE_URL}/tasks/groups?groupId=${groupId}`,
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': userId,
-        },
+    const url = `${TASK_SERVICE_URL}/tasks/groups?groupId=${groupId}`;
+    const upstreamStart = Date.now();
+    const res = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-id': userId,
       },
-    );
+    });
+    ApiLogger.upstream('GET', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
+    ApiLogger.response('GET', apiPath, res.status, startTime);
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
+    ApiLogger.error('GET', apiPath, err, startTime);
     return NextResponse.json(
-      { error: 'Failed to fetch projects', details: String(err) },
+      { error: 'Failed to fetch projects' },
       { status: 500 },
     );
   }
@@ -34,10 +39,14 @@ export async function POST(
   { params }: { params: { groupId: string } },
 ) {
   const { groupId } = params;
-  const userId = request.headers.get('x-user-id') || '';
+  const userId = getUserId(request);
+  const apiPath = `/api/tasks/hierarchy/group/${groupId}/projects`;
+  const startTime = ApiLogger.request('POST', apiPath, userId);
   try {
     const body = await request.json();
-    const res = await fetch(`${TASK_SERVICE_URL}/tasks/groups`, {
+    const url = `${TASK_SERVICE_URL}/tasks/groups`;
+    const upstreamStart = Date.now();
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -45,11 +54,14 @@ export async function POST(
       },
       body: JSON.stringify({ ...body, groupId }),
     });
+    ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
+    ApiLogger.response('POST', apiPath, res.status, startTime);
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
+    ApiLogger.error('POST', apiPath, err, startTime);
     return NextResponse.json(
-      { error: 'Failed to create project', details: String(err) },
+      { error: 'Failed to create project' },
       { status: 500 },
     );
   }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getUserId, ApiLogger } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL =
   process.env.TASK_SERVICE_URL || 'http://localhost:3010';
@@ -8,24 +9,22 @@ export async function DELETE(
   { params }: { params: { projectId: string; userId: string } },
 ) {
   const { projectId, userId: targetUserId } = params;
-  const requesterId = request.headers.get('x-user-id') || '';
+  const currentUserId = getUserId(request);
+  const apiPath = `/api/tasks/hierarchy/projects/${projectId}/members/${targetUserId}`;
+  const startTime = ApiLogger.request('DELETE', apiPath, currentUserId);
   try {
-    const res = await fetch(
-      `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/members/${targetUserId}`,
-      {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': requesterId,
-        },
-      },
-    );
+    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}/members/${targetUserId}`;
+    const upstreamStart = Date.now();
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'x-user-id': currentUserId },
+    });
+    ApiLogger.upstream('DELETE', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
+    ApiLogger.response('DELETE', apiPath, res.status, startTime);
     return NextResponse.json(data, { status: res.status });
   } catch (err) {
-    return NextResponse.json(
-      { error: 'Failed to remove project member', details: String(err) },
-      { status: 500 },
-    );
+    ApiLogger.error('DELETE', apiPath, err, startTime);
+    return NextResponse.json({ error: 'Failed to remove project member' }, { status: 500 });
   }
 }
