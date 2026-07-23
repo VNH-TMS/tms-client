@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserIdFromCookie, getUsernameFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
 
-const GROUP_API = process.env.NEXT_PUBLIC_GROUP_API_URL || "http://localhost:3020";
+const GROUP_API = process.env.GROUP_SERVICE_URL || 'http://localhost:3020';
 
 // POST /api/groups/:id/join → proxy to tms-group POST /groups/:id/join (self-join)
 export async function POST(

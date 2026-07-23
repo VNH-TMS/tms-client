@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserIdFromCookie, fetchWithTimeout } from '../../../../../lib/proxyUtils';
 
-const TMS_TASK_URL = process.env.TMS_TASK_URL || 'http://localhost:3002';
+const TMS_TASK_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 /**
  * POST /api/tasks/hierarchy/individual-tasks/:id/approve

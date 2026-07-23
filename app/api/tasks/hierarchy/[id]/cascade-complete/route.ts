@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3003';
+const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 // POST /api/tasks/hierarchy/:id/cascade-complete
 export async function POST(

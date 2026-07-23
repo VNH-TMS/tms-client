@@ -7,7 +7,7 @@ import { getUserIdFromCookie, fetchWithTimeout } from "../../lib/proxyUtils";
  * and forwards request to tms-task backend with x-user-id header
  */
 
-const TASK_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
+const TASK_API = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 // GET /api/tasks/personal → proxy to tms-task GET /tasks/personal
 export async function GET(request: NextRequest) {

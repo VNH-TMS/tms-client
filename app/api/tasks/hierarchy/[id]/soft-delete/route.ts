@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3003';
+const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 // DELETE /api/tasks/hierarchy/:id/soft-delete
 export async function DELETE(

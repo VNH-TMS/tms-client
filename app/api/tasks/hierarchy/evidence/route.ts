@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserIdFromCookie, fetchWithTimeout } from "../../../lib/proxyUtils";
 
-const TASK_API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
+const TASK_API = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 /**
  * POST /api/tasks/hierarchy/evidence

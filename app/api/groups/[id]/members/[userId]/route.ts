@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserIdFromCookie, fetchWithTimeout } from "../../../../lib/proxyUtils";
 
-const GROUP_API = process.env.NEXT_PUBLIC_GROUP_API_URL || "http://localhost:3020";
+const GROUP_API = process.env.GROUP_SERVICE_URL || 'http://localhost:3020';
 
 // DELETE /api/groups/:id/members/:userId → proxy to tms-group DELETE /groups/:id/members/:userId
 export async function DELETE(
