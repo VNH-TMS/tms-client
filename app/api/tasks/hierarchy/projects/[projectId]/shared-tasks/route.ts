@@ -13,7 +13,7 @@ export async function GET(
   const apiPath = `/api/tasks/hierarchy/projects/${projectId}/shared-tasks`;
   const startTime = ApiLogger.request('GET', apiPath, userId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}/subtasks`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/subtasks`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
@@ -38,12 +38,12 @@ export async function POST(
   const startTime = ApiLogger.request('POST', apiPath, userId);
   try {
     const body = await request.json();
-    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}/subtasks`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, groupTaskId: projectId }),
     });
     ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();

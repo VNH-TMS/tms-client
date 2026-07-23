@@ -13,7 +13,7 @@ export async function DELETE(
   const apiPath = `/api/tasks/hierarchy/projects/${projectId}/members/${targetUserId}`;
   const startTime = ApiLogger.request('DELETE', apiPath, currentUserId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}/members/${targetUserId}`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${projectId}/members/${targetUserId}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'DELETE',

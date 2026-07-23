@@ -13,7 +13,7 @@ export async function GET(
   const apiPath = `/api/tasks/hierarchy/group/${groupId}/subtasks`;
   const startTime = ApiLogger.request('GET', apiPath, userId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/groups/${groupId}/subtasks`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/group-tasks/${groupId}/subtasks`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },

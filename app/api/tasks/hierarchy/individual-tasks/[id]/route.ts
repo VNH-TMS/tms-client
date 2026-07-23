@@ -13,7 +13,7 @@ export async function GET(
   const apiPath = `/api/tasks/hierarchy/individual-tasks/${id}`;
   const startTime = ApiLogger.request('GET', apiPath, userId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/individual-tasks/${id}`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
@@ -38,7 +38,7 @@ export async function PATCH(
   const startTime = ApiLogger.request('PATCH', apiPath, userId);
   try {
     const body = await request.json();
-    const url = `${TASK_SERVICE_URL}/tasks/individual-tasks/${id}`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'PATCH',
@@ -64,7 +64,7 @@ export async function DELETE(
   const apiPath = `/api/tasks/hierarchy/individual-tasks/${id}`;
   const startTime = ApiLogger.request('DELETE', apiPath, userId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/individual-tasks/${id}`;
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks/${id}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'DELETE',
