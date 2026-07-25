@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserId, ApiLogger } from '@/lib/api-utils';
+import { getUserId, buildUpstreamHeaders, ApiLogger } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL =
   process.env.TASK_SERVICE_URL || 'http://localhost:3010';
@@ -17,7 +17,7 @@ export async function DELETE(
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': currentUserId },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('DELETE', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();

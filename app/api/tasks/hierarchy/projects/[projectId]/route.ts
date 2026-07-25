@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserId, ApiLogger } from '@/lib/api-utils';
+import { getUserId, ApiLogger, buildUpstreamHeaders } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL =
   process.env.TASK_SERVICE_URL || 'http://localhost:3010';
@@ -16,7 +16,7 @@ export async function GET(
     const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('GET', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
@@ -42,7 +42,7 @@ export async function PATCH(
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      headers: buildUpstreamHeaders(request),
       body: JSON.stringify(body),
     });
     ApiLogger.upstream('PATCH', url, res.status, Date.now() - upstreamStart);
@@ -68,7 +68,7 @@ export async function DELETE(
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': userId },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('DELETE', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();

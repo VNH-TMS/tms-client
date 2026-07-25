@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserId, ApiLogger } from '@/lib/api-utils';
+import { getUserId, ApiLogger, buildUpstreamHeaders } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL =
   process.env.TASK_SERVICE_URL || 'http://localhost:3010';
@@ -16,10 +16,7 @@ export async function GET(
     const url = `${TASK_SERVICE_URL}/tasks/groups?groupId=${groupId}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('GET', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
@@ -48,10 +45,7 @@ export async function POST(
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
       body: JSON.stringify({ ...body, groupId }),
     });
     ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserIdFromCookie, fetchWithTimeout } from '../../../../../lib/proxyUtils';
+import { buildUpstreamHeaders } from '@/lib/api-utils';
 
 const TMS_TASK_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
@@ -24,9 +25,7 @@ export async function GET(
       `${TMS_TASK_URL}/tasks/hierarchy/subtasks/${params.id}/members`,
       {
         method: 'GET',
-        headers: {
-          'x-user-id': userId,
-        },
+        headers: buildUpstreamHeaders(req),
       }
     );
 
@@ -69,10 +68,7 @@ export async function POST(
       `${TMS_TASK_URL}/tasks/hierarchy/subtasks/${params.id}/members`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': userId,
-        },
+        headers: buildUpstreamHeaders(req),
         body: JSON.stringify(body),
       }
     );

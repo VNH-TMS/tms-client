@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserId, ApiLogger } from '@/lib/api-utils';
+import { getUserId, buildUpstreamHeaders, ApiLogger } from '@/lib/api-utils';
 
 const GROUP_SERVICE_URL =
   process.env.GROUP_SERVICE_URL || 'http://localhost:3020';
@@ -13,10 +13,7 @@ export async function GET(request: NextRequest) {
     const url = `${GROUP_SERVICE_URL}/groups${queryString ? '?' + queryString : ''}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('GET', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
@@ -40,10 +37,7 @@ export async function POST(request: NextRequest) {
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
       body: JSON.stringify(body),
     });
     ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getUserId, buildUpstreamHeaders } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
@@ -8,7 +9,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = request.headers.get('x-user-id');
+    const userId = getUserId(request);
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -16,10 +17,7 @@ export async function POST(
     const { id } = await params;
     const response = await fetch(`${TASK_SERVICE_URL}/tasks/hierarchy/${id}/cascade-complete`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
     });
 
     const data = await response.json();

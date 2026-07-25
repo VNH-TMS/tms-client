@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserId, ApiLogger } from '@/lib/api-utils';
+import { getUserId, ApiLogger, buildUpstreamHeaders } from '@/lib/api-utils';
 
 const USER_SERVICE_URL =
   process.env.USER_SERVICE_URL || 'http://localhost:3030';
@@ -14,10 +14,7 @@ export async function GET(request: NextRequest) {
     const url = `${USER_SERVICE_URL}/users/search?q=${encodeURIComponent(query)}`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
     });
     ApiLogger.upstream('GET', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();
