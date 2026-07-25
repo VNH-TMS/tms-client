@@ -380,7 +380,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
       const res = await fetch('/api/tasks/hierarchy/subtasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newHangMucTitle.trim(), parentId: selectedProject.id }),
+        body: JSON.stringify({ title: newHangMucTitle.trim(), groupTaskId: selectedProject.id }),
       });
       if (!res.ok) throw new Error('Failed');
       const created = await res.json();
