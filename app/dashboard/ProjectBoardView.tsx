@@ -292,7 +292,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/subtasks`);
+      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/projects`);
       if (!res.ok) throw new Error('Failed to fetch projects');
       const data = await res.json();
       setProjects(data);
