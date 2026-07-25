@@ -27,3 +27,33 @@ export async function GET(
     return NextResponse.json({ error: 'Failed to fetch subtasks' }, { status: 500 });
   }
 }
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { groupId: string } },
+) {
+  const { groupId } = params;
+  const userId = getUserId(request);
+  const apiPath = `/api/tasks/hierarchy/group/${groupId}/subtasks`;
+  const startTime = ApiLogger.request('POST', apiPath, userId);
+  try {
+    const body = await request.json();
+    // Backend expects groupTaskId in body, but we get it from URL params
+    const payload = { ...body, groupTaskId: groupId };
+    
+    const url = `${TASK_SERVICE_URL}/tasks/hierarchy/subtasks`;
+    const upstreamStart = Date.now();
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: buildUpstreamHeaders(request),
+      body: JSON.stringify(payload),
+    });
+    ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);
+    const data = await res.json();
+    ApiLogger.response('POST', apiPath, res.status, startTime);
+    return NextResponse.json(data, { status: res.status });
+  } catch (err) {
+    ApiLogger.error('POST', apiPath, err, startTime);
+    return NextResponse.json({ error: 'Failed to create subtask' }, { status: 500 });
+  }
+}
