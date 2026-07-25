@@ -353,11 +353,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  /* ── create project (subtask of group task) ─────────────── */
+  /* ── create project ─────────────────────────────────────── */
   const handleCreateProject = async () => {
     if (!newProjectTitle.trim()) return;
     try {
-      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/subtasks`, {
+      const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/projects`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: newProjectTitle.trim() }),
