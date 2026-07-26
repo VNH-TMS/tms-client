@@ -13,7 +13,7 @@ export async function GET(
   const apiPath = `/api/tasks/hierarchy/projects/${projectId}`;
   const startTime = ApiLogger.request('GET', apiPath, userId);
   try {
-    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}`;
+    const url = `${TASK_SERVICE_URL}/tasks/groups/${projectId}/tree`;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       headers: buildUpstreamHeaders(request),

@@ -273,6 +273,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   // invite
   const [inviteLink, setInviteLink] = useState('');
 
+  // user search
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userSearchResults, setUserSearchResults] = useState<any[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+
   // sidebar
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -334,6 +339,26 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
       console.error('Failed to fetch members');
     }
   }, [groupId]);
+
+  /* ── search users ───────────────────────────────────────── */
+  const searchUsers = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setUserSearchResults([]);
+      return;
+    }
+    try {
+      setSearchingUsers(true);
+      const res = await fetch(`/api/users/search?username=${encodeURIComponent(query.trim())}`);
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      setUserSearchResults(data);
+    } catch (err) {
+      console.error('User search error:', err);
+      setUserSearchResults([]);
+    } finally {
+      setSearchingUsers(false);
+    }
+  }, []);
 
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
@@ -1788,7 +1813,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
           alignItems: 'center', justifyContent: 'center', zIndex: 1000,
         }}>
           <div style={{
-            background: '#fff', borderRadius: 16, padding: 24, width: 480,
+            background: '#fff', borderRadius: 16, padding: 24, width: 520,
             boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
             borderTop: `3px solid ${COLORS.primary}`,
           }}>
@@ -1799,29 +1824,122 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
               </button>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-              <input
-                type="text"
-                readOnly
-                value={inviteLink}
-                style={{
-                  flex: 1, padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 13, outline: 'none', background: '#F9FAFB', color: '#374151',
-                }}
-              />
-              <button
-                onClick={copyInviteLink}
-                style={{
-                  padding: '10px 16px', background: COLORS.primary, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: 6,
-                }}
-              >
-                <CopyIcon /> Copy
-              </button>
+            {/* User Search Section */}
+            <div style={{ marginBottom: 24, paddingBottom: 24, borderBottom: `1px solid ${COLORS.borderLight}` }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.text, marginBottom: 8 }}>
+                Tìm kiếm theo username
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  placeholder="Nhập username để tìm..."
+                  value={userSearchQuery}
+                  onChange={(e) => {
+                    setUserSearchQuery(e.target.value);
+                    if (e.target.value.trim()) {
+                      searchUsers(e.target.value);
+                    } else {
+                      setUserSearchResults([]);
+                    }
+                  }}
+                  style={{
+                    width: '100%', padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 13, outline: 'none',
+                  }}
+                />
+                {searchingUsers && (
+                  <div style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)' }}>
+                    <i className="fas fa-spinner fa-spin" style={{ color: '#9CA3AF', fontSize: 14 }}></i>
+                  </div>
+                )}
+              </div>
+              
+              {/* Search Results */}
+              {userSearchResults.length > 0 && (
+                <div style={{
+                  marginTop: 8, maxHeight: 200, overflowY: 'auto', border: `1px solid ${COLORS.borderLight}`, borderRadius: 8, background: '#fff',
+                }}>
+                  {userSearchResults.map(user => (
+                    <div
+                      key={user.id}
+                      onClick={async () => {
+                        try {
+                          const res = await fetch(`/api/groups/${groupId}/members`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId: user.id }),
+                          });
+                          if (res.ok) {
+                            showToastMessage(`Đã thêm ${user.username} vào nhóm`, 'success');
+                            setUserSearchQuery('');
+                            setUserSearchResults([]);
+                            fetchMembers();
+                          } else {
+                            const error = await res.text();
+                            showToastMessage(error || 'Không thể thêm thành viên', 'error');
+                          }
+                        } catch (err) {
+                          showToastMessage('Lỗi khi thêm thành viên', 'error');
+                        }
+                      }}
+                      style={{
+                        padding: '10px 12px', cursor: 'pointer', borderBottom: `1px solid ${COLORS.borderLight}`,
+                        display: 'flex', alignItems: 'center', gap: 10, transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#F9FAFB'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = '#fff'}
+                    >
+                      <div style={{
+                        width: 32, height: 32, borderRadius: '50%', background: COLORS.primary, color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 600,
+                      }}>
+                        {user.username?.charAt(0).toUpperCase() || 'U'}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 500, color: COLORS.text }}>{user.username}</div>
+                        {user.email && (
+                          <div style={{ fontSize: 11, color: COLORS.textMuted }}>{user.email}</div>
+                        )}
+                      </div>
+                      <button style={{
+                        padding: '4px 12px', background: COLORS.primary, color: '#fff', border: 'none',
+                        borderRadius: 6, fontSize: 12, fontWeight: 500, cursor: 'pointer',
+                      }}>
+                        Thêm
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>
-              Chia sẻ link này để mời thành viên vào nhóm. Link có hiệu lực trong 7 ngày.
-            </p>
+            {/* Invite Link Section */}
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.text, marginBottom: 8 }}>
+                Hoặc chia sẻ link mời
+              </label>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                <input
+                  type="text"
+                  readOnly
+                  value={inviteLink}
+                  style={{
+                    flex: 1, padding: '10px 14px', border: `1px solid ${COLORS.border}`, borderRadius: 8, fontSize: 13, outline: 'none', background: '#F9FAFB', color: '#374151',
+                  }}
+                />
+                <button
+                  onClick={copyInviteLink}
+                  style={{
+                    padding: '10px 16px', background: COLORS.primary, color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 6,
+                  }}
+                >
+                  <CopyIcon /> Copy
+                </button>
+              </div>
+              <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>
+                Link có hiệu lực trong 7 ngày.
+              </p>
+            </div>
           </div>
         </div>
       )}
