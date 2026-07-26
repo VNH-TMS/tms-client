@@ -39,11 +39,19 @@ export async function POST(
   try {
     const body = await request.json();
     const url = `${TASK_SERVICE_URL}/tasks/hierarchy/individual-tasks`;
+    // Map frontend field names to backend DTO: assigneeId -> assignedTo, strip priority/dueDate
+    const backendBody: Record<string, unknown> = {
+      title: body.title,
+      subtaskId: id,
+      assignedTo: body.assignedTo || body.assigneeId,
+    };
+    if (body.description !== undefined) backendBody.description = body.description;
+    if (body.requiresEvidence !== undefined) backendBody.requiresEvidence = body.requiresEvidence;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'POST',
       headers: buildUpstreamHeaders(request),
-      body: JSON.stringify({ ...body, subtaskId: id }),
+      body: JSON.stringify(backendBody),
     });
     ApiLogger.upstream('POST', url, res.status, Date.now() - upstreamStart);
     const data = await res.json();

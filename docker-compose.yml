@@ -10,10 +10,14 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      - TASK_SERVICE_URL=http://tms-task:3010
-      - GROUP_SERVICE_URL=http://tms-group:3020
-      - USER_SERVICE_URL=http://tms-user:3030
       NODE_ENV: development
+      TASK_SERVICE_URL: http://tms-task:3010
+      GROUP_SERVICE_URL: http://tms-group:3020
+      USER_SERVICE_URL: http://tms-user:3030
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      KEYCLOAK_REALM: tms
+      KEYCLOAK_ADMIN_CLIENT_ID: tms-admin-cli
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
       NEXT_PUBLIC_GATEWAY_URL: http://tms-gateway:3001
       NEXT_PUBLIC_KEYCLOAK_URL: http://keycloak:8080/auth
       NEXT_PUBLIC_KEYCLOAK_REALM: tms

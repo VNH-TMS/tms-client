@@ -15,13 +15,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    // Map frontend field names to backend DTO field names
+    // Backend DTO: { title, description, subtaskId, assignedTo, requiresEvidence }
+    const backendBody: Record<string, unknown> = {
+      title: body.title,
+      subtaskId: body.subtaskId,
+      // Map assigneeId -> assignedTo (frontend sends assigneeId, backend expects assignedTo)
+      assignedTo: body.assignedTo || body.assigneeId,
+    };
+    if (body.description !== undefined) backendBody.description = body.description;
+    if (body.requiresEvidence !== undefined) backendBody.requiresEvidence = body.requiresEvidence;
+    // Strip: priority, assigneeId, dueDate — not accepted by backend DTO
+
     const res = await fetchWithTimeout(`${TASK_API}/tasks/hierarchy/individual-tasks`, {
       method: "POST",
       headers: {
         "x-user-id": userId,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(backendBody),
     });
 
     const data = await res.json();
