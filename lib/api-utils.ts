@@ -21,7 +21,9 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
  * Get the decoded JWT payload from tms cookies.
  */
 function getJwtPayload(request: NextRequest): Record<string, unknown> | null {
-  const tokenNames = ['tms_id_token', 'tms_access_token'];
+  // Try id_token and access_token first; fall back to refresh_token
+  // (Keycloak refresh tokens also contain the 'sub' claim for user ID)
+  const tokenNames = ['tms_id_token', 'tms_access_token', 'tms_refresh_token'];
   for (const name of tokenNames) {
     const token = request.cookies.get(name)?.value;
     if (!token) continue;

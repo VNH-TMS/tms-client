@@ -6,22 +6,23 @@ import { cookies } from 'next/headers';
  */
 export function getUserIdFromCookie(request: NextRequest): string | null {
   const cookieStore = cookies();
-  const accessToken = cookieStore.get('tms_access_token')?.value;
-  
-  if (!accessToken) {
-    return null;
-  }
+  // Try access_token and id_token first; fall back to refresh_token
+  // (Keycloak refresh tokens also contain the 'sub' claim for user ID)
+  const tokenNames = ['tms_access_token', 'tms_id_token', 'tms_refresh_token'];
 
-  try {
-    // JWT format: header.payload.signature
-    const parts = accessToken.split('.');
-    if (parts.length !== 3 || !parts[1]) return null;
-    const decoded = JSON.parse(Buffer.from(parts[1], 'base64').toString());
-    return decoded.sub || null; // Keycloak uses 'sub' for user ID
-  } catch (error) {
-    console.error('Failed to decode JWT:', error);
-    return null;
+  for (const name of tokenNames) {
+    const token = cookieStore.get(name)?.value;
+    if (!token) continue;
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2 || !parts[1]) continue;
+      const decoded = JSON.parse(Buffer.from(parts[1], 'base64').toString());
+      if (decoded.sub) return decoded.sub;
+    } catch {
+      // Invalid JWT, try next
+    }
   }
+  return null;
 }
 
 /**

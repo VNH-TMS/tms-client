@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { buildUpstreamHeaders } from '@/lib/api-utils';
 
 export async function POST(
   request: NextRequest,
@@ -10,10 +11,7 @@ export async function POST(
 
     const response = await fetch(`${GROUP_SERVICE_URL}/groups/${groupId}/invite`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: request.headers.get('Authorization') || '',
-      },
+      headers: buildUpstreamHeaders(request),
     });
 
     if (!response.ok) {
