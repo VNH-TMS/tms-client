@@ -1,3 +1,4 @@
+$ next build
   ▲ Next.js 14.2.35
   - Environments: .env.local, .env.production
 
@@ -36,7 +37,6 @@ info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/d
    Collecting page data ...
    Generating static pages (0/24) ...
    Generating static pages (6/24) 
-   Generating static pages (12/24) 
 [Auth] Error getting current user: B [Error]: Dynamic server usage: Route /api/auth/me couldn't be rendered statically because it used `request.cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
     at V (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\next-server\app-route.runtime.prod.js:6:21778)
     at Object.get (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\next-server\app-route.runtime.prod.js:6:29465)
@@ -51,6 +51,7 @@ info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/d
   description: "Route /api/auth/me couldn't be rendered statically because it used `request.cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
   digest: 'DYNAMIC_SERVER_USAGE'
 }
+   Generating static pages (12/24) 
    Generating static pages (18/24) 
  ✓ Generating static pages (24/24)
    Finalizing page optimization ...
@@ -111,7 +112,7 @@ Route (app)                                                                 Size
 ├ ƒ /api/users/search                                                       0 B                0 B
 ├ ○ /dashboard                                                              10.2 kB        97.5 kB
 ├ ○ /dashboard/group-tasks                                                  7.34 kB        94.6 kB
-├ ƒ /dashboard/groups/[groupId]                                             9.81 kB        97.1 kB
+├ ƒ /dashboard/groups/[groupId]                                             10.6 kB        97.9 kB
 ├ ƒ /dashboard/groups/[groupId]/join                                        1.43 kB        88.7 kB
 ├ ƒ /dashboard/groups/[groupId]/projects/[projectId]                        1.96 kB        89.2 kB
 └ ƒ /dashboard/groups/[groupId]/projects/[projectId]/shared-tasks/[taskId]  1.99 kB        89.3 kB
@@ -126,4 +127,3 @@ Route (app)                                                                 Size
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 
-BUILD_SUCCESS  

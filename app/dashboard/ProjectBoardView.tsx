@@ -292,8 +292,10 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
 
-  // drag
-  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  // pointer drag
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const dragRef = useRef<{ taskId: string; ghost: HTMLDivElement; offsetX: number; offsetY: number; overCol: string | null } | null>(null);
 
   // invite
   const [inviteLink, setInviteLink] = useState('');
@@ -609,58 +611,99 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
     }
   };
 
-  /* ── drag and drop ──────────────────────────────────────── */
-  const handleDragStart = (e: React.DragEvent, taskId: string) => {
-    setDraggedTaskId(taskId);
-    e.dataTransfer.setData('text/plain', taskId);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDrop = async (e: React.DragEvent, targetStatus: string) => {
-    e.preventDefault();
-    const taskId = e.dataTransfer.getData('text/plain');
-    if (!taskId) return;
-
-    const task = tasks.find(t => t.id === taskId);
-    if (!task || task.status === targetStatus) {
-      setDraggedTaskId(null);
-      return;
-    }
-
+  /* ── shared transition logic (used by both drag-drop and quick buttons) ── */
+  const performTransition = async (task: IndividualTask, targetStatus: string) => {
     const validTransitions: Record<string, string[]> = {
-      'CẦN LÀM': ['ĐANG LÀM', 'CHỜ DUYỆT'],
+      'CẦN LÀM': ['ĐANG LÀM'],
       'ĐANG LÀM': ['CHỜ DUYỆT'],
       'CHỜ DUYỆT': ['HOÀN THÀNH', 'CẦN LÀM'],
       'HOÀN THÀNH': [],
     };
-
     if (!validTransitions[task.status]?.includes(targetStatus)) {
       showToastMessage(`Không thể chuyển từ "${statusMeta[task.status]?.label}" sang "${statusMeta[targetStatus]?.label}"`, 'error');
-      setDraggedTaskId(null);
       return;
     }
-
-    // Owner-only transitions for CHỜ DUYỆT
     if (task.status === 'CHỜ DUYỆT' && !isOwner) {
       showToastMessage('Chỉ chủ nhóm mới có thể duyệt hoặc từ chối', 'error');
-      setDraggedTaskId(null);
       return;
     }
-
     if (targetStatus === 'CHỜ DUYỆT' && task.requiresEvidence) {
-      setEvidenceTaskId(taskId);
+      setEvidenceTaskId(task.id);
       setShowEvidenceModal(true);
-      setDraggedTaskId(null);
       return;
     }
+    await updateTaskStatus(task.id, targetStatus);
+  };
 
-    await updateTaskStatus(taskId, targetStatus);
-    setDraggedTaskId(null);
+  /* ── pointer drag handlers (works on mouse + touch + DevTools responsive) ── */
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>, task: IndividualTask) => {
+    if ((e.target as HTMLElement).closest('button')) return; // don't drag when clicking buttons
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const rect = el.getBoundingClientRect();
+    const ghost = document.createElement('div');
+    ghost.setAttribute('style', [
+      'position:fixed',
+      `left:${rect.left}px`,
+      `top:${rect.top}px`,
+      `width:${rect.width}px`,
+      'background:#fff',
+      'border:2px solid #6366F1',
+      'border-radius:8px',
+      'padding:12px',
+      'pointer-events:none',
+      'z-index:9999',
+      'opacity:0.9',
+      'box-shadow:0 8px 24px rgba(0,0,0,0.2)',
+      "font-family:'Montserrat','Inter',sans-serif",
+      'font-size:13px',
+      'font-weight:500',
+      'color:#111827',
+      'transform:rotate(2deg)',
+      'transition:transform 0.1s',
+    ].join(';'));
+    ghost.textContent = task.title;
+    document.body.appendChild(ghost);
+    dragRef.current = { taskId: task.id, ghost, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top, overCol: null };
+    setDraggingId(task.id);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>, taskId: string) => {
+    const d = dragRef.current;
+    if (!d || d.taskId !== taskId) return;
+    d.ghost.style.left = `${e.clientX - d.offsetX}px`;
+    d.ghost.style.top = `${e.clientY - d.offsetY}px`;
+    // hit-test under ghost to find target column
+    d.ghost.style.visibility = 'hidden';
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    d.ghost.style.visibility = '';
+    const col = el?.closest('[data-col]')?.getAttribute('data-col') ?? null;
+    if (col !== d.overCol) {
+      d.overCol = col;
+      setDropTarget(col);
+    }
+  };
+
+  const handlePointerUp = async (e: React.PointerEvent<HTMLDivElement>, task: IndividualTask) => {
+    const d = dragRef.current;
+    if (!d || d.taskId !== task.id) return;
+    d.ghost.remove();
+    dragRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
+    if (d.overCol && d.overCol !== task.status) {
+      await performTransition(task, d.overCol);
+    }
+  };
+
+  const handlePointerCancel = (taskId: string) => {
+    const d = dragRef.current;
+    if (!d || d.taskId !== taskId) return;
+    d.ghost.remove();
+    dragRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
   };
 
   /* ── evidence upload ────────────────────────────────────── */
@@ -730,6 +773,29 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '';
     return new Date(dateStr).toLocaleDateString('vi-VN');
+  };
+
+  const formatDateTime = (dateStr?: string) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getNextStatuses = (status: string): string[] => {
+    const map: Record<string, string[]> = {
+      'CẦN LÀM': ['ĐANG LÀM'],
+      'ĐANG LÀM': ['CHỜ DUYỆT'],
+      'CHỜ DUYỆT': isOwner ? ['HOÀN THÀNH', 'CẦN LÀM'] : [],
+      'HOÀN THÀNH': [],
+    };
+    return map[status] ?? [];
+  };
+
+  const nextStatusLabel: Record<string, string> = {
+    'ĐANG LÀM': '▶ Bắt đầu',
+    'CHỜ DUYỆT': '↑ Nộp',
+    'HOÀN THÀNH': '✓ Duyệt',
+    'CẦN LÀM': '✕ Từ chối',
   };
 
   /* ── RENDER ─────────────────────────────────────────────── */
@@ -1221,18 +1287,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
                 return (
                   <div
                     key={status}
-                    onDragOver={handleDragOver}
-                    onDrop={e => handleDrop(e, status)}
+                    data-col={status}
                     style={{
                       flex: 1,
                       minWidth: 280,
                       maxWidth: 340,
-                      background: COLORS.surface,
+                      background: dropTarget === status ? `${meta.bg}cc` : COLORS.surface,
                       borderRadius: 12,
-                      border: `1px solid ${COLORS.border}`,
+                      border: `2px solid ${dropTarget === status ? meta.color : COLORS.border}`,
                       display: 'flex',
                       flexDirection: 'column',
                       overflow: 'hidden',
+                      transition: 'border-color 0.15s, background 0.15s',
                     }}
                   >
                     {/* Column header */}
@@ -1267,23 +1333,37 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
                         return (
                           <div
                             key={task.id}
-                            draggable
-                            onDragStart={e => handleDragStart(e, task.id)}
+                            onPointerDown={e => handlePointerDown(e, task)}
+                            onPointerMove={e => handlePointerMove(e, task.id)}
+                            onPointerUp={e => handlePointerUp(e, task)}
+                            onPointerCancel={() => handlePointerCancel(task.id)}
                             onClick={() => setSelectedTask(task)}
                             style={{
                               padding: 12,
-                              background: draggedTaskId === task.id ? COLORS.borderLight : COLORS.surface,
+                              background: draggingId === task.id ? COLORS.borderLight : COLORS.surface,
                               border: `1px solid ${selectedTask?.id === task.id ? COLORS.primary : COLORS.border}`,
                               borderRadius: 8,
-                              cursor: 'grab',
+                              cursor: draggingId === task.id ? 'grabbing' : 'grab',
                               transition: 'all 0.15s ease',
-                              opacity: draggedTaskId === task.id ? 0.5 : 1,
+                              opacity: draggingId === task.id ? 0.4 : 1,
+                              userSelect: 'none',
+                              touchAction: 'none',
                             }}
                           >
-                            <div style={{ fontSize: 13, fontWeight: 500, color: COLORS.text, marginBottom: 8, lineHeight: 1.4 }}>
+                            {/* Title */}
+                            <div style={{ fontSize: 13, fontWeight: 500, color: COLORS.text, marginBottom: 6, lineHeight: 1.4 }}>
                               {task.title}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+
+                            {/* Created at */}
+                            {(task as any).createdAt && (
+                              <div style={{ fontSize: 10, color: '#C4B5FD', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 3 }}>
+                                <span>🕐</span> {formatDateTime((task as any).createdAt)}
+                              </div>
+                            )}
+
+                            {/* Badges row */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                               <span style={{
                                 fontSize: 10,
                                 fontWeight: 600,
@@ -1305,6 +1385,35 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
                                 </span>
                               )}
                             </div>
+
+                            {/* Quick status buttons */}
+                            {getNextStatuses(task.status).length > 0 && (
+                              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                                {getNextStatuses(task.status).map(nextStatus => {
+                                  const nm = statusMeta[nextStatus] || { color: '#6B7280', bg: '#F3F4F6' };
+                                  return (
+                                    <button
+                                      key={nextStatus}
+                                      onClick={async e => { e.stopPropagation(); await performTransition(task, nextStatus); }}
+                                      style={{
+                                        fontSize: 10,
+                                        fontWeight: 600,
+                                        padding: '3px 8px',
+                                        borderRadius: 4,
+                                        border: `1px solid ${nm.color}40`,
+                                        background: nm.bg,
+                                        color: nm.color,
+                                        cursor: 'pointer',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                      title={`Chuyển sang ${(nm as any).label ?? nextStatus}`}
+                                    >
+                                      {nextStatusLabel[nextStatus] ?? nextStatus}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                         );
                       })}

@@ -1,0 +1,129 @@
+$ next build
+  ▲ Next.js 14.2.35
+  - Environments: .env.local, .env.production
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+
+./app/dashboard/group-tasks/GroupTasksBoard.tsx
+431:6  Warning: React Hook useCallback has an unnecessary dependency: 'isDragValid'. Either exclude it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/groups/[groupId]/projects/ProjectList.tsx
+24:6  Warning: React Hook useEffect has a missing dependency: 'fetchProjects'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/groups/[groupId]/projects/[projectId]/page.tsx
+26:6  Warning: React Hook useEffect has a missing dependency: 'fetchProjectDetails'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/groups/[groupId]/projects/[projectId]/shared-tasks/[taskId]/page.tsx
+31:6  Warning: React Hook useEffect has a missing dependency: 'fetchSharedTaskDetails'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/GroupTasksTab.tsx
+161:21  Warning: Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+./app/dashboard/GroupTaskTreeView.tsx
+143:6  Warning: React Hook useEffect has a missing dependency: 'loadTree'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/HierarchyKanbanBoard.tsx
+36:6  Warning: React Hook useEffect has a missing dependency: 'loadTasks'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/HierarchyMainArea.tsx
+49:6  Warning: React Hook useEffect has a missing dependency: 'loadStaffMembers'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/dashboard/HierarchySidebar.tsx
+41:6  Warning: React Hook useEffect has a missing dependency: 'loadProjects'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/basic-features/eslint#disabling-rules
+   Collecting page data ...
+   Generating static pages (0/24) ...
+   Generating static pages (6/24) 
+   Generating static pages (12/24) 
+[Auth] Error getting current user: B [Error]: Dynamic server usage: Route /api/auth/me couldn't be rendered statically because it used `request.cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at V (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\next-server\app-route.runtime.prod.js:6:21778)
+    at Object.get (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\next-server\app-route.runtime.prod.js:6:29465)
+    at n (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\.next\server\app\api\auth\me\route.js:1:1379)
+    at l (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\.next\server\app\api\auth\me\route.js:1:530)
+    at C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\next-server\app-route.runtime.prod.js:6:38417
+    at C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\server\lib\trace\tracer.js:140:36
+    at NoopContextManager.with (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:7062)
+    at ContextAPI.with (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:518)
+    at NoopTracer.startActiveSpan (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:18093)
+    at ProxyTracer.startActiveSpan (C:\Users\Hai Vinh\Desktop\VNH-TMS\tms-client\node_modules\.pnpm\next@14.2.35_react-dom@18.3.1_react@18.3.1__react@18.3.1\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:18854) {
+  description: "Route /api/auth/me couldn't be rendered statically because it used `request.cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+   Generating static pages (18/24) 
+ ✓ Generating static pages (24/24)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                                 Size     First Load JS
+┌ ○ /                                                                       3.1 kB         90.4 kB
+├ ○ /_not-found                                                             873 B          88.1 kB
+├ ƒ /api/auth/callback                                                      0 B                0 B
+├ ƒ /api/auth/login                                                         0 B                0 B
+├ ƒ /api/auth/logout                                                        0 B                0 B
+├ ƒ /api/auth/me                                                            0 B                0 B
+├ ƒ /api/auth/refresh                                                       0 B                0 B
+├ ƒ /api/auth/register                                                      0 B                0 B
+├ ƒ /api/auth/start                                                         0 B                0 B
+├ ƒ /api/groups                                                             0 B                0 B
+├ ƒ /api/groups/[id]                                                        0 B                0 B
+├ ƒ /api/groups/[id]/invite                                                 0 B                0 B
+├ ƒ /api/groups/[id]/join                                                   0 B                0 B
+├ ƒ /api/groups/[id]/members                                                0 B                0 B
+├ ƒ /api/groups/[id]/members/[userId]                                       0 B                0 B
+├ ○ /api/health                                                             0 B                0 B
+├ ƒ /api/tasks/groups                                                       0 B                0 B
+├ ƒ /api/tasks/groups/[id]                                                  0 B                0 B
+├ ƒ /api/tasks/groups/[id]/approve                                          0 B                0 B
+├ ƒ /api/tasks/groups/[id]/assign                                           0 B                0 B
+├ ƒ /api/tasks/groups/[id]/status                                           0 B                0 B
+├ ƒ /api/tasks/hierarchy/[id]/cascade-complete                              0 B                0 B
+├ ƒ /api/tasks/hierarchy/[id]/restore                                       0 B                0 B
+├ ƒ /api/tasks/hierarchy/[id]/soft-delete                                   0 B                0 B
+├ ƒ /api/tasks/hierarchy/evidence                                           0 B                0 B
+├ ƒ /api/tasks/hierarchy/group-tasks                                        0 B                0 B
+├ ƒ /api/tasks/hierarchy/group-tasks/[id]/tree                              0 B                0 B
+├ ƒ /api/tasks/hierarchy/group/[groupId]/projects                           0 B                0 B
+├ ƒ /api/tasks/hierarchy/group/[groupId]/subtasks                           0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks                                   0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks/[id]                              0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks/[id]/approve                      0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks/[id]/reject                       0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks/[id]/status                       0 B                0 B
+├ ƒ /api/tasks/hierarchy/individual-tasks/[id]/submit                       0 B                0 B
+├ ƒ /api/tasks/hierarchy/projects/[projectId]                               0 B                0 B
+├ ƒ /api/tasks/hierarchy/projects/[projectId]/members                       0 B                0 B
+├ ƒ /api/tasks/hierarchy/projects/[projectId]/members/[userId]              0 B                0 B
+├ ƒ /api/tasks/hierarchy/projects/[projectId]/shared-tasks                  0 B                0 B
+├ ƒ /api/tasks/hierarchy/subtasks                                           0 B                0 B
+├ ƒ /api/tasks/hierarchy/subtasks/[id]                                      0 B                0 B
+├ ƒ /api/tasks/hierarchy/subtasks/[id]/individual-tasks                     0 B                0 B
+├ ƒ /api/tasks/hierarchy/subtasks/[id]/members                              0 B                0 B
+├ ƒ /api/tasks/hierarchy/subtasks/[id]/members/[userId]                     0 B                0 B
+├ ƒ /api/tasks/personal                                                     0 B                0 B
+├ ƒ /api/tasks/personal/[id]                                                0 B                0 B
+├ ƒ /api/tasks/personal/[id]/status                                         0 B                0 B
+├ ƒ /api/tasks/proposals                                                    0 B                0 B
+├ ƒ /api/tasks/proposals/[id]/review                                        0 B                0 B
+├ ƒ /api/tasks/proposals/group/[groupId]                                    0 B                0 B
+├ ƒ /api/users/by-ids                                                       0 B                0 B
+├ ƒ /api/users/search                                                       0 B                0 B
+├ ○ /dashboard                                                              10.2 kB        97.5 kB
+├ ○ /dashboard/group-tasks                                                  7.34 kB        94.6 kB
+├ ƒ /dashboard/groups/[groupId]                                             11.5 kB        98.8 kB
+├ ƒ /dashboard/groups/[groupId]/join                                        1.43 kB        88.7 kB
+├ ƒ /dashboard/groups/[groupId]/projects/[projectId]                        1.96 kB        89.2 kB
+└ ƒ /dashboard/groups/[groupId]/projects/[projectId]/shared-tasks/[taskId]  1.99 kB        89.3 kB
++ First Load JS shared by all                                               87.3 kB
+  ├ chunks/2200cc46-435a20df92abad1a.js                                     53.6 kB
+  ├ chunks/945-5baa6a731eb99ab6.js                                          31.7 kB
+  └ other shared chunks (total)                                             1.92 kB
+
+
+ƒ Middleware                                                                26.7 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
