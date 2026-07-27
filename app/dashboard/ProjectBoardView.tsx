@@ -166,6 +166,31 @@ const COLORS = {
 // ── Status / Priority helpers ────────────────────────────────────────────────
 const STATUS_COLUMNS = ['CẦN LÀM', 'ĐANG LÀM', 'CHỜ DUYỆT', 'HOÀN THÀNH'];
 
+/* ── Backend ↔ Frontend status mapping ──────────────────── */
+const backendToFrontendStatus = (task: Record<string, unknown>): string => {
+  const exec = (task.executionStatus as string) || (task.status as string) || 'todo';
+  const approval = task.approvalStatus as string | undefined;
+  if (exec === 'done' && approval === 'pending') return 'CHỜ DUYỆT';
+  if (exec === 'done' && approval === 'approved') return 'HOÀN THÀNH';
+  if (exec === 'done') return 'HOÀN THÀNH';
+  if (exec === 'processing' || exec === 'in_progress') return 'ĐANG LÀM';
+  return 'CẦN LÀM'; // 'todo' or any unknown
+};
+
+const frontendToBackendStatus: Record<string, string> = {
+  'CẦN LÀM': 'todo',
+  'ĐANG LÀM': 'processing',
+  'CHỜ DUYỆT': 'done', // handled via submit endpoint
+  'HOÀN THÀNH': 'done', // handled via approve endpoint
+};
+
+const normalizeTask = (task: Record<string, unknown>): IndividualTask => ({
+  ...(task as unknown as IndividualTask),
+  status: typeof task.status === 'string' && STATUS_COLUMNS.includes(task.status)
+    ? task.status
+    : backendToFrontendStatus(task),
+});
+
 const statusMeta: Record<string, { label: string; color: string; bg: string; dot: string }> = {
   'CẦN LÀM': { label: 'Cần làm', color: '#6B7280', bg: '#F3F4F6', dot: '#9CA3AF' },
   'ĐANG LÀM': { label: 'Đang làm', color: '#2563EB', bg: '#EFF6FF', dot: '#3B82F6' },
@@ -322,7 +347,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
       const res = await fetch(`/api/tasks/hierarchy/subtasks/${hangMucId}/individual-tasks`);
       if (!res.ok) throw new Error('Failed to fetch tasks');
       const data = await res.json();
-      setTasks(data);
+      // Normalize backend executionStatus → Vietnamese status used by Kanban
+      setTasks(Array.isArray(data) ? data.map(normalizeTask) : []);
     } catch {
       showToastMessage('Lỗi tải danh sách công việc', 'error');
     }
@@ -443,7 +469,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
       });
       if (!res.ok) throw new Error('Failed');
       const created = await res.json();
-      setTasks(prev => [...prev, created]);
+      // Normalize the newly created task before adding to state
+      setTasks(prev => [...prev, normalizeTask(created)]);
       setNewTaskTitle('');
       setNewTaskDescription('');
       setNewTaskPriority('MEDIUM');
@@ -460,10 +487,40 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   /* ── update task status ─────────────────────────────────── */
   const updateTaskStatus = async (taskId: string, newStatus: string) => {
     try {
-      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/status`, {
-        method: 'PATCH',
+      const task = tasks.find(t => t.id === taskId);
+      let url = '';
+      let method = 'PATCH';
+      let body: Record<string, unknown> = {};
+
+      if (newStatus === 'ĐANG LÀM') {
+        // todo → processing via status endpoint
+        url = `/api/tasks/hierarchy/individual-tasks/${taskId}/status`;
+        body = { status: 'processing' };
+      } else if (newStatus === 'CHỜ DUYỆT') {
+        // Submit for approval (sets executionStatus=done, approvalStatus=pending)
+        url = `/api/tasks/hierarchy/individual-tasks/${taskId}/submit`;
+        method = 'POST';
+        body = {};
+      } else if (newStatus === 'HOÀN THÀNH') {
+        // Owner approves submission
+        url = `/api/tasks/hierarchy/individual-tasks/${taskId}/approve`;
+        method = 'POST';
+        body = { feedback: 'Approved' };
+      } else if (newStatus === 'CẦN LÀM' && task?.status === 'CHỜ DUYỆT') {
+        // Owner rejects submission → back to todo
+        url = `/api/tasks/hierarchy/individual-tasks/${taskId}/reject`;
+        method = 'POST';
+        body = { feedback: 'Rejected' };
+      } else {
+        // Fallback: plain status update with English value
+        url = `/api/tasks/hierarchy/individual-tasks/${taskId}/status`;
+        body = { status: frontendToBackendStatus[newStatus] || 'todo' };
+      }
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error('Failed');
       setTasks(prev => prev.map(t => (t.id === taskId ? { ...t, status: newStatus } : t)));
