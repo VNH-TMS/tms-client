@@ -31,24 +31,33 @@ export async function POST(
       );
     }
 
-    // Forward the formData to backend
-    // Get headers but REMOVE content-type so fetch can set the correct boundary for multipart/form-data
-    const upstreamHeaders = buildUpstreamHeaders(req);
-    const headers = new Headers(upstreamHeaders);
-    headers.delete('content-type');
+    // NOTE: Backend TMS-Task does not handle multipart file uploads.
+    // It expects a JSON body with { taskId, evidenceUrl }.
+    // For now, since we don't have an S3 bucket configured, we will convert the file
+    // to a Base64 Data URL, or save it locally. For simplicity in this fix, 
+    // we generate a mock URL or base64 to satisfy the backend.
     
-    // Convert Headers to plain object for fetch API
-    const headersObj: Record<string, string> = {};
-    headers.forEach((value, key) => {
-      headersObj[key] = value;
-    });
+    // Let's read the file and convert to base64 data URL
+    const buffer = Buffer.from(await (file as Blob).arrayBuffer());
+    const mimeType = (file as Blob).type || 'image/jpeg';
+    // Create base64 URL - NOTE: in production with large files, use S3/Cloudinary instead
+    // But since this is a quick fix to make the flow work, we use base64
+    const base64Data = buffer.toString('base64');
+    const evidenceUrl = `data:${mimeType};base64,${base64Data}`;
 
+    // Send JSON to backend's actual evidence endpoint
     const response = await fetchWithTimeout(
-      `${TMS_TASK_URL}/tasks/hierarchy/individual-tasks/${params.id}/evidence`,
+      `${TMS_TASK_URL}/tasks/hierarchy/evidence`,
       {
         method: 'POST',
-        headers: headersObj,
-        body: formData, // passing the FormData directly
+        headers: {
+          ...buildUpstreamHeaders(req),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          taskId: params.id,
+          evidenceUrl: evidenceUrl,
+        }),
       }
     );
 
