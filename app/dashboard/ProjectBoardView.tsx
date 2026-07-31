@@ -291,6 +291,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   // pointer drag
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -1386,6 +1387,31 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
                               )}
                             </div>
 
+                            {/* Evidence mini thumbnail on card */}
+                            {task.evidenceUrl && (
+                              <div
+                                onClick={(e) => { e.stopPropagation(); setLightboxImage(task.evidenceUrl!); }}
+                                style={{
+                                  marginBottom: 8,
+                                  cursor: 'pointer',
+                                  borderRadius: 6,
+                                  overflow: 'hidden',
+                                  border: `1px solid ${COLORS.border}`,
+                                  display: 'inline-block',
+                                  transition: 'border-color 0.2s',
+                                }}
+                                onMouseEnter={e => (e.currentTarget.style.borderColor = COLORS.primary)}
+                                onMouseLeave={e => (e.currentTarget.style.borderColor = COLORS.border)}
+                                title="Bấm để xem minh chứng"
+                              >
+                                <img
+                                  src={task.evidenceUrl}
+                                  alt="Minh chứng"
+                                  style={{ width: 60, height: 40, objectFit: 'cover', display: 'block' }}
+                                />
+                              </div>
+                            )}
+
                             {/* Quick status buttons */}
                             {getNextStatuses(task.status).length > 0 && (
                               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -1598,9 +1624,21 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
               <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 6, display: 'block' }}>Minh chứng</label>
                 {selectedTask.evidenceUrl ? (
-                  <a href={selectedTask.evidenceUrl} target="_blank" rel="noreferrer" style={{ color: COLORS.primary, fontSize: 13, textDecoration: 'underline' }}>
-                    Xem minh chứng
-                  </a>
+                  <div
+                    onClick={() => setLightboxImage(selectedTask.evidenceUrl!)}
+                    style={{ cursor: 'pointer', display: 'inline-block', borderRadius: 8, overflow: 'hidden', border: `2px solid ${COLORS.border}`, transition: 'border-color 0.2s' }}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = COLORS.primary)}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = COLORS.border)}
+                  >
+                    <img
+                      src={selectedTask.evidenceUrl}
+                      alt="Minh chứng"
+                      style={{ width: 120, height: 80, objectFit: 'cover', display: 'block' }}
+                    />
+                    <div style={{ fontSize: 11, color: COLORS.primary, textAlign: 'center', padding: '4px 0', fontWeight: 600, background: COLORS.primaryLight }}>
+                      Bấm để xem
+                    </div>
+                  </div>
                 ) : (
                   <span style={{ fontSize: 13, color: '#D97706', display: 'flex', alignItems: 'center', gap: 4 }}>
                     <AlertIcon /> Chưa nộp minh chứng
@@ -2306,6 +2344,62 @@ export default function ProjectBoardView({ groupId, groupName, isOwner, currentU
         >
           <style>{`@keyframes slideIn { from { transform: translateY(20px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }`}</style>
           {toastMessage}
+        </div>
+      )}
+
+      {/* ── Image Lightbox Modal ──────────────────────────────── */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 3000,
+            cursor: 'zoom-out',
+            animation: 'fadeIn 0.2s ease',
+          }}
+        >
+          <style>{`@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }`}</style>
+          <button
+            onClick={() => setLightboxImage(null)}
+            style={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              background: 'rgba(255,255,255,0.15)',
+              border: 'none',
+              borderRadius: '50%',
+              width: 40,
+              height: 40,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: '#fff',
+              fontSize: 20,
+              zIndex: 3001,
+            }}
+            title="Đóng"
+          >
+            <CloseIcon />
+          </button>
+          <img
+            src={lightboxImage}
+            alt="Minh chứng"
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              objectFit: 'contain',
+              borderRadius: 12,
+              boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+              cursor: 'default',
+            }}
+          />
         </div>
       )}
     </div>
