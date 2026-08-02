@@ -628,6 +628,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     const assignee = members.find((m) => m.userId === task.assigneeId);
     const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
     const isDraggable = canChangeStatus(task);
+    const isDragging = dragItem?.taskId === task.id;
     
     // Debug logs
     console.log('[TaskCard]', task.title, {
@@ -638,20 +639,39 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       match: task.assigneeId === currentUserId
     });
 
+    const handleCardClick = (e: React.MouseEvent) => {
+      // Don't open detail if we're dragging
+      if (isDragging) {
+        e.preventDefault();
+        return;
+      }
+      setSelectedIndividualTask(task);
+      setShowDetailPanel(true);
+    };
+
+    const handleCardDragStart = (e: React.DragEvent) => {
+      console.log('[Drag] Start:', task.title);
+      e.dataTransfer.effectAllowed = 'move';
+      handleDragStart(task.id, task.status);
+    };
+
     return (
       <div
         className="pbv-card"
         draggable={isDraggable}
-        onDragStart={() => handleDragStart(task.id, task.status)}
+        onDragStart={handleCardDragStart}
+        onDragEnd={() => console.log('[Drag] End:', task.title)}
         onTouchStart={(e) => canChangeStatus(task) && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={() => { setSelectedIndividualTask(task); setShowDetailPanel(true); }}
+        onClick={handleCardClick}
         style={{
           background: T.surface, borderRadius: T.radius, padding: "12px 14px",
-          marginBottom: 8, cursor: canChangeStatus(task) ? "grab" : "pointer",
+          marginBottom: 8, cursor: isDraggable ? (isDragging ? "grabbing" : "grab") : "pointer",
           border: `1px solid ${T.borderLight}`, boxShadow: T.shadow,
           animation: "pbv-fadeIn 0.3s ease",
+          opacity: isDragging ? 0.5 : 1,
+          userSelect: 'none',
         }}
       >
         {/* Parent subtask label */}
