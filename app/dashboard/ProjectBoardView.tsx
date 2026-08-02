@@ -23,7 +23,8 @@ interface Subtask {
   id: string;
   title: string;
   description?: string;
-  status: string;
+  status: string; // computed from executionStatus
+  executionStatus?: string;
   priority?: string;
   requiresEvidence?: boolean;
   createdAt?: string;
@@ -35,11 +36,15 @@ interface IndividualTask {
   id: string;
   title: string;
   description?: string;
-  status: string;
+  status: string; // computed: todo | processing | review | done
+  executionStatus?: string;
+  approvalStatus?: string;
   priority?: string;
-  assigneeId?: string;
+  assigneeId?: string; // computed from assignedTo
+  assignedTo?: string;
   assigneeName?: string;
-  subtaskId?: string;
+  subtaskId?: string; // computed from parentTaskId
+  parentTaskId?: string;
   requiresEvidence?: boolean;
   evidenceUrl?: string;
   evidenceSubmittedAt?: string;
@@ -92,14 +97,14 @@ const T = {
   transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
 };
 
-const STATUS_COLS: string[] = ["PENDING", "IN_PROGRESS", "REVIEW", "COMPLETED"];
+const STATUS_COLS: string[] = ["todo", "processing", "review", "done"];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-  PENDING: { label: "Chờ xử lý", color: "#F59E0B", bg: "#FFFBEB", icon: "⏳" },
-  IN_PROGRESS: { label: "Đang thực hiện", color: "#3B82F6", bg: "#EFF6FF", icon: "🔄" },
-  REVIEW: { label: "Chờ duyệt", color: "#8B5CF6", bg: "#F5F3FF", icon: "👁" },
-  COMPLETED: { label: "Hoàn thành", color: "#10B981", bg: "#ECFDF5", icon: "✅" },
-  REJECTED: { label: "Từ chối", color: "#EF4444", bg: "#FEF2F2", icon: "❌" },
+  todo: { label: "Chờ xử lý", color: "#F59E0B", bg: "#FFFBEB", icon: "⏳" },
+  processing: { label: "Đang thực hiện", color: "#3B82F6", bg: "#EFF6FF", icon: "🔄" },
+  review: { label: "Chờ duyệt", color: "#8B5CF6", bg: "#F5F3FF", icon: "👁" },
+  done: { label: "Hoàn thành", color: "#10B981", bg: "#ECFDF5", icon: "✅" },
+  rejected: { label: "Từ chối", color: "#EF4444", bg: "#FEF2F2", icon: "❌" },
   CANCELLED: { label: "Đã hủy", color: "#6B7280", bg: "#F3F4F6", icon: "🚫" },
 };
 
@@ -271,14 +276,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         const list: Subtask[] = Array.isArray(data) ? data : data.data || [];
         const enriched = await Promise.all(
           list.map(async (st) => {
+            const normalizedSt = { ...st, status: st.executionStatus || st.status || 'todo' };
             try {
               const itRes = await fetch(`/api/tasks/hierarchy/subtasks/${st.id}/individual-tasks`);
               if (itRes.ok) {
                 const itData = await itRes.json();
-                return { ...st, individualTasks: Array.isArray(itData) ? itData : itData.data || [] };
+                const rawTasks: IndividualTask[] = Array.isArray(itData) ? itData : itData.data || [];
+                const normalizedTasks = rawTasks.map((t) => {
+                  const execStatus = t.executionStatus || t.status || 'todo';
+                  const approval = t.approvalStatus || null;
+                  let displayStatus = execStatus;
+                  if (execStatus === 'done' && approval === 'pending') displayStatus = 'review';
+                  else if (execStatus === 'done' && approval === 'approved') displayStatus = 'done';
+                  else if (approval === 'rejected') displayStatus = 'processing';
+                  return { ...t, status: displayStatus, executionStatus: execStatus, approvalStatus: approval, assigneeId: t.assignedTo || t.assigneeId, subtaskId: t.parentTaskId || t.subtaskId || st.id } as IndividualTask;
+                });
+                return { ...normalizedSt, individualTasks: normalizedTasks };
               }
             } catch { /* silent */ }
-            return { ...st, individualTasks: [] };
+            return { ...normalizedSt, individualTasks: [] };
           })
         );
         setSubtasks(enriched);
@@ -393,7 +409,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     setCreatingIndividual(true);
     try {
       const body: Record<string, unknown> = { title: newIndividualTitle.trim(), subtaskId: selectedSubtaskForIndividual.id };
-      if (newIndividualAssignee) body.assigneeId = newIndividualAssignee;
+      if (newIndividualAssignee) body.assignedTo = newIndividualAssignee;
       const res = await fetch(`/api/tasks/hierarchy/subtasks/${selectedSubtaskForIndividual.id}/individual-tasks`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
@@ -1072,13 +1088,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
             {/* Action buttons */}
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
-              {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "PENDING" && (
-                <button className="pbv-btn" onClick={() => handleStatusChange(selectedIndividualTask.id, "IN_PROGRESS")}
+              {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "todo" && (
+                <button className="pbv-btn" onClick={() => handleStatusChange(selectedIndividualTask.id, "processing")}
                   style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.info, color: "#fff", fontSize: 13, fontWeight: 600 }}>
                   🔄 Bắt đầu thực hiện
                 </button>
               )}
-              {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "IN_PROGRESS" && (
+              {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "processing" && (
                 <button className="pbv-btn" onClick={() => handleSubmitTask(selectedIndividualTask.id)}
                   style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.accent, color: "#fff", fontSize: 13, fontWeight: 600 }}>
                   📤 Nộp bài
@@ -1090,7 +1106,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   📎 Nộp minh chứng
                 </button>
               )}
-              {isOwner && selectedIndividualTask.status === "REVIEW" && (
+              {isOwner && selectedIndividualTask.status === "review" && (
                 <>
                   <button className="pbv-btn" onClick={() => handleApproveTask(selectedIndividualTask.id)}
                     style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600 }}>
