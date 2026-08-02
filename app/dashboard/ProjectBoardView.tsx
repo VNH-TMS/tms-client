@@ -199,6 +199,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [newIndividualAssignee, setNewIndividualAssignee] = useState("");
   const [creatingIndividual, setCreatingIndividual] = useState(false);
   const [filterSubtaskId, setFilterSubtaskId] = useState<string | null>(null);
+  const [showSidebar, setShowSidebar] = useState(true);
 
   // ── Detail panel (slide-in from right) ───────────────
   const [selectedIndividualTask, setSelectedIndividualTask] = useState<IndividualTask | null>(null);
@@ -853,13 +854,17 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       </div>
 
       {/* ═══════ BODY: Sidebar + Main ═══════ */}
-      <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+      <div style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
 
         {/* ─── LEFT SIDEBAR: Projects ─── */}
-        <div style={{
-          width: 220, minWidth: 220, background: T.surface, borderRight: `1px solid ${T.border}`,
-          display: "flex", flexDirection: "column", overflow: "hidden",
-        }}>
+        {showSidebar && (
+          <div style={{
+            width: 220, minWidth: 220, background: T.surface, borderRight: `1px solid ${T.border}`,
+            display: "flex", flexDirection: "column", overflow: "hidden",
+            position: window.innerWidth < 768 ? "absolute" : "relative",
+            left: 0, top: 0, bottom: 0, zIndex: 800,
+            boxShadow: window.innerWidth < 768 ? T.shadowLg : "none",
+          }}>
           <div style={{
             padding: "12px 14px", borderBottom: `1px solid ${T.borderLight}`,
             display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -939,6 +944,23 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             )}
           </div>
         </div>
+        )}
+
+        {/* Toggle sidebar button (mobile) */}
+        <button
+          className="pbv-btn"
+          onClick={() => setShowSidebar(!showSidebar)}
+          style={{
+            position: "absolute", left: showSidebar ? 228 : 8, top: 8, zIndex: 850,
+            width: 32, height: 32, borderRadius: 8,
+            background: T.surface, boxShadow: T.shadowMd,
+            border: `1px solid ${T.border}`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: T.primary,
+          }}
+        >
+          {showSidebar ? <Icons.ChevronRight /> : <Icons.Folder />}
+        </button>
 
         {/* ─── MAIN AREA: Kanban ─── */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
