@@ -548,7 +548,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      ================================================================ */
   const getStatusInfo = (s: string) => STATUS_CONFIG[s] ?? { label: s, color: "#6B7280", bg: "#F3F4F6", icon: "📋" };
   const getPriorityInfo = (p: string) => PRIORITY_CONFIG[p] ?? { label: p, color: "#6B7280", bg: "#F3F4F6" };
-  const canChangeStatus = (task: IndividualTask) => isOwner || task.assigneeId === currentUserId;
+  const canChangeStatus = (task: IndividualTask) => {
+    // Owner can change all tasks, members can only change their own assigned tasks
+    if (isOwner) return true;
+    if (!currentUserId) return false;
+    return task.assigneeId === currentUserId;
+  };
 
   const getAllIndividualTasks = (): IndividualTask[] => {
     return subtasks.flatMap((st) => (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })));
@@ -622,11 +627,21 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const TaskCard = ({ task }: { task: IndividualTask }) => {
     const assignee = members.find((m) => m.userId === task.assigneeId);
     const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
+    const isDraggable = canChangeStatus(task);
+    
+    // Debug logs
+    console.log('[TaskCard]', task.title, {
+      isDraggable,
+      isOwner,
+      currentUserId,
+      taskAssigneeId: task.assigneeId,
+      match: task.assigneeId === currentUserId
+    });
 
     return (
       <div
         className="pbv-card"
-        draggable={canChangeStatus(task)}
+        draggable={isDraggable}
         onDragStart={() => handleDragStart(task.id, task.status)}
         onTouchStart={(e) => canChangeStatus(task) && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
