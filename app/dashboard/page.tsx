@@ -6,6 +6,7 @@ import { logout } from "../../lib/auth";
 import { joinGroup } from "../../lib/services/groupService";
 import TasksBoard from "./TasksBoard";
 import GroupsBoard from "./GroupsBoard";
+import { NotificationBell } from "../components/NotificationBell";
 import styles from "./DashboardLayout.module.css";
 
 type ViewType = "tasks" | "groups";
@@ -282,6 +283,11 @@ function DashboardInner() {
               👥 Groups
             </button>
           </nav>
+
+          {/* Notification Bell */}
+          <div style={{ marginLeft: 'auto', marginRight: '12px' }}>
+            <NotificationBell />
+          </div>
 
           <button
             onClick={handleLogout}
