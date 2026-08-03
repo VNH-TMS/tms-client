@@ -1111,7 +1111,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 <>
                   {/* Mobile tab bar */}
                   <div style={{
-                    display: "flex", gap: 4, padding: "8px 16px", background: "#F8FAFC",
+                    display: "flex", gap: 4, padding: "8px 12px", background: "#F8FAFC",
                     borderBottom: `1px solid ${T.border}`, overflowX: "auto",
                   }}>
                     {STATUS_COLS.map((status) => {
@@ -1126,23 +1126,28 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           ref={(el) => { if (el) tabButtonRefs.current.set(status, el); }}
                           onClick={() => setActiveMobileTab(status)}
                           style={{
-                            flex: "1 1 0", display: "flex", alignItems: "center", justifyContent: "center",
-                            gap: 4, padding: "8px 6px", borderRadius: 10, fontSize: 11, fontWeight: 600,
+                            flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", 
+                            alignItems: "center", justifyContent: "center",
+                            gap: 2, padding: "8px 4px", borderRadius: 10, fontSize: 10, fontWeight: 600,
                             background: isHovered && !isCurrent ? info.color : isActive ? info.bg : "transparent",
                             color: isHovered && !isCurrent ? "#fff" : isActive ? info.color : T.textMuted,
                             border: `1.5px solid ${isHovered && !isCurrent ? info.color : isActive ? info.color : "transparent"}`,
-                            whiteSpace: "nowrap", transition: T.transition,
+                            transition: T.transition,
                             transform: isHovered && !isCurrent ? "scale(1.05)" : "scale(1)",
                             boxShadow: isHovered && !isCurrent ? `0 4px 12px ${info.color}40` : "none",
                             opacity: isCurrent ? 0.5 : 1,
                           }}
                         >
-                          <span style={{ fontSize: 13 }}>{info.icon}</span>
-                          <span>{info.label}</span>
+                          <span style={{ fontSize: 16 }}>{info.icon}</span>
+                          <span style={{ 
+                            fontSize: 9, textAlign: "center", lineHeight: 1.2,
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            width: "100%",
+                          }}>{info.label}</span>
                           <span style={{
                             background: isHovered && !isCurrent ? "#fff" : isActive ? info.color : "#CBD5E1",
                             color: isHovered && !isCurrent ? info.color : "#fff",
-                            fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8,
+                            fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8, marginTop: 2,
                           }}>{count}</span>
                         </button>
                       );
