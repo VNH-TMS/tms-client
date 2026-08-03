@@ -5,6 +5,22 @@ import { useRouter } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
 
 /* ================================================================
+   SHARED SUB-COMPONENTS (must be outside main component to avoid
+   re-creation on every render, which causes input focus loss)
+   ================================================================ */
+const ModalBackdrop = ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
+  <div onClick={onClose} style={{
+    position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)",
+    backdropFilter: "blur(4px)", display: "flex", alignItems: "center",
+    justifyContent: "center", zIndex: 1000, padding: 16, animation: "pbv-fadeIn 0.2s ease",
+  }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ animation: "pbv-scaleIn 0.2s ease", width: "100%", maxWidth: 480 }}>
+      {children}
+    </div>
+  </div>
+);
+
+/* ================================================================
    TYPES
    ================================================================ */
 interface Project {
@@ -621,33 +637,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     );
   };
 
-  const ModalBackdrop = ({ children, onClose }: { children: React.ReactNode; onClose: () => void }) => (
-    <div onClick={onClose} style={{
-      position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)",
-      backdropFilter: "blur(4px)", display: "flex", alignItems: "center",
-      justifyContent: "center", zIndex: 1000, padding: 16, animation: "pbv-fadeIn 0.2s ease",
-    }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ animation: "pbv-scaleIn 0.2s ease", width: "100%", maxWidth: 480 }}>
-        {children}
-      </div>
-    </div>
-  );
-
   /* ── Task Card (Kanban) ─────────────────────────────── */
   const TaskCard = ({ task }: { task: IndividualTask }) => {
     const assignee = members.find((m) => m.userId === task.assigneeId);
     const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
     const isDraggable = canChangeStatus(task);
     const isDragging = dragItem?.taskId === task.id;
-
-    // Debug logs
-    console.log('[TaskCard]', task.title, {
-      isDraggable,
-      isOwner,
-      currentUserId,
-      taskAssigneeId: task.assigneeId,
-      match: task.assigneeId === currentUserId
-    });
 
     const handleCardClick = (e: React.MouseEvent) => {
       // Don't open detail if we're dragging
@@ -670,7 +665,6 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       <div
         className="pbv-card"
         draggable={isDraggable}
-        onMouseDown={(e) => { if (isDraggable) e.preventDefault(); }}
         onDragStart={handleCardDragStart}
         onDragEnd={() => setDragItem(null)}
         onTouchStart={(e) => canChangeStatus(task) && handleTouchStart(e, task.id, task.status)}
