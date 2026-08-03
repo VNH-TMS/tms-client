@@ -252,10 +252,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   // ── Mobile Kanban Tab & Touch Drag ──────────────────
   const [activeMobileTab, setActiveMobileTab] = useState<string>("todo");
-  const [showDropZones, setShowDropZones] = useState(false);
   const [hoverDropZone, setHoverDropZone] = useState<string | null>(null);
   const [touchDragging, setTouchDragging] = useState(false);
-  const dropZoneRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const columnRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const toastTimeout = useRef<NodeJS.Timeout>();
@@ -590,20 +589,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   };
 
   const getDropZoneAtPoint = (x: number, y: number): string | null => {
-    if (isMobile) {
-      for (const status of STATUS_COLS) {
-        const el = dropZoneRefs.current.get(status);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return status;
-      }
-    } else {
-      for (const status of STATUS_COLS) {
-        const el = columnRefs.current.get(status);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return status;
-      }
+    const refs = isMobile ? tabButtonRefs : columnRefs;
+    for (const status of STATUS_COLS) {
+      const el = refs.current.get(status);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return status;
     }
     return null;
   };
@@ -635,7 +626,6 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         state.ghostEl = ghost;
       }
       setTouchDragging(true);
-      if (isMobile) setShowDropZones(true);
     }
 
     if (state.isDragging) {
@@ -664,7 +654,6 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       await handleSmartStatusChange(state.taskId, state.fromStatus, state.currentZone);
     }
     setTouchDragging(false);
-    setShowDropZones(false);
     setHoverDropZone(null);
     setDragOverStatus(null);
     touchDragRef.current = null;
@@ -1120,47 +1109,6 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               {/* ── Kanban Board ── */}
               {isMobile ? (
                 <>
-                  {/* Mobile drop zones overlay */}
-                  {showDropZones && touchDragging && (
-                    <div style={{
-                      position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 800,
-                      background: "rgba(0,0,0,0.5)", display: "flex", flexDirection: "column",
-                      justifyContent: "center", alignItems: "center", gap: 12, padding: 20,
-                    }}>
-                      {STATUS_COLS.map((status) => {
-                        const info = getStatusInfo(status);
-                        const isHovered = hoverDropZone === status;
-                        const isCurrent = touchDragRef.current?.fromStatus === status;
-                        return (
-                          <div
-                            key={status}
-                            ref={(el) => { if (el) dropZoneRefs.current.set(status, el); }}
-                            style={{
-                              width: "100%", maxWidth: 320, padding: "18px 20px",
-                              borderRadius: 16, display: "flex", alignItems: "center", gap: 12,
-                              background: isCurrent ? "#F1F5F9" : isHovered ? info.bg : "#fff",
-                              border: `3px solid ${isCurrent ? "#CBD5E1" : isHovered ? info.color : "#E2E8F0"}`,
-                              opacity: isCurrent ? 0.5 : 1,
-                              transform: isHovered && !isCurrent ? "scale(1.05)" : "scale(1)",
-                              transition: "all 0.15s ease",
-                              boxShadow: isHovered && !isCurrent ? `0 8px 25px ${info.color}30` : "0 2px 8px rgba(0,0,0,0.08)",
-                            }}
-                          >
-                            <span style={{ fontSize: 24 }}>{info.icon}</span>
-                            <div>
-                              <div style={{ fontSize: 14, fontWeight: 700, color: isCurrent ? "#94A3B8" : info.color }}>
-                                {info.label}
-                              </div>
-                              <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 2 }}>
-                                {isCurrent ? "Hiện tại" : isHovered ? "Thả vào đây!" : `${getTasksByStatus(status).length} task`}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
                   {/* Mobile tab bar */}
                   <div style={{
                     display: "flex", gap: 4, padding: "8px 16px", background: "#F8FAFC",
@@ -1170,23 +1118,30 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       const info = getStatusInfo(status);
                       const count = getTasksByStatus(status).length;
                       const isActive = activeMobileTab === status;
+                      const isHovered = touchDragging && hoverDropZone === status;
+                      const isCurrent = touchDragRef.current?.fromStatus === status;
                       return (
                         <button
                           key={status}
+                          ref={(el) => { if (el) tabButtonRefs.current.set(status, el); }}
                           onClick={() => setActiveMobileTab(status)}
                           style={{
                             flex: "1 1 0", display: "flex", alignItems: "center", justifyContent: "center",
                             gap: 4, padding: "8px 6px", borderRadius: 10, fontSize: 11, fontWeight: 600,
-                            background: isActive ? info.bg : "transparent",
-                            color: isActive ? info.color : T.textMuted,
-                            border: `1.5px solid ${isActive ? info.color : "transparent"}`,
+                            background: isHovered && !isCurrent ? info.color : isActive ? info.bg : "transparent",
+                            color: isHovered && !isCurrent ? "#fff" : isActive ? info.color : T.textMuted,
+                            border: `1.5px solid ${isHovered && !isCurrent ? info.color : isActive ? info.color : "transparent"}`,
                             whiteSpace: "nowrap", transition: T.transition,
+                            transform: isHovered && !isCurrent ? "scale(1.05)" : "scale(1)",
+                            boxShadow: isHovered && !isCurrent ? `0 4px 12px ${info.color}40` : "none",
+                            opacity: isCurrent ? 0.5 : 1,
                           }}
                         >
                           <span style={{ fontSize: 13 }}>{info.icon}</span>
                           <span>{info.label}</span>
                           <span style={{
-                            background: isActive ? info.color : "#CBD5E1", color: "#fff",
+                            background: isHovered && !isCurrent ? "#fff" : isActive ? info.color : "#CBD5E1",
+                            color: isHovered && !isCurrent ? info.color : "#fff",
                             fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8,
                           }}>{count}</span>
                         </button>
