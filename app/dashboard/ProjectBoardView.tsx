@@ -200,6 +200,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [creatingIndividual, setCreatingIndividual] = useState(false);
   const [filterSubtaskId, setFilterSubtaskId] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
   // ── Detail panel (slide-in from right) ───────────────
   const [selectedIndividualTask, setSelectedIndividualTask] = useState<IndividualTask | null>(null);
@@ -231,6 +232,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
 
   const toastTimeout = useRef<NodeJS.Timeout>();
+
+  /* ── Detect mobile ────────────────────────────────────*/
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   /* ── Inject CSS ───────────────────────────────────────*/
   useEffect(() => {
@@ -630,7 +639,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
     const isDraggable = canChangeStatus(task);
     const isDragging = dragItem?.taskId === task.id;
-    
+
     // Debug logs
     console.log('[TaskCard]', task.title, {
       isDraggable,
@@ -651,8 +660,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     };
 
     const handleCardDragStart = (e: React.DragEvent) => {
-      console.log('[Drag] Start:', task.title);
+      e.dataTransfer.setData('text/plain', task.id);
       e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setDragImage(e.currentTarget as HTMLElement, 50, 20); } catch {}
       handleDragStart(task.id, task.status);
     };
 
@@ -660,8 +670,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       <div
         className="pbv-card"
         draggable={isDraggable}
+        onMouseDown={(e) => { if (isDraggable) e.preventDefault(); }}
         onDragStart={handleCardDragStart}
-        onDragEnd={() => console.log('[Drag] End:', task.title)}
+        onDragEnd={() => setDragItem(null)}
         onTouchStart={(e) => canChangeStatus(task) && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -861,89 +872,89 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           <div style={{
             width: 220, minWidth: 220, background: T.surface, borderRight: `1px solid ${T.border}`,
             display: "flex", flexDirection: "column", overflow: "hidden",
-            position: window.innerWidth < 768 ? "absolute" : "relative",
+            position: isMobile ? "absolute" : "relative",
             left: 0, top: 0, bottom: 0, zIndex: 800,
-            boxShadow: window.innerWidth < 768 ? T.shadowLg : "none",
+            boxShadow: isMobile ? T.shadowLg : "none",
           }}>
-          <div style={{
-            padding: "12px 14px", borderBottom: `1px solid ${T.borderLight}`,
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-          }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: T.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
-              Dự án
-            </span>
-            <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-              width: 24, height: 24, borderRadius: 6, background: T.primary, color: "#fff",
-              display: "flex", alignItems: "center", justifyContent: "center",
+            <div style={{
+              padding: "12px 14px", borderBottom: `1px solid ${T.borderLight}`,
+              display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
-              <Icons.Plus />
-            </button>
-          </div>
+              <span style={{ fontSize: 12, fontWeight: 700, color: T.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Dự án
+              </span>
+              <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
+                width: 24, height: 24, borderRadius: 6, background: T.primary, color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                <Icons.Plus />
+              </button>
+            </div>
 
-          <div className="pbv-scroll" style={{ flex: 1, overflowY: "auto", padding: 6 }}>
-            {projects.length === 0 ? (
-              <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 12 }}>
-                Chưa có dự án
-              </div>
-            ) : (
-              projects.map((p) => {
-                const isActive = selectedProject?.id === p.id;
-                const projectSubtasks = subtasks.filter(() => isActive); // only show subtask count for active
-                return (
-                  <div
-                    key={p.id}
-                    className="pbv-project-item"
-                    onClick={() => { setSelectedProject(p); setFilterSubtaskId(null); }}
-                    style={{
-                      padding: "10px 12px", borderRadius: T.radiusSm, marginBottom: 2,
-                      background: isActive ? T.primaryLight : "transparent",
-                      borderLeft: isActive ? `3px solid ${T.primary}` : "3px solid transparent",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
-                        <span style={{ color: isActive ? T.primary : T.textMuted }}><Icons.Folder /></span>
-                        <span style={{
-                          fontSize: 13, fontWeight: isActive ? 600 : 500,
-                          color: isActive ? T.primary : T.text,
-                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                        }}>{p.title}</span>
+            <div className="pbv-scroll" style={{ flex: 1, overflowY: "auto", padding: 6 }}>
+              {projects.length === 0 ? (
+                <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 12 }}>
+                  Chưa có dự án
+                </div>
+              ) : (
+                projects.map((p) => {
+                  const isActive = selectedProject?.id === p.id;
+                  const projectSubtasks = subtasks.filter(() => isActive); // only show subtask count for active
+                  return (
+                    <div
+                      key={p.id}
+                      className="pbv-project-item"
+                      onClick={() => { setSelectedProject(p); setFilterSubtaskId(null); }}
+                      style={{
+                        padding: "10px 12px", borderRadius: T.radiusSm, marginBottom: 2,
+                        background: isActive ? T.primaryLight : "transparent",
+                        borderLeft: isActive ? `3px solid ${T.primary}` : "3px solid transparent",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+                          <span style={{ color: isActive ? T.primary : T.textMuted }}><Icons.Folder /></span>
+                          <span style={{
+                            fontSize: 13, fontWeight: isActive ? 600 : 500,
+                            color: isActive ? T.primary : T.text,
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                          }}>{p.title}</span>
+                        </div>
+                        {isOwner && isActive && (
+                          <div style={{ display: "flex", gap: 2 }}>
+                            <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setEditProject({ id: p.id, title: p.title }); }}
+                              style={{ padding: 4, borderRadius: 4, color: T.textMuted, background: "none" }}>
+                              <Icons.Edit />
+                            </button>
+                            <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ type: "project", id: p.id, title: p.title }); }}
+                              style={{ padding: 4, borderRadius: 4, color: T.danger, background: "none" }}>
+                              <Icons.Trash />
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      {isOwner && isActive && (
-                        <div style={{ display: "flex", gap: 2 }}>
-                          <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setEditProject({ id: p.id, title: p.title }); }}
-                            style={{ padding: 4, borderRadius: 4, color: T.textMuted, background: "none" }}>
-                            <Icons.Edit />
-                          </button>
-                          <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ type: "project", id: p.id, title: p.title }); }}
-                            style={{ padding: 4, borderRadius: 4, color: T.danger, background: "none" }}>
-                            <Icons.Trash />
-                          </button>
+
+                      {/* Show subtask names under active project */}
+                      {isActive && subtasks.length > 0 && (
+                        <div style={{ marginTop: 8, paddingLeft: 24 }}>
+                          {subtasks.map((st) => (
+                            <div key={st.id} style={{
+                              fontSize: 11, color: T.textSecondary, padding: "3px 0",
+                              display: "flex", alignItems: "center", gap: 4,
+                            }}>
+                              <span style={{ width: 4, height: 4, borderRadius: "50%", background: getStatusInfo(st.status).color, flexShrink: 0 }} />
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{st.title}</span>
+                              <span style={{ fontSize: 10, color: T.textMuted, flexShrink: 0 }}>({(st.individualTasks || []).length})</span>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>
-
-                    {/* Show subtask names under active project */}
-                    {isActive && subtasks.length > 0 && (
-                      <div style={{ marginTop: 8, paddingLeft: 24 }}>
-                        {subtasks.map((st) => (
-                          <div key={st.id} style={{
-                            fontSize: 11, color: T.textSecondary, padding: "3px 0",
-                            display: "flex", alignItems: "center", gap: 4,
-                          }}>
-                            <span style={{ width: 4, height: 4, borderRadius: "50%", background: getStatusInfo(st.status).color, flexShrink: 0 }} />
-                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{st.title}</span>
-                            <span style={{ fontSize: 10, color: T.textMuted, flexShrink: 0 }}>({(st.individualTasks || []).length})</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
         )}
 
         {/* Toggle sidebar button (mobile) */}
