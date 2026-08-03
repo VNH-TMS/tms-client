@@ -250,6 +250,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const dragItemRef = useRef<{ taskId: string; fromStatus: string } | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
 
+  // ── Mobile Kanban Tab & Touch Drag ──────────────────
+  const [activeMobileTab, setActiveMobileTab] = useState<string>("todo");
+  const [showDropZones, setShowDropZones] = useState(false);
+  const [hoverDropZone, setHoverDropZone] = useState<string | null>(null);
+  const [touchDragging, setTouchDragging] = useState(false);
+  const dropZoneRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const columnRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
   const toastTimeout = useRef<NodeJS.Timeout>();
 
   /* ── Detect mobile ────────────────────────────────────*/
@@ -567,32 +575,101 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     await handleSmartStatusChange(item.taskId, item.fromStatus, toStatus);
   };
 
-  // Touch drag
-  const touchDragRef = useRef<{ taskId: string; fromStatus: string; el: HTMLElement; startX: number; startY: number } | null>(null);
+  // Touch drag — ghost element + drop zone overlay approach (same as TasksBoard)
+  const touchDragRef = useRef<{
+    taskId: string; fromStatus: string; startX: number; startY: number;
+    isDragging: boolean; ghostEl: HTMLDivElement | null; currentZone: string | null;
+  } | null>(null);
+
   const handleTouchStart = (e: React.TouchEvent, taskId: string, fromStatus: string) => {
     const touch = e.touches[0]; if (!touch) return;
-    touchDragRef.current = { taskId, fromStatus, el: e.currentTarget as HTMLElement, startX: touch.clientX, startY: touch.clientY };
+    touchDragRef.current = {
+      taskId, fromStatus, startX: touch.clientX, startY: touch.clientY,
+      isDragging: false, ghostEl: null, currentZone: null,
+    };
   };
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!touchDragRef.current) return;
-    const touch = e.touches[0]; if (!touch) return;
-    const dx = touch.clientX - touchDragRef.current.startX;
-    const dy = touch.clientY - touchDragRef.current.startY;
-    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) touchDragRef.current.el.classList.add("pbv-dragging");
-  };
-  const handleTouchEnd = async (e: React.TouchEvent) => {
-    if (!touchDragRef.current) return;
-    touchDragRef.current.el.classList.remove("pbv-dragging");
-    const touch = e.changedTouches[0];
-    if (!touch) { touchDragRef.current = null; return; }
-    const el = document.elementFromPoint(touch.clientX, touch.clientY);
-    const dropZone = el?.closest("[data-status-zone]") as HTMLElement | null;
-    if (dropZone) {
-      const toStatus = dropZone.dataset.statusZone!;
-      if (toStatus !== touchDragRef.current.fromStatus) await handleSmartStatusChange(touchDragRef.current.taskId, touchDragRef.current.fromStatus, toStatus);
+
+  const getDropZoneAtPoint = (x: number, y: number): string | null => {
+    if (isMobile) {
+      for (const status of STATUS_COLS) {
+        const el = dropZoneRefs.current.get(status);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return status;
+      }
+    } else {
+      for (const status of STATUS_COLS) {
+        const el = columnRefs.current.get(status);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return status;
+      }
     }
-    touchDragRef.current = null;
+    return null;
   };
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const state = touchDragRef.current;
+    if (!state) return;
+    const touch = e.touches[0]; if (!touch) return;
+    const dx = Math.abs(touch.clientX - state.startX);
+    const dy = Math.abs(touch.clientY - state.startY);
+
+    if (!state.isDragging && (dx > 10 || dy > 10)) {
+      state.isDragging = true;
+      e.preventDefault();
+      const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement;
+      if (taskEl) {
+        taskEl.style.opacity = "0.4";
+        taskEl.style.transform = "scale(0.95)";
+        const ghost = document.createElement("div");
+        ghost.style.cssText = `
+          position:fixed; pointer-events:none; z-index:9999;
+          width:${Math.min(taskEl.offsetWidth, 200)}px; opacity:0.9;
+          transform:rotate(3deg) scale(1.05); box-shadow:0 20px 50px rgba(0,0,0,0.2);
+          border-radius:14px; overflow:hidden; background:#fff; padding:8px 12px;
+          font-size:12px; font-weight:600; color:#1E293B;
+        `;
+        ghost.textContent = taskEl.querySelector("[data-task-title]")?.textContent || taskEl.textContent?.slice(0, 30) || "Task";
+        document.body.appendChild(ghost);
+        state.ghostEl = ghost;
+      }
+      setTouchDragging(true);
+      if (isMobile) setShowDropZones(true);
+    }
+
+    if (state.isDragging) {
+      e.preventDefault();
+      if (state.ghostEl) {
+        state.ghostEl.style.left = `${touch.clientX - 40}px`;
+        state.ghostEl.style.top = `${touch.clientY - 30}px`;
+      }
+      const zone = getDropZoneAtPoint(touch.clientX, touch.clientY);
+      if (zone !== state.currentZone) {
+        state.currentZone = zone;
+        setHoverDropZone(zone);
+        setDragOverStatus(zone);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile]);
+
+  const handleTouchEnd = useCallback(async () => {
+    const state = touchDragRef.current;
+    if (!state) return;
+    if (state.ghostEl) { state.ghostEl.remove(); state.ghostEl = null; }
+    const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement;
+    if (taskEl) { taskEl.style.opacity = ""; taskEl.style.transform = ""; }
+    if (state.isDragging && state.currentZone && state.currentZone !== state.fromStatus) {
+      await handleSmartStatusChange(state.taskId, state.fromStatus, state.currentZone);
+    }
+    setTouchDragging(false);
+    setShowDropZones(false);
+    setHoverDropZone(null);
+    setDragOverStatus(null);
+    touchDragRef.current = null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ================================================================
      HELPERS
@@ -671,6 +748,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     return (
       <div
         key={task.id}
+        data-task-id={task.id}
         className="pbv-card"
         draggable={isDraggable}
         onDragStart={(e: React.DragEvent) => {
@@ -699,7 +777,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         )}
 
         {/* Title */}
-        <div style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 8, lineHeight: 1.4 }}>
+        <div data-task-title style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 8, lineHeight: 1.4 }}>
           {task.title}
         </div>
 
@@ -1040,11 +1118,105 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               </div>
 
               {/* ── Kanban Board ── */}
-              <div style={{
-                flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden",
-              }}>
-              {STATUS_COLS.map((status) => renderKanbanColumn(status, getTasksByStatus(status)))}
-              </div>
+              {isMobile ? (
+                <>
+                  {/* Mobile drop zones overlay */}
+                  {showDropZones && touchDragging && (
+                    <div style={{
+                      position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 800,
+                      background: "rgba(0,0,0,0.5)", display: "flex", flexDirection: "column",
+                      justifyContent: "center", alignItems: "center", gap: 12, padding: 20,
+                    }}>
+                      {STATUS_COLS.map((status) => {
+                        const info = getStatusInfo(status);
+                        const isHovered = hoverDropZone === status;
+                        const isCurrent = touchDragRef.current?.fromStatus === status;
+                        return (
+                          <div
+                            key={status}
+                            ref={(el) => { if (el) dropZoneRefs.current.set(status, el); }}
+                            style={{
+                              width: "100%", maxWidth: 320, padding: "18px 20px",
+                              borderRadius: 16, display: "flex", alignItems: "center", gap: 12,
+                              background: isCurrent ? "#F1F5F9" : isHovered ? info.bg : "#fff",
+                              border: `3px solid ${isCurrent ? "#CBD5E1" : isHovered ? info.color : "#E2E8F0"}`,
+                              opacity: isCurrent ? 0.5 : 1,
+                              transform: isHovered && !isCurrent ? "scale(1.05)" : "scale(1)",
+                              transition: "all 0.15s ease",
+                              boxShadow: isHovered && !isCurrent ? `0 8px 25px ${info.color}30` : "0 2px 8px rgba(0,0,0,0.08)",
+                            }}
+                          >
+                            <span style={{ fontSize: 24 }}>{info.icon}</span>
+                            <div>
+                              <div style={{ fontSize: 14, fontWeight: 700, color: isCurrent ? "#94A3B8" : info.color }}>
+                                {info.label}
+                              </div>
+                              <div style={{ fontSize: 11, color: "#94A3B8", marginTop: 2 }}>
+                                {isCurrent ? "Hiện tại" : isHovered ? "Thả vào đây!" : `${getTasksByStatus(status).length} task`}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Mobile tab bar */}
+                  <div style={{
+                    display: "flex", gap: 4, padding: "8px 16px", background: "#F8FAFC",
+                    borderBottom: `1px solid ${T.border}`, overflowX: "auto",
+                  }}>
+                    {STATUS_COLS.map((status) => {
+                      const info = getStatusInfo(status);
+                      const count = getTasksByStatus(status).length;
+                      const isActive = activeMobileTab === status;
+                      return (
+                        <button
+                          key={status}
+                          onClick={() => setActiveMobileTab(status)}
+                          style={{
+                            flex: "1 1 0", display: "flex", alignItems: "center", justifyContent: "center",
+                            gap: 4, padding: "8px 6px", borderRadius: 10, fontSize: 11, fontWeight: 600,
+                            background: isActive ? info.bg : "transparent",
+                            color: isActive ? info.color : T.textMuted,
+                            border: `1.5px solid ${isActive ? info.color : "transparent"}`,
+                            whiteSpace: "nowrap", transition: T.transition,
+                          }}
+                        >
+                          <span style={{ fontSize: 13 }}>{info.icon}</span>
+                          <span>{info.label}</span>
+                          <span style={{
+                            background: isActive ? info.color : "#CBD5E1", color: "#fff",
+                            fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8,
+                          }}>{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Mobile single column content */}
+                  <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
+                    {getTasksByStatus(activeMobileTab).length === 0 ? (
+                      <div style={{ padding: 32, textAlign: "center", color: T.textMuted, fontSize: 13, fontStyle: "italic" }}>
+                        <div style={{ fontSize: 32, marginBottom: 8, opacity: 0.4 }}>{getStatusInfo(activeMobileTab).icon}</div>
+                        Chưa có task nào
+                      </div>
+                    ) : (
+                      getTasksByStatus(activeMobileTab).map((task) => renderTaskCard(task))
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div style={{
+                  flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden",
+                }}>
+                  {STATUS_COLS.map((status) => (
+                    <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }}>
+                      {renderKanbanColumn(status, getTasksByStatus(status))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             /* No project selected */
