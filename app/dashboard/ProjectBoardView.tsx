@@ -463,7 +463,10 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         if (selectedProject) await fetchSubtasks(selectedProject.id);
         if (selectedIndividualTask?.id === taskId)
           setSelectedIndividualTask((prev) => prev ? { ...prev, status: newStatus } : prev);
-      } else showToast("Không thể cập nhật", "error");
+      } else {
+        const errData = await res.json().catch(() => null);
+        showToast(errData?.message || "Không thể cập nhật", "error");
+      }
     } catch { showToast("Lỗi kết nối", "error"); }
   };
 
@@ -538,12 +541,30 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const handleDragStart = (taskId: string, fromStatus: string) => { dragItemRef.current = { taskId, fromStatus }; };
   const handleDragOver = (e: React.DragEvent, status: string) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverStatus(status); };
   const handleDragLeave = () => { setDragOverStatus(null); };
+  const handleSmartStatusChange = async (taskId: string, fromStatus: string, toStatus: string) => {
+    // Route to correct API based on target status
+    if (toStatus === "review") {
+      // "review" means submit for approval
+      await handleSubmitTask(taskId);
+    } else if (toStatus === "done") {
+      // "done" means approve (owner only)
+      if (isOwner) {
+        await handleApproveTask(taskId);
+      } else {
+        showToast("Chỉ chủ nhóm mới có thể duyệt task", "error");
+      }
+    } else {
+      // "todo" or "processing" → regular status change
+      await handleStatusChange(taskId, toStatus);
+    }
+  };
+
   const handleDrop = async (toStatus: string) => {
     setDragOverStatus(null);
     const item = dragItemRef.current;
     if (!item || item.fromStatus === toStatus) { dragItemRef.current = null; return; }
     dragItemRef.current = null;
-    await handleStatusChange(item.taskId, toStatus);
+    await handleSmartStatusChange(item.taskId, item.fromStatus, toStatus);
   };
 
   // Touch drag
@@ -568,7 +589,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     const dropZone = el?.closest("[data-status-zone]") as HTMLElement | null;
     if (dropZone) {
       const toStatus = dropZone.dataset.statusZone!;
-      if (toStatus !== touchDragRef.current.fromStatus) await handleStatusChange(touchDragRef.current.taskId, toStatus);
+      if (toStatus !== touchDragRef.current.fromStatus) await handleSmartStatusChange(touchDragRef.current.taskId, touchDragRef.current.fromStatus, toStatus);
     }
     touchDragRef.current = null;
   };
