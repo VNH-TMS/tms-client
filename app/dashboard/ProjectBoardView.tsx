@@ -244,7 +244,10 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
 
   // ── Drag & Drop ──────────────────────────────────────
-  const [dragItem, setDragItem] = useState<{ taskId: string; fromStatus: string } | null>(null);
+  // CRITICAL: dragItem must be a ref, NOT state. Using state would cause a re-render
+  // on dragStart, which re-creates the TaskCard component (defined inside this component),
+  // causing React to unmount/remount the DOM element and cancel the browser's native drag.
+  const dragItemRef = useRef<{ taskId: string; fromStatus: string } | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
 
   const toastTimeout = useRef<NodeJS.Timeout>();
@@ -532,14 +535,15 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   };
 
   /* ── Drag & Drop ──────────────────────────────────────*/
-  const handleDragStart = (taskId: string, fromStatus: string) => { setDragItem({ taskId, fromStatus }); };
-  const handleDragOver = (e: React.DragEvent, status: string) => { e.preventDefault(); setDragOverStatus(status); };
+  const handleDragStart = (taskId: string, fromStatus: string) => { dragItemRef.current = { taskId, fromStatus }; };
+  const handleDragOver = (e: React.DragEvent, status: string) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverStatus(status); };
   const handleDragLeave = () => { setDragOverStatus(null); };
   const handleDrop = async (toStatus: string) => {
     setDragOverStatus(null);
-    if (!dragItem || dragItem.fromStatus === toStatus) { setDragItem(null); return; }
-    await handleStatusChange(dragItem.taskId, toStatus);
-    setDragItem(null);
+    const item = dragItemRef.current;
+    if (!item || item.fromStatus === toStatus) { dragItemRef.current = null; return; }
+    dragItemRef.current = null;
+    await handleStatusChange(item.taskId, toStatus);
   };
 
   // Touch drag
@@ -637,48 +641,34 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     );
   };
 
-  /* ── Task Card (Kanban) ─────────────────────────────── */
-  const TaskCard = ({ task }: { task: IndividualTask }) => {
+  /* ── Task Card (Kanban) — rendered as inline JSX function ── */
+  const renderTaskCard = (task: IndividualTask) => {
     const assignee = members.find((m) => m.userId === task.assigneeId);
     const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
     const isDraggable = canChangeStatus(task);
-    const isDragging = dragItem?.taskId === task.id;
-
-    const handleCardClick = (e: React.MouseEvent) => {
-      // Don't open detail if we're dragging
-      if (isDragging) {
-        e.preventDefault();
-        return;
-      }
-      setSelectedIndividualTask(task);
-      setShowDetailPanel(true);
-    };
-
-    const handleCardDragStart = (e: React.DragEvent) => {
-      e.dataTransfer.setData('text/plain', task.id);
-      e.dataTransfer.effectAllowed = 'move';
-      try { e.dataTransfer.setDragImage(e.currentTarget as HTMLElement, 50, 20); } catch {}
-      handleDragStart(task.id, task.status);
-    };
 
     return (
       <div
+        key={task.id}
         className="pbv-card"
         draggable={isDraggable}
-        onDragStart={handleCardDragStart}
-        onDragEnd={() => setDragItem(null)}
-        onTouchStart={(e) => canChangeStatus(task) && handleTouchStart(e, task.id, task.status)}
+        onDragStart={(e: React.DragEvent) => {
+          e.dataTransfer.setData('text/plain', task.id);
+          e.dataTransfer.effectAllowed = 'move';
+          handleDragStart(task.id, task.status);
+        }}
+        onDragEnd={() => { dragItemRef.current = null; }}
+        onTouchStart={(e) => isDraggable && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={handleCardClick}
+        onClick={() => { setSelectedIndividualTask(task); setShowDetailPanel(true); }}
         style={{
           background: T.surface, borderRadius: T.radius, padding: "12px 14px",
-          marginBottom: 8, cursor: isDraggable ? (isDragging ? "grabbing" : "grab") : "pointer",
+          marginBottom: 8, cursor: isDraggable ? "grab" : "pointer",
           border: `1px solid ${T.borderLight}`, boxShadow: T.shadow,
-          animation: "pbv-fadeIn 0.3s ease",
-          opacity: isDragging ? 0.5 : 1,
           userSelect: 'none',
-        }}
+          WebkitUserDrag: isDraggable ? 'element' : 'none',
+        } as React.CSSProperties}
       >
         {/* Parent subtask label */}
         {parentSubtask && (
@@ -719,13 +709,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     );
   };
 
-  /* ── Kanban Column ──────────────────────────────────── */
-  const KanbanColumn = ({ status, tasks }: { status: string; tasks: IndividualTask[] }) => {
+  /* ── Kanban Column — rendered as inline JSX function ── */
+  const renderKanbanColumn = (status: string, tasks: IndividualTask[]) => {
     const info = getStatusInfo(status);
     const isDragOver = dragOverStatus === status;
 
     return (
       <div
+        key={status}
         data-status-zone={status}
         onDragOver={(e) => handleDragOver(e, status)}
         onDragLeave={handleDragLeave}
@@ -761,7 +752,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               Kéo thả task vào đây
             </div>
           ) : (
-            tasks.map((task) => <TaskCard key={task.id} task={task} />)
+            tasks.map((task) => renderTaskCard(task))
           )}
         </div>
       </div>
@@ -1031,9 +1022,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               <div style={{
                 flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden",
               }}>
-                {STATUS_COLS.map((status) => (
-                  <KanbanColumn key={status} status={status} tasks={getTasksByStatus(status)} />
-                ))}
+              {STATUS_COLS.map((status) => renderKanbanColumn(status, getTasksByStatus(status)))}
               </div>
             </>
           ) : (
