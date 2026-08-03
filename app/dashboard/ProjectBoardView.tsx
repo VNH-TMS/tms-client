@@ -160,9 +160,16 @@ const GLOBAL_CSS = `
 @keyframes pbv-slideRight { from { opacity: 0; transform: translateX(100%) } to { opacity: 1; transform: translateX(0) } }
 @keyframes pbv-shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
 @keyframes pbv-toast { from { transform: translateY(100%); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+@keyframes pbv-cardMove { 
+  0% { opacity: 0.7; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
 
-.pbv-card { transition: ${T.transition}; }
+.pbv-card { 
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+}
 .pbv-card:hover { transform: translateY(-2px); box-shadow: ${T.shadowMd}; }
+.pbv-card-moving { animation: pbv-cardMove 0.3s ease; }
 .pbv-btn { transition: ${T.transition}; cursor: pointer; border: none; outline: none; font-family: inherit; }
 .pbv-btn:active { transform: scale(0.97); }
 .pbv-input { transition: border-color 0.15s ease; }
@@ -369,6 +376,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     }
   }, [selectedProject, fetchSubtasks]);
 
+  /* ── Real-time polling for live updates ──────────────*/
+  useEffect(() => {
+    if (!selectedProject) return;
+    
+    // Poll every 5 seconds for updates
+    const interval = setInterval(() => {
+      fetchSubtasks(selectedProject.id);
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [selectedProject, fetchSubtasks]);
+
   /* ================================================================
      HANDLERS
      ================================================================ */
@@ -549,20 +568,49 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const handleDragOver = (e: React.DragEvent, status: string) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverStatus(status); };
   const handleDragLeave = () => { setDragOverStatus(null); };
   const handleSmartStatusChange = async (taskId: string, fromStatus: string, toStatus: string) => {
-    // Route to correct API based on target status
-    if (toStatus === "review") {
-      // "review" means submit for approval
-      await handleSubmitTask(taskId);
-    } else if (toStatus === "done") {
-      // "done" means approve (owner only)
-      if (isOwner) {
-        await handleApproveTask(taskId);
+    // Optimistic UI update: move task immediately before API call
+    setSubtasks((prev) =>
+      prev.map((st) => ({
+        ...st,
+        individualTasks: (st.individualTasks || []).map((task) =>
+          task.id === taskId ? { ...task, status: toStatus } : task
+        ),
+      }))
+    );
+
+    try {
+      // Route to correct API based on target status
+      if (toStatus === "review") {
+        await handleSubmitTask(taskId);
+      } else if (toStatus === "done") {
+        if (isOwner) {
+          await handleApproveTask(taskId);
+        } else {
+          showToast("Chỉ chủ nhóm mới có thể duyệt task", "error");
+          // Revert optimistic update on permission error
+          setSubtasks((prev) =>
+            prev.map((st) => ({
+              ...st,
+              individualTasks: (st.individualTasks || []).map((task) =>
+                task.id === taskId ? { ...task, status: fromStatus } : task
+              ),
+            }))
+          );
+        }
       } else {
-        showToast("Chỉ chủ nhóm mới có thể duyệt task", "error");
+        await handleStatusChange(taskId, toStatus);
       }
-    } else {
-      // "todo" or "processing" → regular status change
-      await handleStatusChange(taskId, toStatus);
+    } catch (error) {
+      // Revert optimistic update on API error
+      setSubtasks((prev) =>
+        prev.map((st) => ({
+          ...st,
+          individualTasks: (st.individualTasks || []).map((task) =>
+            task.id === taskId ? { ...task, status: fromStatus } : task
+          ),
+        }))
+      );
+      showToast("Lỗi khi cập nhật", "error");
     }
   };
 
