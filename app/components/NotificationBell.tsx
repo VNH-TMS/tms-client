@@ -164,7 +164,7 @@ export function NotificationBell() {
 
                   {invitation.message && (
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                      "{invitation.message}"
+                      &ldquo;{invitation.message}&rdquo;
                     </p>
                   )}
 

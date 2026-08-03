@@ -157,7 +157,7 @@ export default function InvitationsPage() {
               {invitation.message && (
                 <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-750 rounded">
                   <p className="text-sm text-gray-700 dark:text-gray-300">
-                    "{invitation.message}"
+                    &ldquo;{invitation.message}&rdquo;
                   </p>
                 </div>
               )}
