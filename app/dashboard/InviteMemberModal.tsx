@@ -1,0 +1,558 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+
+// Icons
+const Icons = {
+  Search: () => (
+    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="8" r="6" />
+      <path d="m13 13 3 3" />
+    </svg>
+  ),
+  Close: () => (
+    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4 12 12M12 4 4 12" />
+    </svg>
+  ),
+};
+
+interface InviteLinkInfo {
+  enabled: boolean;
+  token?: string;
+  updatedAt?: string;
+}
+
+interface PendingApproval {
+  id: string;
+  inviteeId: string;
+  inviteeName: string;
+  invitedBy: string;
+  invitedByName: string;
+  createdAt: string;
+}
+
+interface InviteMemberModalProps {
+  groupId: string;
+  isOwner: boolean;
+  onClose: () => void;
+  theme: any;
+}
+
+export default function InviteMemberModal({
+  groupId,
+  isOwner,
+  onClose,
+  theme: T,
+}: InviteMemberModalProps) {
+  const [activeTab, setActiveTab] = useState<'username' | 'link' | 'approvals'>('username');
+  
+  // Username search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [inviting, setInviting] = useState(false);
+
+  // Invite link
+  const [inviteLink, setInviteLink] = useState<InviteLinkInfo | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [togglingLink, setTogglingLink] = useState(false);
+
+  // Pending approvals
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
+  const [loadingApprovals, setLoadingApprovals] = useState(false);
+  const [processingApproval, setProcessingApproval] = useState<string | null>(null);
+
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Load invite link info
+  useEffect(() => {
+    if (activeTab === 'link' && isOwner) {
+      loadInviteLinkInfo();
+    }
+  }, [activeTab, isOwner]);
+
+  // Load pending approvals
+  useEffect(() => {
+    if (activeTab === 'approvals' && isOwner) {
+      loadPendingApprovals();
+    }
+  }, [activeTab, isOwner]);
+
+  const loadInviteLinkInfo = async () => {
+    try {
+      const res = await fetch(`/api/groups/${groupId}/invite-link`);
+      if (res.ok) {
+        const data = await res.json();
+        setInviteLink(data);
+      }
+    } catch (err) {
+      console.error('Failed to load invite link info:', err);
+    }
+  };
+
+  const loadPendingApprovals = async () => {
+    try {
+      setLoadingApprovals(true);
+      const res = await fetch(`/api/groups/${groupId}/pending-approvals`);
+      if (res.ok) {
+        const data = await res.json();
+        setPendingApprovals(data);
+      }
+    } catch (err) {
+      console.error('Failed to load pending approvals:', err);
+    } finally {
+      setLoadingApprovals(false);
+    }
+  };
+
+  const searchUsers = async (query: string) => {
+    if (query.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSearchResults(data);
+      }
+    } catch (err) {
+      console.error('Search failed:', err);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleInviteUser = async (user: any) => {
+    setInviting(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const res = await fetch(`/api/groups/${groupId}/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inviteeId: user.id,
+          inviteeName: user.displayName || user.username,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to invite user');
+      }
+
+      setSuccess(`Đã gửi lời mời đến ${user.displayName || user.username}!`);
+      setSearchQuery('');
+      setSearchResults([]);
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const handleToggleInviteLink = async () => {
+    setTogglingLink(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const endpoint = inviteLink?.enabled ? 'disable' : 'enable';
+      const res = await fetch(`/api/groups/${groupId}/invite-link/${endpoint}`, {
+        method: 'POST',
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || `Failed to ${endpoint} invite link`);
+      }
+
+      const data = await res.json();
+      setInviteLink(data);
+      setSuccess(inviteLink?.enabled ? 'Đã tắt link mời' : 'Đã bật link mời!');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setTogglingLink(false);
+    }
+  };
+
+  const handleCopyLink = () => {
+    if (!inviteLink?.token) return;
+    
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const link = `${baseUrl}/dashboard/groups/${groupId}/join?token=${inviteLink.token}`;
+    
+    navigator.clipboard.writeText(link).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    });
+  };
+
+  const handleApproval = async (invitationId: string, action: 'approve' | 'reject') => {
+    setProcessingApproval(invitationId);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const endpoint = action === 'approve' ? 'approve' : 'reject-by-leader';
+      const res = await fetch(`/api/invitations/${invitationId}/${endpoint}`, {
+        method: 'POST',
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || `Failed to ${action} invitation`);
+      }
+
+      setSuccess(action === 'approve' ? 'Đã chấp nhận!' : 'Đã từ chối');
+      loadPendingApprovals();
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setProcessingApproval(null);
+    }
+  };
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.5)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: T.surface,
+          borderRadius: T.radiusLg,
+          padding: 24,
+          boxShadow: T.shadowLg,
+          minWidth: 500,
+          maxWidth: 600,
+          maxHeight: '80vh',
+          overflow: 'auto',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Mời thành viên</h3>
+          <button
+            onClick={onClose}
+            style={{ padding: 4, background: 'none', border: 'none', color: T.textMuted, cursor: 'pointer' }}
+          >
+            <Icons.Close />
+          </button>
+        </div>
+
+        {/* Alerts */}
+        {error && (
+          <div style={{ padding: 12, background: '#FEE2E2', color: '#991B1B', borderRadius: T.radiusSm, marginBottom: 16, fontSize: 13 }}>
+            ⚠️ {error}
+          </div>
+        )}
+        {success && (
+          <div style={{ padding: 12, background: '#D1FAE5', color: '#065F46', borderRadius: T.radiusSm, marginBottom: 16, fontSize: 13 }}>
+            ✅ {success}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16, borderBottom: `2px solid ${T.border}` }}>
+          <button
+            onClick={() => setActiveTab('username')}
+            style={{
+              padding: '8px 16px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'username' ? `2px solid ${T.primary}` : 'none',
+              color: activeTab === 'username' ? T.primary : T.textSecondary,
+              fontWeight: activeTab === 'username' ? 600 : 400,
+              cursor: 'pointer',
+              marginBottom: -2,
+            }}
+          >
+            🔍 Tìm username
+          </button>
+          {isOwner && (
+            <>
+              <button
+                onClick={() => setActiveTab('link')}
+                style={{
+                  padding: '8px 16px',
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: activeTab === 'link' ? `2px solid ${T.primary}` : 'none',
+                  color: activeTab === 'link' ? T.primary : T.textSecondary,
+                  fontWeight: activeTab === 'link' ? 600 : 400,
+                  cursor: 'pointer',
+                  marginBottom: -2,
+                }}
+              >
+                🔗 Link mời
+              </button>
+              <button
+                onClick={() => setActiveTab('approvals')}
+                style={{
+                  padding: '8px 16px',
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: activeTab === 'approvals' ? `2px solid ${T.primary}` : 'none',
+                  color: activeTab === 'approvals' ? T.primary : T.textSecondary,
+                  fontWeight: activeTab === 'approvals' ? 600 : 400,
+                  cursor: 'pointer',
+                  marginBottom: -2,
+                }}
+              >
+                ⏳ Chờ duyệt {pendingApprovals.length > 0 && `(${pendingApprovals.length})`}
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Username Search Tab */}
+        {activeTab === 'username' && (
+          <div>
+            <div style={{ position: 'relative', marginBottom: 16 }}>
+              <input
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  searchUsers(e.target.value);
+                }}
+                placeholder="Tìm kiếm theo tên..."
+                style={{
+                  width: '100%',
+                  padding: '8px 12px 8px 36px',
+                  borderRadius: T.radiusSm,
+                  border: `1px solid ${T.border}`,
+                  fontSize: 13,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+              <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: T.textMuted }}>
+                <Icons.Search />
+              </span>
+            </div>
+
+            {searching && <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>Đang tìm...</div>}
+
+            {!searching && searchResults.length > 0 && (
+              <div style={{ maxHeight: 300, overflow: 'auto' }}>
+                {searchResults.map((user) => (
+                  <div
+                    key={user.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: 12,
+                      borderRadius: T.radiusSm,
+                      border: `1px solid ${T.border}`,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{user.displayName}</div>
+                      <div style={{ fontSize: 12, color: T.textSecondary }}>@{user.username}</div>
+                    </div>
+                    <button
+                      onClick={() => handleInviteUser(user)}
+                      disabled={inviting}
+                      style={{
+                        padding: '6px 12px',
+                        background: T.primary,
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: T.radiusSm,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        opacity: inviting ? 0.6 : 1,
+                      }}
+                    >
+                      Mời
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!searching && searchQuery.length >= 2 && searchResults.length === 0 && (
+              <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>
+                Không tìm thấy người dùng &ldquo;{searchQuery}&rdquo;
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Invite Link Tab */}
+        {activeTab === 'link' && isOwner && (
+          <div>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>Link mời tự động</div>
+                  <div style={{ fontSize: 12, color: T.textSecondary, marginTop: 4 }}>
+                    Staff có thể share link, Leader phê duyệt
+                  </div>
+                </div>
+                <button
+                  onClick={handleToggleInviteLink}
+                  disabled={togglingLink}
+                  style={{
+                    padding: '8px 16px',
+                    background: inviteLink?.enabled ? '#EF4444' : T.primary,
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: T.radiusSm,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    opacity: togglingLink ? 0.6 : 1,
+                  }}
+                >
+                  {togglingLink ? '...' : inviteLink?.enabled ? 'Tắt' : 'Bật'}
+                </button>
+              </div>
+
+              {inviteLink?.enabled && inviteLink.token && (
+                <div>
+                  <div
+                    style={{
+                      padding: 12,
+                      background: T.surfaceHover,
+                      borderRadius: T.radiusSm,
+                      border: `1px solid ${T.border}`,
+                      marginBottom: 12,
+                      fontSize: 12,
+                      color: T.textSecondary,
+                      wordBreak: 'break-all',
+                    }}
+                  >
+                    {typeof window !== 'undefined' && `${window.location.origin}/dashboard/groups/${groupId}/join?token=${inviteLink.token}`}
+                  </div>
+                  <button
+                    onClick={handleCopyLink}
+                    style={{
+                      width: '100%',
+                      padding: '10px 16px',
+                      background: linkCopied ? '#10B981' : T.primary,
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: T.radiusSm,
+                      fontSize: 14,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {linkCopied ? '✅ Đã copy!' : '📋 Copy link'}
+                  </button>
+                </div>
+              )}
+
+              {!inviteLink?.enabled && (
+                <div style={{ padding: 16, textAlign: 'center', color: T.textSecondary, fontSize: 13 }}>
+                  Bật link mời để cho phép staff share link
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Pending Approvals Tab */}
+        {activeTab === 'approvals' && isOwner && (
+          <div>
+            {loadingApprovals ? (
+              <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>Đang tải...</div>
+            ) : pendingApprovals.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>
+                Không có yêu cầu chờ duyệt
+              </div>
+            ) : (
+              <div style={{ maxHeight: 400, overflow: 'auto' }}>
+                {pendingApprovals.map((approval) => (
+                  <div
+                    key={approval.id}
+                    style={{
+                      padding: 12,
+                      borderRadius: T.radiusSm,
+                      border: `1px solid ${T.border}`,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{approval.inviteeName}</div>
+                        <div style={{ fontSize: 12, color: T.textSecondary, marginTop: 2 }}>
+                          Được mời bởi: {approval.invitedByName}
+                        </div>
+                        <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>
+                          {new Date(approval.createdAt).toLocaleString('vi-VN')}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        onClick={() => handleApproval(approval.id, 'approve')}
+                        disabled={processingApproval === approval.id}
+                        style={{
+                          flex: 1,
+                          padding: '8px 16px',
+                          background: '#10B981',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: T.radiusSm,
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          opacity: processingApproval === approval.id ? 0.6 : 1,
+                        }}
+                      >
+                        ✅ Chấp nhận
+                      </button>
+                      <button
+                        onClick={() => handleApproval(approval.id, 'reject')}
+                        disabled={processingApproval === approval.id}
+                        style={{
+                          flex: 1,
+                          padding: '8px 16px',
+                          background: '#EF4444',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: T.radiusSm,
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          opacity: processingApproval === approval.id ? 0.6 : 1,
+                        }}
+                      >
+                        ❌ Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

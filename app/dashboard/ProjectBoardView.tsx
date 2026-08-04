@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
 import { NotificationBell } from "../components/NotificationBell";
+import InviteMemberModal from "./InviteMemberModal";
 
 /* ================================================================
    SHARED SUB-COMPONENTS (must be outside main component to avoid
@@ -1574,82 +1575,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
       {/* Invite Modal */}
       {showInviteModal && (
-        <ModalBackdrop onClose={() => { setShowInviteModal(false); setUserSearchQuery(""); setUserSearchResults([]); }}>
-          <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Mời thành viên</h3>
-              <button className="pbv-btn" onClick={() => setShowInviteModal(false)} style={{ padding: 4, background: "none", color: T.textMuted }}>
-                <Icons.Close />
-              </button>
-            </div>
-
-            {/* Search users */}
-            <div style={{ position: "relative", marginBottom: 16 }}>
-              <input
-                className="pbv-input"
-                value={userSearchQuery}
-                onChange={(e) => { setUserSearchQuery(e.target.value); searchUsers(e.target.value); }}
-                placeholder="Tìm kiếm theo tên..."
-                style={{
-                  width: "100%", padding: "8px 12px 8px 36px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: 13, outline: "none", boxSizing: "border-box",
-                }}
-              />
-              <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: T.textMuted }}>
-                <Icons.Search />
-              </span>
-            </div>
-
-            {/* Search results */}
-            {userSearchResults.length > 0 && (
-              <div style={{ marginBottom: 16, maxHeight: 200, overflowY: "auto" }}>
-                {userSearchResults.map((u) => (
-                  <div key={u.id} style={{
-                    display: "flex", alignItems: "center", justifyContent: "space-between",
-                    padding: "8px 10px", borderRadius: T.radiusSm, marginBottom: 2,
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Avatar name={u.username} size={28} />
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{u.username}</div>
-                        {u.email && <div style={{ fontSize: 11, color: T.textMuted }}>{u.email}</div>}
-                      </div>
-                    </div>
-                    <button className="pbv-btn" onClick={() => handleAddMember(u)} style={{
-                      padding: "4px 12px", borderRadius: T.radiusSm, background: T.primary,
-                      color: "#fff", fontSize: 12, fontWeight: 600,
-                    }}>Thêm</button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Invite link */}
-            {inviteLink && (
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, marginBottom: 6 }}>Link mời</div>
-                <div style={{
-                  display: "flex", gap: 8, alignItems: "center",
-                }}>
-                  <input
-                    readOnly value={inviteLink}
-                    style={{
-                      flex: 1, padding: "8px 12px", borderRadius: T.radiusSm,
-                      border: `1px solid ${T.border}`, fontSize: 12, outline: "none", boxSizing: "border-box",
-                      background: T.surfaceHover, color: T.textSecondary,
-                    }}
-                  />
-                  <button className="pbv-btn" onClick={copyInviteLink} style={{
-                    padding: "8px 12px", borderRadius: T.radiusSm, background: T.primary,
-                    color: "#fff", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
-                  }}>
-                    <Icons.Copy /> Sao chép
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </ModalBackdrop>
+        <InviteMemberModal
+          groupId={groupId}
+          isOwner={isOwner}
+          onClose={() => setShowInviteModal(false)}
+          theme={T}
+        />
       )}
 
       {/* Delete Confirmation */}
