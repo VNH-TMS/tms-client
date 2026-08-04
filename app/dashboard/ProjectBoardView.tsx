@@ -551,7 +551,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     try {
       const res = await fetch(`/api/invitations/send`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ groupId, inviteeId: user.id }),
+        body: JSON.stringify({ 
+          groupId, 
+          inviteeId: user.id, 
+          inviteeName: user.username || user.email || user.id 
+        }),
       });
       if (res.ok) { showToast(`Đã gửi lời mời đến ${user.username}`, "success"); setUserSearchQuery(""); setUserSearchResults([]); }
       else { const data = await res.json().catch(() => null); showToast(data?.message || "Không thể gửi lời mời", "error"); }
