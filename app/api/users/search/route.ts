@@ -1,25 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 
 /**
  * GET /api/users/search?q=username
- * Search Keycloak users by username/email/name
- * Uses Keycloak Admin API with client credentials (service account)
+ * Search Keycloak users by username/email/name.
+ *
+ * Strategy (in order):
+ *   1. Use the caller's own Keycloak access token (from tms_access_token cookie).
+ *      Works when the user has the realm-management "view-users" role.
+ *   2. Fall back to a service-account client_credentials grant when
+ *      KEYCLOAK_ADMIN_CLIENT_SECRET is set to a real value.
  */
 
 const KEYCLOAK_URL =
   process.env.KEYCLOAK_INTERNAL_URL ||
   process.env.NEXT_PUBLIC_KEYCLOAK_URL ||
   'http://localhost:8081/auth';
-const KEYCLOAK_REALM = process.env.KEYCLOAK_REALM || process.env.NEXT_PUBLIC_KEYCLOAK_REALM || 'tms';
+const KEYCLOAK_REALM =
+  process.env.KEYCLOAK_REALM || process.env.NEXT_PUBLIC_KEYCLOAK_REALM || 'tms';
 const ADMIN_CLIENT_ID = process.env.KEYCLOAK_ADMIN_CLIENT_ID || 'tms-admin-cli';
 const ADMIN_CLIENT_SECRET = process.env.KEYCLOAK_ADMIN_CLIENT_SECRET || '';
 
-// Cache admin token to avoid re-fetching every request
+// ── Service-account token cache ──────────────────────────────────────────────
 let cachedAdminToken: string | null = null;
 let tokenExpiresAt = 0;
 
-async function getAdminToken(): Promise<string> {
-  // Return cached token if still valid (with 30s buffer)
+async function getServiceAccountToken(): Promise<string | null> {
+  const isPlaceholder =
+    !ADMIN_CLIENT_SECRET ||
+    ADMIN_CLIENT_SECRET === 'REPLACE_WITH_REAL_SECRET' ||
+    ADMIN_CLIENT_SECRET.trim() === '';
+
+  if (isPlaceholder) return null;
+
+  // Return cached token if still valid (30 s buffer)
   if (cachedAdminToken && Date.now() < tokenExpiresAt - 30_000) {
     return cachedAdminToken;
   }
@@ -36,8 +50,10 @@ async function getAdminToken(): Promise<string> {
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Failed to get Keycloak admin token: ${res.status} ${errText}`);
+    console.warn(
+      `[UserSearch] Service-account token request failed: ${res.status}`,
+    );
+    return null;
   }
 
   const data = await res.json();
@@ -46,78 +62,106 @@ async function getAdminToken(): Promise<string> {
   return cachedAdminToken!;
 }
 
-export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const query = searchParams.get('q') || searchParams.get('query') || '';
+// ── Helper: call Keycloak users search API ───────────────────────────────────
+async function searchKeycloakUsers(
+  token: string,
+  query: string,
+): Promise<{ users: Array<Record<string, unknown>>; status: number }> {
+  const url = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users?search=${encodeURIComponent(query)}&max=20&briefRepresentation=true`;
 
-  if (!query || query.length < 2) {
-    return NextResponse.json([], { status: 200 });
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!res.ok) {
+    return { users: [], status: res.status };
   }
 
-  if (!ADMIN_CLIENT_SECRET || ADMIN_CLIENT_SECRET === 'REPLACE_WITH_REAL_SECRET') {
-    // Fallback: if no Keycloak admin secret configured, return empty with warning
-    console.warn('[UserSearch] KEYCLOAK_ADMIN_CLIENT_SECRET not configured. Cannot search Keycloak users.');
-    return NextResponse.json(
-      { error: 'User search not configured. Please set KEYCLOAK_ADMIN_CLIENT_SECRET.' },
-      { status: 503 },
-    );
-  }
-
-  try {
-    const adminToken = await getAdminToken();
-    const searchUrl = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users?search=${encodeURIComponent(query)}&max=20&briefRepresentation=true`;
-
-    const res = await fetch(searchUrl, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-
-    if (!res.ok) {
-      // If 401/403, clear cached token and retry once
-      if (res.status === 401 || res.status === 403) {
-        cachedAdminToken = null;
-        tokenExpiresAt = 0;
-        const retryToken = await getAdminToken();
-        const retryRes = await fetch(searchUrl, {
-          headers: { Authorization: `Bearer ${retryToken}` },
-        });
-        if (!retryRes.ok) {
-          const errText = await retryRes.text();
-          console.error(`[UserSearch] Keycloak search failed after retry: ${retryRes.status}`, errText);
-          return NextResponse.json({ error: 'Failed to search users' }, { status: retryRes.status });
-        }
-        const retryData = await retryRes.json();
-        return NextResponse.json(mapKeycloakUsers(retryData));
-      }
-
-      const errText = await res.text();
-      console.error(`[UserSearch] Keycloak search failed: ${res.status}`, errText);
-      return NextResponse.json({ error: 'Failed to search users' }, { status: res.status });
-    }
-
-    const users = await res.json();
-    return NextResponse.json(mapKeycloakUsers(users));
-  } catch (err) {
-    console.error('[UserSearch] Error:', err);
-    return NextResponse.json(
-      { error: 'Failed to search users', details: String(err) },
-      { status: 500 },
-    );
-  }
+  const users = await res.json();
+  return { users, status: 200 };
 }
 
-/**
- * Map Keycloak user representations to a simplified format
- */
-function mapKeycloakUsers(keycloakUsers: Array<Record<string, unknown>>) {
-  return keycloakUsers.map((u) => ({
+// ── Map Keycloak representation → slim object ─────────────────────────────────
+function mapKeycloakUsers(raw: Array<Record<string, unknown>>) {
+  return raw.map((u) => ({
     id: u.id,
     username: u.username,
     firstName: u.firstName || '',
     lastName: u.lastName || '',
     email: u.email || '',
-    name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.username,
+    name:
+      [u.firstName, u.lastName].filter(Boolean).join(' ') ||
+      (u.username as string),
     enabled: u.enabled,
   }));
+}
+
+// ── Route handler ─────────────────────────────────────────────────────────────
+export async function GET(request: NextRequest) {
+  const query =
+    request.nextUrl.searchParams.get('q') ||
+    request.nextUrl.searchParams.get('query') ||
+    '';
+
+  if (!query || query.trim().length < 2) {
+    return NextResponse.json([], { status: 200 });
+  }
+
+  // ── Strategy 1: use the caller's own access token ──────────────────────────
+  const cookieStore = await cookies();
+  const userToken = cookieStore.get('tms_access_token')?.value;
+
+  if (userToken) {
+    const { users, status } = await searchKeycloakUsers(userToken, query);
+
+    if (status === 200) {
+      return NextResponse.json(mapKeycloakUsers(users));
+    }
+
+    // 401/403 → user token is not allowed to view users; fall through to
+    // service account. Any other unexpected error: also fall through.
+    console.warn(
+      `[UserSearch] User-token search returned ${status}; trying service account…`,
+    );
+  }
+
+  // ── Strategy 2: service-account token ─────────────────────────────────────
+  try {
+    const adminToken = await getServiceAccountToken();
+
+    if (!adminToken) {
+      console.warn(
+        '[UserSearch] No service account configured and user token failed. ' +
+          'Set KEYCLOAK_ADMIN_CLIENT_SECRET or grant the "view-users" role to your realm users.',
+      );
+      // Return empty list rather than a hard error — the UI will just show no suggestions.
+      return NextResponse.json([], { status: 200 });
+    }
+
+    const { users, status } = await searchKeycloakUsers(adminToken, query);
+
+    if (status === 200) {
+      return NextResponse.json(mapKeycloakUsers(users));
+    }
+
+    // Token expired between fetch and use — clear cache and retry once
+    if (status === 401) {
+      cachedAdminToken = null;
+      tokenExpiresAt = 0;
+      const freshToken = await getServiceAccountToken();
+      if (freshToken) {
+        const retry = await searchKeycloakUsers(freshToken, query);
+        if (retry.status === 200) {
+          return NextResponse.json(mapKeycloakUsers(retry.users));
+        }
+      }
+    }
+
+    console.error(`[UserSearch] Service-account search failed: ${status}`);
+    return NextResponse.json([], { status: 200 });
+  } catch (err) {
+    console.error('[UserSearch] Unexpected error:', err);
+    // Degrade gracefully — don't expose internals, just return empty list
+    return NextResponse.json([], { status: 200 });
+  }
 }

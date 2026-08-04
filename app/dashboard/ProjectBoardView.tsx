@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
+import { NotificationBell } from "../components/NotificationBell";
 
 /* ================================================================
    SHARED SUB-COMPONENTS (must be outside main component to avoid
@@ -548,13 +549,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   const handleAddMember = async (user: UserSearchResult) => {
     try {
-      const res = await fetch(`/api/groups/${groupId}/members`, {
+      const res = await fetch(`/api/invitations/send`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user.id }),
+        body: JSON.stringify({ groupId, inviteeId: user.id }),
       });
-      if (res.ok) { showToast(`Đã thêm ${user.username}`, "success"); setUserSearchQuery(""); setUserSearchResults([]); fetchMembers(); }
-      else { const err = await res.text(); showToast(err || "Không thể thêm thành viên", "error"); }
-    } catch { showToast("Lỗi khi thêm thành viên", "error"); }
+      if (res.ok) { showToast(`Đã gửi lời mời đến ${user.username}`, "success"); setUserSearchQuery(""); setUserSearchResults([]); }
+      else { const data = await res.json().catch(() => null); showToast(data?.message || "Không thể gửi lời mời", "error"); }
+    } catch { showToast("Lỗi khi gửi lời mời", "error"); }
   };
 
   const copyInviteLink = () => {
@@ -966,6 +967,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               }}>+{members.length - 5}</div>
             )}
           </div>
+
+          <NotificationBell />
 
           <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
             padding: "6px 14px", borderRadius: T.radiusSm, background: T.primaryLight,
