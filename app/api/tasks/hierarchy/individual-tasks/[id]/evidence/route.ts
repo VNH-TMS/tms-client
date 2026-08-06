@@ -46,6 +46,7 @@ export async function POST(
     const evidenceUrl = `data:${mimeType};base64,${base64Data}`;
 
     // Send JSON to backend's actual evidence endpoint
+    // Use longer timeout (90s) for large image uploads over slow networks
     const response = await fetchWithTimeout(
       `${TMS_TASK_URL}/tasks/hierarchy/evidence`,
       {
@@ -58,7 +59,8 @@ export async function POST(
           taskId: params.id,
           evidenceUrl: evidenceUrl,
         }),
-      }
+      },
+      90000 // 90 seconds timeout for large base64 images
     );
 
     if (!response.ok) {
@@ -79,8 +81,17 @@ export async function POST(
     return NextResponse.json(data);
   } catch (error) {
     console.error('Error uploading evidence:', error);
+    
+    // Check if it's a timeout error
+    if (error instanceof Error && error.name === 'AbortError') {
+      return NextResponse.json(
+        { message: 'Upload timeout - vui lòng thử lại với kết nối mạng tốt hơn hoặc ảnh nhỏ hơn' },
+        { status: 408 }
+      );
+    }
+    
     return NextResponse.json(
-      { message: 'Internal server error' },
+      { message: 'Lỗi khi upload minh chứng - vui lòng thử lại' },
       { status: 500 }
     );
   }
