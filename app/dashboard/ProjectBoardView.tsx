@@ -251,6 +251,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   // ── Toast ────────────────────────────────────────────
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
+  const [showGroupSettings, setShowGroupSettings] = useState(false);
 
   // ── Drag & Drop ──────────────────────────────────────
   // CRITICAL: dragItem must be a ref, NOT state. Using state would cause a re-render
@@ -944,6 +945,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         flexWrap: "wrap", gap: 12,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {/* Back button */}
+          <button className="pbv-btn" onClick={() => router.push("/dashboard")} style={{
+            padding: "8px 10px", borderRadius: T.radiusSm, background: T.surfaceHover,
+            color: T.textSecondary, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
+            border: `1px solid ${T.borderLight}`,
+          }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            {!isMobile && <span>Nhóm</span>}
+          </button>
+          
           <div style={{
             width: 36, height: 36, borderRadius: T.radiusSm,
             background: `linear-gradient(135deg, ${T.primary}, ${T.accent})`,
@@ -975,20 +988,52 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
           <NotificationBell />
 
-          <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
-            padding: "6px 14px", borderRadius: T.radiusSm, background: T.primaryLight,
-            color: T.primary, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
-          }}>
-            <Icons.Users /> Mời
-          </button>
+          {isOwner && (
+            <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
+              padding: "6px 14px", borderRadius: T.radiusSm, background: T.primaryLight,
+              color: T.primary, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
+            }}>
+              <Icons.Users /> Mời
+            </button>
+          )}
 
           {isOwner && (
-            <button className="pbv-btn" onClick={() => setDeleteConfirm({ type: "group", title: groupName })} style={{
-              padding: "6px 10px", borderRadius: T.radiusSm, background: T.dangerLight,
-              color: T.danger, fontSize: 12, fontWeight: 600,
-            }}>
-              <Icons.Trash />
-            </button>
+            <div style={{ position: "relative" }}>
+              <button className="pbv-btn" onClick={() => setShowGroupSettings(!showGroupSettings)} style={{
+                padding: "6px 10px", borderRadius: T.radiusSm, background: T.surfaceHover,
+                color: T.textSecondary, fontSize: 12, fontWeight: 600,
+                border: `1px solid ${T.border}`,
+              }}>
+                <Icons.Settings />
+              </button>
+              
+              {showGroupSettings && (
+                <>
+                  <div onClick={() => setShowGroupSettings(false)} style={{
+                    position: "fixed", inset: 0, zIndex: 999,
+                  }} />
+                  <div style={{
+                    position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 1000,
+                    background: T.surface, borderRadius: T.radiusSm, boxShadow: T.shadowLg,
+                    border: `1px solid ${T.border}`, minWidth: 160, overflow: "hidden",
+                  }}>
+                    <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setEditProject(selectedProject ? { id: selectedProject.id, title: selectedProject.title } : null); }} style={{
+                      width: "100%", padding: "10px 14px", textAlign: "left", background: "none",
+                      color: T.text, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
+                      borderBottom: `1px solid ${T.borderLight}`,
+                    }}>
+                      <Icons.Edit /> Sửa tên nhóm
+                    </button>
+                    <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setDeleteConfirm({ type: "group", title: groupName }); }} style={{
+                      width: "100%", padding: "10px 14px", textAlign: "left", background: "none",
+                      color: T.danger, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
+                    }}>
+                      <Icons.Trash /> Xóa nhóm
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>

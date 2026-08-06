@@ -272,7 +272,7 @@ export default function InviteMemberModal({
           </div>
         )}
 
-        {/* Tabs */}
+        {/* Tabs (Only owner can see all tabs) */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, borderBottom: `2px solid ${T.border}` }}>
           <button
             onClick={() => setActiveTab('username')}
@@ -289,39 +289,37 @@ export default function InviteMemberModal({
           >
             🔍 Tìm username
           </button>
+          <button
+            onClick={() => setActiveTab('link')}
+            style={{
+              padding: '8px 16px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'link' ? `2px solid ${T.primary}` : 'none',
+              color: activeTab === 'link' ? T.primary : T.textSecondary,
+              fontWeight: activeTab === 'link' ? 600 : 400,
+              cursor: 'pointer',
+              marginBottom: -2,
+            }}
+          >
+            🔗 Link mời
+          </button>
           {isOwner && (
-            <>
-              <button
-                onClick={() => setActiveTab('link')}
-                style={{
-                  padding: '8px 16px',
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: activeTab === 'link' ? `2px solid ${T.primary}` : 'none',
-                  color: activeTab === 'link' ? T.primary : T.textSecondary,
-                  fontWeight: activeTab === 'link' ? 600 : 400,
-                  cursor: 'pointer',
-                  marginBottom: -2,
-                }}
-              >
-                🔗 Link mời
-              </button>
-              <button
-                onClick={() => setActiveTab('approvals')}
-                style={{
-                  padding: '8px 16px',
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: activeTab === 'approvals' ? `2px solid ${T.primary}` : 'none',
-                  color: activeTab === 'approvals' ? T.primary : T.textSecondary,
-                  fontWeight: activeTab === 'approvals' ? 600 : 400,
-                  cursor: 'pointer',
-                  marginBottom: -2,
-                }}
-              >
-                ⏳ Chờ duyệt {pendingApprovals.length > 0 && `(${pendingApprovals.length})`}
-              </button>
-            </>
+            <button
+              onClick={() => setActiveTab('approvals')}
+              style={{
+                padding: '8px 16px',
+                background: 'none',
+                border: 'none',
+                borderBottom: activeTab === 'approvals' ? `2px solid ${T.primary}` : 'none',
+                color: activeTab === 'approvals' ? T.primary : T.textSecondary,
+                fontWeight: activeTab === 'approvals' ? 600 : 400,
+                cursor: 'pointer',
+                marginBottom: -2,
+              }}
+            >
+              📤 Lời mời đã gửi {pendingApprovals.length > 0 && `(${pendingApprovals.length})`}
+            </button>
           )}
         </div>
 
@@ -403,7 +401,7 @@ export default function InviteMemberModal({
         )}
 
         {/* Invite Link Tab */}
-        {activeTab === 'link' && isOwner && (
+        {activeTab === 'link' && (
           <div>
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -476,14 +474,14 @@ export default function InviteMemberModal({
           </div>
         )}
 
-        {/* Pending Approvals Tab */}
-        {activeTab === 'approvals' && isOwner && (
+        {/* Pending Approvals Tab (Changed from "Chờ duyệt" to "Lời mời đã gửi") */}
+        {activeTab === 'approvals' && (
           <div>
             {loadingApprovals ? (
               <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>Đang tải...</div>
             ) : pendingApprovals.length === 0 ? (
               <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>
-                Không có yêu cầu chờ duyệt
+                Chưa có lời mời nào được gửi
               </div>
             ) : (
               <div style={{ maxHeight: 400, overflow: 'auto' }}>

@@ -4,18 +4,21 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { GroupInvitation } from '@/lib/types/invitation';
 
-const BellIcon = ({ hasNew }: { hasNew: boolean }) => (
+const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="20"
-    height="20"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill={hasNew ? 'currentColor' : 'none'}
     stroke="currentColor"
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
-    style={{ transition: 'fill 0.2s ease' }}
+    style={{ 
+      transition: 'all 0.2s ease',
+      transform: isOpen ? 'rotate(15deg) scale(1.05)' : 'rotate(0) scale(1)',
+    }}
   >
     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
@@ -42,7 +45,8 @@ export function NotificationBell() {
 
   useEffect(() => {
     fetchInvitations();
-    const interval = setInterval(fetchInvitations, 30000);
+    // Poll every 5 seconds for real-time updates
+    const interval = setInterval(fetchInvitations, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -94,71 +98,62 @@ export function NotificationBell() {
 
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
-      {/* ── Bell Button ── */}
+      {/* ── Bell Button (icon only, no border) ── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Notifications"
         style={{
           position: 'relative',
-          width: 40,
-          height: 40,
-          padding: 8,
-          background: isOpen
-            ? 'linear-gradient(135deg, #990ffa 0%, #7c3aed 100%)'
-            : 'linear-gradient(135deg, rgba(153,15,250,0.1), rgba(124,58,237,0.08))',
-          border: '1.5px solid #990ffa',
-          borderRadius: 8,
-          color: isOpen ? '#ffffff' : '#990ffa',
+          width: 44,
+          height: 44,
+          padding: 0,
+          background: 'transparent',
+          border: 'none',
+          color: isOpen ? '#6366F1' : pendingCount > 0 ? '#8B5CF6' : '#64748B',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'all 0.2s ease',
-          boxShadow: isOpen ? '0 4px 12px rgba(153,15,250,0.35)' : 'none',
+          transition: 'all 0.25s ease',
+          transform: isOpen ? 'scale(1.05)' : 'scale(1)',
         }}
         onMouseEnter={(e) => {
           if (!isOpen) {
-            (e.currentTarget as HTMLButtonElement).style.background =
-              'linear-gradient(135deg, #990ffa 0%, #7c3aed 100%)';
-            (e.currentTarget as HTMLButtonElement).style.color = '#ffffff';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)';
-            (e.currentTarget as HTMLButtonElement).style.boxShadow =
-              '0 4px 12px rgba(153,15,250,0.35)';
+            (e.currentTarget as HTMLButtonElement).style.color = '#6366F1';
+            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
           }
         }}
         onMouseLeave={(e) => {
           if (!isOpen) {
-            (e.currentTarget as HTMLButtonElement).style.background =
-              'linear-gradient(135deg, rgba(153,15,250,0.1), rgba(124,58,237,0.08))';
-            (e.currentTarget as HTMLButtonElement).style.color = '#990ffa';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
-            (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none';
+            (e.currentTarget as HTMLButtonElement).style.color = pendingCount > 0 ? '#8B5CF6' : '#64748B';
+            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
           }
         }}
       >
-        <BellIcon hasNew={pendingCount > 0} />
+        <BellIcon hasNew={pendingCount > 0} isOpen={isOpen} />
 
-        {/* Badge */}
+        {/* Badge with animation */}
         {pendingCount > 0 && (
           <span
             style={{
               position: 'absolute',
-              top: -4,
-              right: -4,
-              minWidth: 18,
-              height: 18,
-              padding: '0 4px',
-              background: 'linear-gradient(135deg, #e60076 0%, #dc2626 100%)',
+              top: 2,
+              right: 2,
+              minWidth: 20,
+              height: 20,
+              padding: '0 5px',
+              background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
               color: '#ffffff',
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 800,
-              borderRadius: 10,
+              borderRadius: 12,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #ffffff',
-              boxShadow: '0 2px 6px rgba(230,0,118,0.45)',
+              border: '2.5px solid #ffffff',
+              boxShadow: '0 3px 8px rgba(239,68,68,0.5), 0 0 0 0 rgba(239,68,68,0.4)',
               lineHeight: 1,
+              animation: 'pulse-badge 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
             }}
           >
             {pendingCount > 9 ? '9+' : pendingCount}
@@ -166,57 +161,60 @@ export function NotificationBell() {
         )}
       </button>
 
-      {/* ── Dropdown ── */}
+      {/* ── Dropdown with improved styling ── */}
       {isOpen && (
         <div
           style={{
             position: 'absolute',
             right: 0,
-            top: 'calc(100% + 8px)',
-            width: 360,
+            top: 'calc(100% + 12px)',
+            width: 380,
+            maxWidth: '90vw',
             background: '#ffffff',
-            borderRadius: 14,
-            boxShadow:
-              '0 8px 32px rgba(153,15,250,0.18), 0 2px 8px rgba(0,0,0,0.08)',
-            border: '1.5px solid rgba(153,15,250,0.2)',
+            borderRadius: 16,
+            boxShadow: '0 20px 60px rgba(99,102,241,0.15), 0 4px 16px rgba(0,0,0,0.08)',
+            border: '1px solid rgba(226,232,240,0.8)',
             zIndex: 50,
             overflow: 'hidden',
+            animation: 'slideDown 0.2s ease-out',
           }}
         >
-          {/* Header */}
+          {/* Header - cleaner gradient */}
           <div
             style={{
-              padding: '14px 18px',
-              background: 'linear-gradient(135deg, #990ffa 0%, #7c3aed 100%)',
+              padding: '16px 20px',
+              background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 16 }}>🔔</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 18 }}>🔔</span>
               <span
                 style={{
                   fontWeight: 700,
                   color: '#ffffff',
-                  fontSize: '0.9rem',
-                  fontFamily: 'Montserrat, sans-serif',
+                  fontSize: 15,
+                  letterSpacing: '-0.01em',
                 }}
               >
-                Group Invitations
+                Lời mời nhóm
               </span>
               {pendingCount > 0 && (
                 <span
                   style={{
-                    background: 'rgba(255,255,255,0.25)',
+                    background: 'rgba(255,255,255,0.3)',
+                    backdropFilter: 'blur(8px)',
                     color: '#ffffff',
                     fontSize: 11,
                     fontWeight: 700,
-                    padding: '1px 7px',
-                    borderRadius: 10,
+                    padding: '3px 8px',
+                    borderRadius: 12,
+                    border: '1px solid rgba(255,255,255,0.2)',
                   }}
                 >
-                  {pendingCount} pending
+                  {pendingCount}
                 </span>
               )}
             </div>
@@ -226,48 +224,66 @@ export function NotificationBell() {
                 router.push('/dashboard/invitations');
               }}
               style={{
-                background: 'rgba(255,255,255,0.15)',
+                background: 'rgba(255,255,255,0.2)',
+                backdropFilter: 'blur(8px)',
                 border: '1px solid rgba(255,255,255,0.3)',
-                borderRadius: 6,
+                borderRadius: 8,
                 color: '#ffffff',
-                fontSize: '0.78rem',
+                fontSize: 12,
                 fontWeight: 600,
-                padding: '4px 10px',
+                padding: '6px 12px',
                 cursor: 'pointer',
-                fontFamily: 'Montserrat, sans-serif',
-                transition: 'background 0.15s',
+                transition: 'all 0.15s',
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.3)';
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.2)';
               }}
             >
-              View All →
+              Xem tất cả →
             </button>
           </div>
 
-          {/* List */}
-          <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+          {/* List with better scrollbar */}
+          <div 
+            className="notification-scroll"
+            style={{ 
+              maxHeight: 420, 
+              overflowY: 'auto',
+            }}
+          >
             {invitations.length === 0 ? (
               <div
                 style={{
-                  padding: '36px 20px',
+                  padding: '48px 20px',
                   textAlign: 'center',
-                  color: '#9ca3af',
-                  fontSize: '0.88rem',
+                  color: '#94A3B8',
+                  fontSize: 14,
                 }}
               >
-                <div style={{ fontSize: 32, marginBottom: 10 }}>🎉</div>
-                <p style={{ margin: 0, fontWeight: 500 }}>No invitations yet</p>
+                <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🎉</div>
+                <p style={{ margin: 0, fontWeight: 600 }}>Chưa có lời mời nào</p>
+                <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
+                  Lời mời tham gia nhóm sẽ xuất hiện tại đây
+                </p>
               </div>
             ) : (
               invitations.slice(0, 5).map((invitation, idx) => (
                 <div
                   key={invitation.id}
                   style={{
-                    padding: '14px 18px',
+                    padding: '16px 20px',
                     borderBottom:
                       idx < Math.min(invitations.length, 5) - 1
-                        ? '1px solid #f3f4f6'
+                        ? '1px solid #E2E8F0'
                         : 'none',
                     background:
-                      invitation.status === 'pending' ? '#faf5ff' : '#ffffff',
+                      invitation.status === 'pending' 
+                        ? 'linear-gradient(to right, #F5F3FF, #EEF2FF)' 
+                        : '#ffffff',
+                    transition: 'background 0.15s',
                   }}
                 >
                   {/* Top row */}
@@ -284,8 +300,8 @@ export function NotificationBell() {
                         style={{
                           margin: 0,
                           fontWeight: 700,
-                          fontSize: '0.88rem',
-                          color: '#111827',
+                          fontSize: 14,
+                          color: '#1E293B',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -295,23 +311,24 @@ export function NotificationBell() {
                       </p>
                       <p
                         style={{
-                          margin: '2px 0 0',
-                          fontSize: '0.78rem',
-                          color: '#6b7280',
+                          margin: '4px 0 0',
+                          fontSize: 12,
+                          color: '#64748B',
                         }}
                       >
-                        from{' '}
-                        <strong style={{ color: '#990ffa' }}>
+                        từ{' '}
+                        <strong style={{ color: '#6366F1', fontWeight: 600 }}>
                           {invitation.inviterName}
                         </strong>
                       </p>
                     </div>
                     <span
                       style={{
-                        fontSize: '0.72rem',
-                        color: '#9ca3af',
+                        fontSize: 11,
+                        color: '#94A3B8',
                         flexShrink: 0,
                         marginLeft: 8,
+                        fontWeight: 500,
                       }}
                     >
                       {formatDate(invitation.createdAt)}
@@ -322,83 +339,106 @@ export function NotificationBell() {
                   {invitation.message && (
                     <p
                       style={{
-                        margin: '6px 0',
-                        fontSize: '0.78rem',
-                        color: '#6b7280',
-                        background: 'rgba(153,15,250,0.06)',
-                        borderLeft: '2px solid #990ffa',
-                        padding: '4px 8px',
-                        borderRadius: '0 4px 4px 0',
+                        margin: '8px 0',
+                        fontSize: 12,
+                        color: '#475569',
+                        background: 'rgba(99,102,241,0.08)',
+                        borderLeft: '3px solid #6366F1',
+                        padding: '8px 12px',
+                        borderRadius: '0 8px 8px 0',
                         fontStyle: 'italic',
+                        lineHeight: 1.5,
                       }}
                     >
                       &ldquo;{invitation.message}&rdquo;
                     </p>
                   )}
 
-                  {/* Actions */}
+                  {/* Actions with better styling */}
                   {invitation.status === 'pending' ? (
-                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
                       <button
                         onClick={() => handleAccept(invitation.id)}
                         disabled={loading}
                         style={{
                           flex: 1,
-                          padding: '6px 0',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          background:
-                            'linear-gradient(135deg, #990ffa 0%, #7c3aed 100%)',
+                          padding: '8px 0',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
                           color: '#ffffff',
                           border: 'none',
-                          borderRadius: 7,
+                          borderRadius: 8,
                           cursor: loading ? 'not-allowed' : 'pointer',
                           opacity: loading ? 0.6 : 1,
-                          fontFamily: 'Montserrat, sans-serif',
                           transition: 'all 0.15s',
+                          boxShadow: '0 2px 4px rgba(16,185,129,0.2)',
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!loading) {
+                            (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)';
+                            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 8px rgba(16,185,129,0.3)';
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!loading) {
+                            (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
+                            (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 4px rgba(16,185,129,0.2)';
+                          }
                         }}
                       >
-                        ✓ Accept
+                        ✓ Chấp nhận
                       </button>
                       <button
                         onClick={() => handleReject(invitation.id)}
                         disabled={loading}
                         style={{
                           flex: 1,
-                          padding: '6px 0',
-                          fontSize: '0.78rem',
+                          padding: '8px 0',
+                          fontSize: 13,
                           fontWeight: 600,
-                          background: 'transparent',
-                          color: '#e60076',
-                          border: '1.5px solid #e60076',
-                          borderRadius: 7,
+                          background: '#ffffff',
+                          color: '#EF4444',
+                          border: '1.5px solid #EF4444',
+                          borderRadius: 8,
                           cursor: loading ? 'not-allowed' : 'pointer',
                           opacity: loading ? 0.6 : 1,
-                          fontFamily: 'Montserrat, sans-serif',
                           transition: 'all 0.15s',
                         }}
+                        onMouseEnter={(e) => {
+                          if (!loading) {
+                            (e.currentTarget as HTMLButtonElement).style.background = '#FEF2F2';
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!loading) {
+                            (e.currentTarget as HTMLButtonElement).style.background = '#ffffff';
+                          }
+                        }}
                       >
-                        ✕ Decline
+                        ✕ Từ chối
                       </button>
                     </div>
                   ) : (
                     <span
                       style={{
                         display: 'inline-block',
-                        marginTop: 6,
-                        fontSize: '0.72rem',
+                        marginTop: 8,
+                        fontSize: 11,
                         fontWeight: 700,
-                        padding: '2px 8px',
-                        borderRadius: 6,
+                        padding: '4px 10px',
+                        borderRadius: 8,
                         background:
                           invitation.status === 'accepted'
-                            ? 'rgba(16,185,129,0.12)'
-                            : 'rgba(107,114,128,0.12)',
+                            ? 'rgba(16,185,129,0.15)'
+                            : 'rgba(107,114,128,0.15)',
                         color:
                           invitation.status === 'accepted' ? '#059669' : '#6b7280',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
                       }}
                     >
-                      {invitation.status.toUpperCase()}
+                      {invitation.status === 'accepted' ? '✓ Đã chấp nhận' : 'Đã từ chối'}
                     </span>
                   )}
                 </div>
@@ -408,13 +448,55 @@ export function NotificationBell() {
         </div>
       )}
 
-      {/* Backdrop */}
+      {/* Backdrop with blur effect */}
       {isOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, zIndex: 40 }}
+          style={{ 
+            position: 'fixed', 
+            inset: 0, 
+            zIndex: 40,
+            background: 'rgba(0,0,0,0.1)',
+            backdropFilter: 'blur(2px)',
+          }}
           onClick={() => setIsOpen(false)}
         />
       )}
+
+      {/* Global styles for animations and scrollbar */}
+      <style jsx global>{`
+        @keyframes pulse-badge {
+          0%, 100% {
+            box-shadow: 0 3px 8px rgba(239,68,68,0.5), 0 0 0 0 rgba(239,68,68,0.4);
+          }
+          50% {
+            box-shadow: 0 3px 8px rgba(239,68,68,0.5), 0 0 0 6px rgba(239,68,68,0);
+          }
+        }
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .notification-scroll::-webkit-scrollbar {
+          width: 6px;
+        }
+        .notification-scroll::-webkit-scrollbar-track {
+          background: #F1F5F9;
+          border-radius: 10px;
+        }
+        .notification-scroll::-webkit-scrollbar-thumb {
+          background: #CBD5E1;
+          border-radius: 10px;
+        }
+        .notification-scroll::-webkit-scrollbar-thumb:hover {
+          background: #94A3B8;
+        }
+      `}</style>
     </div>
   );
 }
