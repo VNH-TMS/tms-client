@@ -867,7 +867,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         onDrop={() => handleDrop(status)}
         className={isDragOver ? "pbv-drag-over" : ""}
         style={{
-          flex: "1 1 0", minWidth: 240,
+          flex: 1,
           background: isDragOver ? T.primaryLight : "#F8FAFC",
           borderRadius: T.radiusLg, padding: 10,
           border: `2px dashed ${isDragOver ? T.primary : "transparent"}`,
@@ -937,7 +937,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      └──────────┴───────────────────────────────────────────┘
      ================================================================ */
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
 
       {/* ═══════ HEADER ═══════ */}
       <div style={{
@@ -1273,7 +1273,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden",
                 }}>
                   {STATUS_COLS.map((status) => (
-                    <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }}>
+                    <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }} style={{ flex: "1 1 0", minWidth: 240, display: "flex", flexDirection: "column" as const }}>
                       {renderKanbanColumn(status, getTasksByStatus(status))}
                     </div>
                   ))}
