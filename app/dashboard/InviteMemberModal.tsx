@@ -32,6 +32,17 @@ interface PendingApproval {
   createdAt: string;
 }
 
+interface SentInvitation {
+  id: string;
+  inviteeId: string;
+  inviteeName: string;
+  inviterId: string;
+  inviterName: string;
+  status: string;
+  createdAt: string;
+  respondedAt?: string;
+}
+
 interface InviteMemberModalProps {
   groupId: string;
   isOwner: boolean;
@@ -45,7 +56,7 @@ export default function InviteMemberModal({
   onClose,
   theme: T,
 }: InviteMemberModalProps) {
-  const [activeTab, setActiveTab] = useState<'username' | 'link' | 'approvals'>('username');
+  const [activeTab, setActiveTab] = useState<'username' | 'link' | 'sent' | 'approvals'>('username');
   
   // Username search
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,6 +68,11 @@ export default function InviteMemberModal({
   const [inviteLink, setInviteLink] = useState<InviteLinkInfo | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [togglingLink, setTogglingLink] = useState(false);
+
+  // Sent invitations
+  const [sentInvitations, setSentInvitations] = useState<SentInvitation[]>([]);
+  const [loadingSent, setLoadingSent] = useState(false);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   // Pending approvals
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
@@ -72,6 +88,13 @@ export default function InviteMemberModal({
       loadInviteLinkInfo();
     }
   }, [activeTab, isOwner]);
+
+  // Load sent invitations
+  useEffect(() => {
+    if (activeTab === 'sent') {
+      loadSentInvitations();
+    }
+  }, [activeTab]);
 
   // Load pending approvals
   useEffect(() => {
@@ -89,6 +112,35 @@ export default function InviteMemberModal({
       }
     } catch (err) {
       console.error('Failed to load invite link info:', err);
+    }
+  };
+
+  const isPendingInvitation = (status: string) =>
+    status.toLowerCase() === 'pending' || status.toLowerCase() === 'pending_approval';
+
+  const loadSentInvitations = async () => {
+    try {
+      setLoadingSent(true);
+      const res = await fetch(`/api/groups/${groupId}/invitations`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải danh sách lời mời đã gửi');
+      }
+
+      const data = await res.json();
+      // Backend returns { data: [...], count: N }. Only pending invitations
+      // belong in the "Đã gửi" view; processed invitations disappear automatically.
+      const invitations = data.data || data || [];
+      setSentInvitations(
+        Array.isArray(invitations)
+          ? invitations.filter((invitation) => isPendingInvitation(invitation.status))
+          : [],
+      );
+    } catch (err) {
+      console.error('Failed to load sent invitations:', err);
+      setError(err instanceof Error ? err.message : 'Không thể tải danh sách lời mời đã gửi');
+    } finally {
+      setLoadingSent(false);
     }
   };
 
@@ -150,11 +202,39 @@ export default function InviteMemberModal({
       setSuccess(`Đã gửi lời mời đến ${user.displayName || user.username}!`);
       setSearchQuery('');
       setSearchResults([]);
+      // Refresh sent invitations count
+      loadSentInvitations();
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: any) {
       setError(err.message);
     } finally {
       setInviting(false);
+    }
+  };
+
+  const handleCancelInvitation = async (invitationId: string) => {
+    setCancellingId(invitationId);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const res = await fetch(`/api/groups/${groupId}/invitations/${invitationId}/cancel`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Không thể huỷ lời mời');
+      }
+
+      setSuccess('Đã huỷ lời mời');
+      // Remove from list
+      setSentInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -223,6 +303,29 @@ export default function InviteMemberModal({
     }
   };
 
+  const getStatusBadge = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return { label: 'Chờ phản hồi', bg: '#FEF3C7', color: '#92400E' };
+      case 'accepted':
+      case 'approved':
+        return { label: 'Đã chấp nhận', bg: '#D1FAE5', color: '#065F46' };
+      case 'rejected':
+      case 'rejected_by_leader':
+        return { label: 'Đã từ chối', bg: '#FEE2E2', color: '#991B1B' };
+      case 'cancelled':
+        return { label: 'Đã huỷ', bg: '#F1F5F9', color: '#64748B' };
+      case 'expired':
+        return { label: 'Hết hạn', bg: '#F1F5F9', color: '#64748B' };
+      case 'pending_approval':
+        return { label: 'Chờ duyệt', bg: '#EDE9FE', color: '#7C3AED' };
+      default:
+        return { label: status, bg: '#F1F5F9', color: '#64748B' };
+    }
+  };
+
+  const pendingSentCount = sentInvitations.length;
+
   return (
     <div
       style={{
@@ -272,12 +375,12 @@ export default function InviteMemberModal({
           </div>
         )}
 
-        {/* Tabs (Only owner can see all tabs) */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16, borderBottom: `2px solid ${T.border}` }}>
+        {/* Tabs */}
+        <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: `2px solid ${T.border}`, overflowX: 'auto' }}>
           <button
             onClick={() => setActiveTab('username')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 14px',
               background: 'none',
               border: 'none',
               borderBottom: activeTab === 'username' ? `2px solid ${T.primary}` : 'none',
@@ -285,6 +388,8 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'username' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
+              fontSize: 13,
+              whiteSpace: 'nowrap',
             }}
           >
             🔍 Tìm username
@@ -292,7 +397,7 @@ export default function InviteMemberModal({
           <button
             onClick={() => setActiveTab('link')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 14px',
               background: 'none',
               border: 'none',
               borderBottom: activeTab === 'link' ? `2px solid ${T.primary}` : 'none',
@@ -300,15 +405,51 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'link' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
+              fontSize: 13,
+              whiteSpace: 'nowrap',
             }}
           >
             🔗 Link mời
+          </button>
+          <button
+            onClick={() => setActiveTab('sent')}
+            style={{
+              padding: '8px 14px',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'sent' ? `2px solid ${T.primary}` : 'none',
+              color: activeTab === 'sent' ? T.primary : T.textSecondary,
+              fontWeight: activeTab === 'sent' ? 600 : 400,
+              cursor: 'pointer',
+              marginBottom: -2,
+              fontSize: 13,
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            📤 Đã gửi
+            {pendingSentCount > 0 && (
+              <span style={{
+                background: '#F59E0B',
+                color: '#fff',
+                fontSize: 10,
+                fontWeight: 700,
+                padding: '1px 6px',
+                borderRadius: 10,
+                minWidth: 16,
+                textAlign: 'center',
+              }}>
+                {pendingSentCount}
+              </span>
+            )}
           </button>
           {isOwner && (
             <button
               onClick={() => setActiveTab('approvals')}
               style={{
-                padding: '8px 16px',
+                padding: '8px 14px',
                 background: 'none',
                 border: 'none',
                 borderBottom: activeTab === 'approvals' ? `2px solid ${T.primary}` : 'none',
@@ -316,9 +457,28 @@ export default function InviteMemberModal({
                 fontWeight: activeTab === 'approvals' ? 600 : 400,
                 cursor: 'pointer',
                 marginBottom: -2,
+                fontSize: 13,
+                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
               }}
             >
-              📤 Lời mời đã gửi {pendingApprovals.length > 0 && `(${pendingApprovals.length})`}
+              ⏳ Chờ duyệt
+              {pendingApprovals.length > 0 && (
+                <span style={{
+                  background: '#8B5CF6',
+                  color: '#fff',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  padding: '1px 6px',
+                  borderRadius: 10,
+                  minWidth: 16,
+                  textAlign: 'center',
+                }}>
+                  {pendingApprovals.length}
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -474,14 +634,113 @@ export default function InviteMemberModal({
           </div>
         )}
 
-        {/* Pending Approvals Tab (Changed from "Chờ duyệt" to "Lời mời đã gửi") */}
+        {/* Sent Invitations Tab */}
+        {activeTab === 'sent' && (
+          <div>
+            {loadingSent ? (
+              <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>Đang tải...</div>
+            ) : sentInvitations.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 40, color: T.textSecondary }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
+                <div style={{ fontSize: 13 }}>Chưa có lời mời nào được gửi</div>
+              </div>
+            ) : (
+              <div style={{ maxHeight: 400, overflow: 'auto' }}>
+                {sentInvitations.map((invitation) => {
+                  const badge = getStatusBadge(invitation.status);
+                  const isPending = isPendingInvitation(invitation.status);
+                  
+                  return (
+                    <div
+                      key={invitation.id}
+                      style={{
+                        padding: 12,
+                        borderRadius: T.radiusSm,
+                        border: `1px solid ${T.border}`,
+                        marginBottom: 8,
+                        opacity: isPending ? 1 : 0.7,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                            <div style={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: '50%',
+                              background: T.primary,
+                              color: '#fff',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              flexShrink: 0,
+                            }}>
+                              {(invitation.inviteeName || '?').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>
+                                {invitation.inviteeName}
+                              </div>
+                              <div style={{ fontSize: 11, color: T.textMuted }}>
+                                {new Date(invitation.createdAt).toLocaleString('vi-VN')}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{
+                            padding: '3px 8px',
+                            borderRadius: 12,
+                            fontSize: 11,
+                            fontWeight: 600,
+                            background: badge.bg,
+                            color: badge.color,
+                            whiteSpace: 'nowrap',
+                          }}>
+                            {badge.label}
+                          </span>
+                          {isPending && (
+                            <button
+                              onClick={() => handleCancelInvitation(invitation.id)}
+                              disabled={cancellingId === invitation.id}
+                              title="Huỷ lời mời"
+                              style={{
+                                padding: '4px 10px',
+                                background: 'none',
+                                border: `1px solid #EF4444`,
+                                borderRadius: T.radiusSm,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                color: '#EF4444',
+                                cursor: 'pointer',
+                                opacity: cancellingId === invitation.id ? 0.5 : 1,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {cancellingId === invitation.id ? '...' : '✕ Huỷ'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Pending Approvals Tab */}
         {activeTab === 'approvals' && (
           <div>
             {loadingApprovals ? (
               <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>Đang tải...</div>
             ) : pendingApprovals.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>
-                Chưa có lời mời nào được gửi
+              <div style={{ textAlign: 'center', padding: 40, color: T.textSecondary }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>📋</div>
+                <div style={{ fontSize: 13 }}>Không có lời mời nào chờ duyệt</div>
               </div>
             ) : (
               <div style={{ maxHeight: 400, overflow: 'auto' }}>

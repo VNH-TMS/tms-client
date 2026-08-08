@@ -937,7 +937,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      └──────────┴───────────────────────────────────────────┘
      ================================================================ */
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
 
       {/* ═══════ HEADER ═══════ */}
       <div style={{
@@ -1040,7 +1040,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       </div>
 
       {/* ═══════ BODY: Sidebar + Main ═══════ */}
-      <div style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
+      <div style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative", minHeight: 0 }}>
 
         {/* ─── LEFT SIDEBAR: Projects ─── */}
         {showSidebar && (
@@ -1149,7 +1149,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         </button>
 
         {/* ─── MAIN AREA: Kanban ─── */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
 
           {selectedProject ? (
             <>
@@ -1270,7 +1270,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 </>
               ) : (
                 <div style={{
-                  flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden",
+                  flex: 1, display: "flex", gap: 12, padding: 16, overflowX: "auto", overflowY: "hidden", minHeight: 0,
                 }}>
                   {STATUS_COLS.map((status) => (
                     <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }} style={{ flex: "1 1 0", minWidth: 240, display: "flex", flexDirection: "column" as const }}>
