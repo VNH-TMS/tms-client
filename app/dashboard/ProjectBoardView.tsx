@@ -1277,7 +1277,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 </>
               ) : (
                 <div style={{
-                  flex: 1, height: "100%", display: "flex", gap: 12, overflowX: "auto", overflowY: "hidden", minHeight: 0,
+                  flex: 1, height: "100%", display: "flex", gap: 12, padding: 16, boxSizing: "border-box",
+                  overflowX: "auto", overflowY: "hidden", minHeight: 0,
                 }}>
                   {STATUS_COLS.map((status) => (
                     <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }} style={{ flex: "1 1 0", minWidth: 240, height: "100%", display: "flex", flexDirection: "column" as const }}>
