@@ -871,7 +871,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           background: isDragOver ? T.primaryLight : "#F8FAFC",
           borderRadius: T.radiusLg, padding: 10,
           border: `2px dashed ${isDragOver ? T.primary : "transparent"}`,
-          transition: T.transition, display: "flex", flexDirection: "column",
+          transition: T.transition,
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          minHeight: 0,
         }}
       >
         {/* Column header */}
@@ -890,7 +894,10 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         </div>
 
         {/* Cards */}
-        <div className="pbv-scroll" style={{ flex: 1, overflowY: "auto", paddingRight: 2 }}>
+        <div
+          className="pbv-scroll"
+          style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingRight: 2 }}
+        >
           {tasks.length === 0 ? (
             <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 11, fontStyle: "italic" }}>
               Kéo thả task vào đây
