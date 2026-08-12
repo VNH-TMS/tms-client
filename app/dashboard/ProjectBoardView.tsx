@@ -944,7 +944,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      └──────────┴───────────────────────────────────────────┘
      ================================================================ */
   return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
 
       {/* ═══════ HEADER ═══════ */}
       <div style={{
@@ -1156,7 +1156,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         </button>
 
         {/* ─── MAIN AREA: Kanban ─── */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0, height: "100%" }}>
 
           {selectedProject ? (
             <>
