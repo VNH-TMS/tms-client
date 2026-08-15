@@ -1,0 +1,309 @@
+'use client';
+
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createChatMessage,
+  getChatMessages,
+  getChatRooms,
+} from '@/lib/api/chat';
+import { useChatSocket } from '@/lib/hooks/useChatSocket';
+import type { ChatMessage, ChatRoom, ChatTypingEvent } from '@/lib/types/chat';
+import styles from './ChatPanel.module.css';
+
+function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
+  if (messages.some((existing) => existing.id === message.id)) return messages;
+  return [...messages, message].sort(
+    (first, second) =>
+      new Date(first.createdAt).getTime() - new Date(second.createdAt).getTime(),
+  );
+}
+
+function formatTime(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
+}
+
+function getCurrentUserId(): string | null {
+  const tokenNames = ['tms_id_token', 'tms_access_token'];
+
+  for (const tokenName of tokenNames) {
+    const cookie = document.cookie
+      .split('; ')
+      .find((value) => value.startsWith(`${tokenName}=`));
+    if (!cookie) continue;
+
+    try {
+      const token = cookie.split('=').slice(1).join('=');
+      const payload = JSON.parse(
+        atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')),
+      ) as { sub?: string; user_id?: string };
+
+      return payload.sub ?? payload.user_id ?? null;
+    } catch {
+      // Try the next available identity token.
+    }
+  }
+
+  return null;
+}
+
+export function ChatPanel({ userName }: { userName: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTypingRef = useRef(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
+
+  const onMessage = useCallback((message: ChatMessage) => {
+    if (message.roomId === selectedRoomId) {
+      setMessages((current) => appendMessage(current, message));
+    }
+    setRooms((current) =>
+      current
+        .map((room) =>
+          room.id === message.roomId
+            ? { ...room, updatedAt: message.createdAt, lastMessage: message }
+            : room,
+        )
+        .sort(
+          (first, second) =>
+            new Date(second.updatedAt).getTime() - new Date(first.updatedAt).getTime(),
+        ),
+    );
+  }, [selectedRoomId]);
+
+  const onTyping = useCallback((event: ChatTypingEvent) => {
+    if (event.roomId !== selectedRoomId || event.userId === currentUserId) return;
+    setTypingUsers((current) => {
+      const next = { ...current };
+      if (event.isTyping) next[event.userId] = event.userName;
+      else delete next[event.userId];
+      return next;
+    });
+  }, [currentUserId, selectedRoomId]);
+
+  useEffect(() => {
+    setCurrentUserId(getCurrentUserId());
+  }, []);
+
+  const { isConnected, sendMessage, setTyping } = useChatSocket({
+    roomId: isOpen ? selectedRoomId : null,
+    enabled: isOpen,
+    onMessage,
+    onTyping,
+  });
+
+  const loadRooms = useCallback(async () => {
+    setError(null);
+    try {
+      const nextRooms = await getChatRooms();
+      setRooms(nextRooms);
+      setSelectedRoomId((current) =>
+        current && nextRooms.some((room) => room.id === current)
+          ? current
+          : nextRooms[0]?.id ?? null,
+      );
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load chats');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) void loadRooms();
+  }, [isOpen, loadRooms]);
+
+  useEffect(() => {
+    if (!selectedRoomId || !isOpen) {
+      setMessages([]);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    void getChatMessages(selectedRoomId)
+      .then((page) => {
+        if (!cancelled) setMessages(page.messages);
+      })
+      .catch((loadError) => {
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load messages');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      setTypingUsers({});
+    };
+  }, [isOpen, selectedRoomId]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, typingUsers]);
+
+  useEffect(
+    () => () => {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    },
+    [],
+  );
+
+  const handleDraftChange = (value: string) => {
+    setDraft(value);
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      setTyping(true);
+    }
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => {
+      isTypingRef.current = false;
+      setTyping(false);
+    }, 1200);
+  };
+
+  const stopTyping = () => {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    if (isTypingRef.current) {
+      isTypingRef.current = false;
+      setTyping(false);
+    }
+  };
+
+  const handleSend = async (event: FormEvent) => {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!content || !selectedRoomId || isSending) return;
+
+    setIsSending(true);
+    setError(null);
+    stopTyping();
+    try {
+      const message = isConnected
+        ? await sendMessage(content)
+        : await createChatMessage(selectedRoomId, content);
+      setMessages((current) => appendMessage(current, message));
+      setDraft('');
+    } catch (sendError) {
+      setError(sendError instanceof Error ? sendError.message : 'Unable to send message');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const typingLabel = Object.values(typingUsers).join(', ');
+
+  return (
+    <aside className={styles.container}>
+      <button
+        type="button"
+        className={styles.toggle}
+        onClick={() => setIsOpen((current) => !current)}
+        aria-expanded={isOpen}
+        aria-controls="chat-panel"
+      >
+        <span>💬</span> Chat
+        {isOpen && <span className={isConnected ? styles.online : styles.offline} />}
+      </button>
+
+      {isOpen && (
+        <section id="chat-panel" className={styles.panel} aria-label="Realtime chat">
+          <header className={styles.panelHeader}>
+            <div>
+              <strong>Messages</strong>
+              <p>{isConnected ? 'Connected' : 'Connecting…'}</p>
+            </div>
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
+              ×
+            </button>
+          </header>
+
+          {error && <p className={styles.error}>{error}</p>}
+
+          <div className={styles.content}>
+            <nav className={styles.roomList} aria-label="Chat rooms">
+              {rooms.length === 0 ? (
+                <p className={styles.empty}>No conversations yet.</p>
+              ) : (
+                rooms.map((room) => (
+                  <button
+                    type="button"
+                    key={room.id}
+                    className={room.id === selectedRoomId ? styles.roomActive : styles.room}
+                    onClick={() => setSelectedRoomId(room.id)}
+                  >
+                    <strong>{room.name}</strong>
+                    <span>{room.lastMessage?.content || `${room.memberCount} members`}</span>
+                  </button>
+                ))
+              )}
+            </nav>
+
+            <div className={styles.conversation}>
+              {selectedRoom ? (
+                <>
+                  <div className={styles.conversationHeader}>
+                    <strong>{selectedRoom.name}</strong>
+                    <span>{selectedRoom.memberCount} members</span>
+                  </div>
+                  <div className={styles.messages}>
+                    {isLoading ? (
+                      <p className={styles.empty}>Loading messages…</p>
+                    ) : messages.length === 0 ? (
+                      <p className={styles.empty}>Start the conversation.</p>
+                    ) : (
+                      messages.map((message) => (
+                        <article
+                          key={message.id}
+                          className={
+                            message.senderId === currentUserId
+                              ? styles.messageOwn
+                              : styles.message
+                          }
+                        >
+                          <p>{message.content}</p>
+                          <time>{formatTime(message.createdAt)}</time>
+                        </article>
+                      ))
+                    )}
+                    {typingLabel && <p className={styles.typing}>{typingLabel} is typing…</p>}
+                    <div ref={bottomRef} />
+                  </div>
+                  <form className={styles.composer} onSubmit={handleSend}>
+                    <input
+                      value={draft}
+                      onChange={(event) => handleDraftChange(event.target.value)}
+                      onBlur={stopTyping}
+                      placeholder="Write a message…"
+                      maxLength={4000}
+                      disabled={isSending}
+                    />
+                    <button type="submit" disabled={!draft.trim() || isSending}>
+                      Send
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <p className={styles.empty}>Select a conversation.</p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+    </aside>
+  );
+}

@@ -1,8 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { GroupInvitation } from '@/lib/types/invitation';
+import {
+  useNotificationSocket,
+  type RealtimeNotification,
+} from '@/lib/hooks/useNotificationSocket';
 
 const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
   <svg
@@ -30,6 +34,27 @@ export function NotificationBell() {
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  // Get auth info from cookie/session
+  useEffect(() => {
+    try {
+      const cookies: Record<string, string> = {};
+      document.cookie.split(';').forEach((c) => {
+        const eqIdx = c.indexOf('=');
+        if (eqIdx > 0) {
+          const k = c.substring(0, eqIdx).trim();
+          const v = c.substring(eqIdx + 1).trim();
+          cookies[k] = v;
+        }
+      });
+      if (cookies['user_id']) setUserId(cookies['user_id']);
+      if (cookies['token']) setToken(cookies['token']);
+    } catch {
+      // Auth cookies not available - WebSocket won't connect
+    }
+  }, []);
 
   const fetchInvitations = async () => {
     try {
@@ -43,12 +68,37 @@ export function NotificationBell() {
     }
   };
 
+  // Handle realtime notification via WebSocket
+  const handleRealtimeNotification = useCallback(
+    (notification: RealtimeNotification) => {
+      // When we receive a realtime notification, refresh the invitations list
+      if (
+        notification.type === 'GROUP_INVITATION' ||
+        notification.type === 'INVITATION_ACCEPTED' ||
+        notification.type === 'INVITATION_REJECTED'
+      ) {
+        fetchInvitations();
+      }
+    },
+    [],
+  );
+
+  // Connect to notification WebSocket
+  const { isConnected } = useNotificationSocket({
+    userId,
+    token,
+    onNotification: handleRealtimeNotification,
+    enabled: !!userId && !!token,
+  });
+
   useEffect(() => {
     fetchInvitations();
-    // Poll every 5 seconds for real-time updates
-    const interval = setInterval(fetchInvitations, 5000);
+    // If WebSocket is connected, poll less frequently (fallback every 30s)
+    // If not connected, poll every 5s as before
+    const pollInterval = isConnected ? 30000 : 5000;
+    const interval = setInterval(fetchInvitations, pollInterval);
     return () => clearInterval(interval);
-  }, []);
+  }, [isConnected]);
 
   const pendingCount = invitations.filter((inv) => inv.status === 'pending').length;
 

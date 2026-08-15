@@ -7,6 +7,7 @@ import { joinGroup } from "../../lib/services/groupService";
 import TasksBoard from "./TasksBoard";
 import GroupsBoard from "./GroupsBoard";
 import { NotificationBell } from "../components/NotificationBell";
+import ChatPanel from "../components/ChatPanel";
 import styles from "./DashboardLayout.module.css";
 
 type ViewType = "tasks" | "groups";
@@ -332,6 +333,9 @@ function DashboardInner() {
       <main className={styles.body}>
         {activeView === "tasks" ? <TasksBoard /> : <GroupsBoard />}
       </main>
+
+      {/* Chat Panel - floating bottom-right */}
+      <ChatPanel />
 
       {/* Footer */}
       <footer className={styles.footer}>

@@ -1,0 +1,68 @@
+import type {
+  ChatMessage,
+  ChatMessagePage,
+  ChatRoom,
+  ChatSocketTicket,
+} from '@/lib/types/chat';
+
+interface ApiErrorPayload {
+  error?: string;
+  message?: string | string[];
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/chat${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...init?.headers,
+    },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+    const message = Array.isArray(payload.message)
+      ? payload.message.join(', ')
+      : payload.message || payload.error || 'Chat request failed';
+    throw new Error(message);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export function getChatRooms(): Promise<ChatRoom[]> {
+  return request<ChatRoom[]>('/rooms');
+}
+
+export function getChatMessages(
+  roomId: string,
+  cursor?: string,
+): Promise<ChatMessagePage> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return request<ChatMessagePage>(`/rooms/${encodeURIComponent(roomId)}/messages${query}`);
+}
+
+export function createChatRoom(
+  name: string,
+  memberIds: string[],
+): Promise<ChatRoom> {
+  return request<ChatRoom>('/rooms', {
+    method: 'POST',
+    body: JSON.stringify({ name, memberIds }),
+  });
+}
+
+export function createChatMessage(
+  roomId: string,
+  content: string,
+): Promise<ChatMessage> {
+  return request<ChatMessage>(`/rooms/${encodeURIComponent(roomId)}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  });
+}
+
+export function getChatSocketTicket(): Promise<ChatSocketTicket> {
+  return request<ChatSocketTicket>('/socket-ticket', { method: 'POST' });
+}
