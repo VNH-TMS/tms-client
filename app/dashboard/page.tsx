@@ -7,7 +7,7 @@ import { joinGroup } from "../../lib/services/groupService";
 import TasksBoard from "./TasksBoard";
 import GroupsBoard from "./GroupsBoard";
 import { NotificationBell } from "../components/NotificationBell";
-import ChatPanel from "../components/ChatPanel";
+import { ChatPanel } from "../components/ChatPanel";
 import styles from "./DashboardLayout.module.css";
 
 type ViewType = "tasks" | "groups";
@@ -335,7 +335,7 @@ function DashboardInner() {
       </main>
 
       {/* Chat Panel - floating bottom-right */}
-      <ChatPanel />
+      <ChatPanel userName={userName} />
 
       {/* Footer */}
       <footer className={styles.footer}>
