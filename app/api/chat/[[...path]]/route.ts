@@ -6,7 +6,7 @@ import {
 } from '@/lib/api-utils';
 
 const CHAT_SERVICE_URL =
-  process.env.CHAT_SERVICE_URL || 'http://localhost:3060';
+  process.env.CHAT_SERVICE_URL || 'http://tms-chat:3050';
 
 const CHAT_PATH = /^\/(?:rooms|socket-ticket)(?:\/[A-Za-z0-9_-]+(?:\/messages)?)?$/;
 
