@@ -2,6 +2,7 @@ export interface ChatMessage {
   id: string;
   roomId: string;
   senderId: string;
+  senderName: string | null;
   content: string;
   messageType: string;
   isEdited: boolean;

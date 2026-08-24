@@ -1,13 +1,17 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { getChatSocketTicket } from '@/lib/api/chat';
-import type { ChatMessage, ChatTypingEvent } from '@/lib/types/chat';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { io, Socket } from "socket.io-client";
+import { getChatSocketTicket } from "@/lib/api/chat";
+import type { ChatMessage, ChatTypingEvent } from "@/lib/types/chat";
 
 interface SocketResult {
   ok: boolean;
   error?: string;
+}
+
+interface JoinRoomResult extends SocketResult {
+  roomId?: string;
 }
 
 interface UseChatSocketOptions {
@@ -20,7 +24,7 @@ interface UseChatSocketOptions {
 function chatSocketUrl(): string {
   return (
     process.env.NEXT_PUBLIC_CHAT_SOCKET_URL ||
-    (typeof window === 'undefined' ? '' : window.location.origin)
+    (typeof window === "undefined" ? "" : window.location.origin)
   );
 }
 
@@ -35,6 +39,7 @@ export function useChatSocket({
   const onMessageRef = useRef(onMessage);
   const onTypingRef = useRef(onTyping);
   const [isConnected, setIsConnected] = useState(false);
+  const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
 
   useEffect(() => {
     roomRef.current = roomId;
@@ -54,7 +59,7 @@ export function useChatSocket({
     let disposed = false;
     const socket = io(`${chatSocketUrl()}/chat`, {
       autoConnect: false,
-      transports: ['websocket', 'polling'],
+      transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 5,
       auth: async (callback) => {
@@ -68,20 +73,20 @@ export function useChatSocket({
     });
 
     socketRef.current = socket;
-    socket.on('connect', () => {
+    socket.on("connect", () => {
       if (disposed) return;
       setIsConnected(true);
-      if (roomRef.current) {
-        socket.emit('chat:join-room', { roomId: roomRef.current });
+    });
+    socket.on("disconnect", () => {
+      if (!disposed) {
+        setIsConnected(false);
+        setJoinedRoomId(null);
       }
     });
-    socket.on('disconnect', () => {
-      if (!disposed) setIsConnected(false);
-    });
-    socket.on('chat:message', (message: ChatMessage) => {
+    socket.on("chat:message", (message: ChatMessage) => {
       onMessageRef.current(message);
     });
-    socket.on('chat:typing', (event: ChatTypingEvent) => {
+    socket.on("chat:typing", (event: ChatTypingEvent) => {
       onTypingRef.current?.(event);
     });
     socket.connect();
@@ -96,10 +101,24 @@ export function useChatSocket({
 
   useEffect(() => {
     const socket = socketRef.current;
-    if (!socket?.connected || !roomId) return;
-    socket.emit('chat:join-room', { roomId });
+    setJoinedRoomId(null);
+    if (!socket || !roomId) return;
+
+    const joinRoom = () => {
+      socket
+        .timeout(10000)
+        .emit("chat:join-room", { roomId }, (error: Error | null, result: JoinRoomResult) => {
+          if (!error && result?.ok && result.roomId === roomId) {
+            setJoinedRoomId(roomId);
+          }
+        });
+    };
+
+    if (socket.connected) joinRoom();
+    socket.on("connect", joinRoom);
     return () => {
-      socket.emit('chat:leave-room', { roomId });
+      socket.off("connect", joinRoom);
+      if (socket.connected) socket.emit("chat:leave-room", { roomId });
     };
   }, [roomId]);
 
@@ -108,35 +127,42 @@ export function useChatSocket({
       new Promise((resolve, reject) => {
         const socket = socketRef.current;
         if (!roomId || !socket?.connected) {
-          reject(new Error('Chat connection is not available'));
+          reject(new Error("Chat connection is not available"));
           return;
         }
 
-        socket.timeout(10000).emit(
-          'chat:send-message',
-          { roomId, content },
-          (error: Error | null, result: SocketResult & { message?: ChatMessage }) => {
-            if (error) {
-              reject(new Error('Message delivery timed out'));
-            } else if (!result?.ok || !result.message) {
-              reject(new Error(result?.error || 'Unable to send message'));
-            } else {
-              resolve(result.message);
+        socket
+          .timeout(10000)
+          .emit(
+            "chat:send-message",
+            { roomId, content },
+            (error: Error | null, result: SocketResult & { message?: ChatMessage }) => {
+              if (error) {
+                reject(new Error("Message delivery timed out"));
+              } else if (!result?.ok || !result.message) {
+                reject(new Error(result?.error || "Unable to send message"));
+              } else {
+                resolve(result.message);
+              }
             }
-          },
-        );
+          );
       }),
-    [roomId],
+    [roomId]
   );
 
   const setTyping = useCallback(
     (isTyping: boolean) => {
       if (roomId && socketRef.current?.connected) {
-        socketRef.current.emit('chat:typing', { roomId, isTyping });
+        socketRef.current.emit("chat:typing", { roomId, isTyping });
       }
     },
-    [roomId],
+    [roomId]
   );
 
-  return { isConnected, sendMessage, setTyping };
+  return {
+    isConnected,
+    isRoomReady: joinedRoomId === roomId,
+    sendMessage,
+    setTyping,
+  };
 }
