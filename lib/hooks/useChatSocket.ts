@@ -16,6 +16,7 @@ interface JoinRoomResult extends SocketResult {
 
 interface UseChatSocketOptions {
   roomId: string | null;
+  allRoomIds?: string[];
   enabled?: boolean;
   onMessage: (message: ChatMessage) => void;
   onTyping?: (event: ChatTypingEvent) => void;
@@ -24,12 +25,14 @@ interface UseChatSocketOptions {
 function chatSocketUrl(): string {
   return (
     process.env.NEXT_PUBLIC_CHAT_SOCKET_URL ||
+    process.env.NEXT_PUBLIC_CHAT_WS_URL ||
     (typeof window === "undefined" ? "" : window.location.origin)
   );
 }
 
 export function useChatSocket({
   roomId,
+  allRoomIds = [],
   enabled = true,
   onMessage,
   onTyping,
@@ -99,6 +102,32 @@ export function useChatSocket({
     };
   }, [enabled]);
 
+  // Join ALL rooms so we receive real-time messages from every room
+  const allRoomIdsKey = allRoomIds.join(",");
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || allRoomIds.length === 0) return;
+
+    const joinAllRooms = () => {
+      for (const rid of allRoomIds) {
+        socket.timeout(10000).emit(
+          "chat:join-room",
+          { roomId: rid },
+          () => {
+            // silently join; we track selected room separately
+          }
+        );
+      }
+    };
+
+    if (socket.connected) joinAllRooms();
+    socket.on("connect", joinAllRooms);
+    return () => {
+      socket.off("connect", joinAllRooms);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allRoomIdsKey]);
+
   useEffect(() => {
     const socket = socketRef.current;
     setJoinedRoomId(null);
@@ -117,8 +146,9 @@ export function useChatSocket({
     if (socket.connected) joinRoom();
     socket.on("connect", joinRoom);
     return () => {
+      // Keep the old room subscribed: the all-room effect owns room membership
+      // so unread messages are still received after changing the active room.
       socket.off("connect", joinRoom);
-      if (socket.connected) socket.emit("chat:leave-room", { roomId });
     };
   }, [roomId]);
 

@@ -31,6 +31,7 @@ export function ChatPanel({ userName }: { userName: string }) {
   const [error, setError] = useState<string | null>(null);
   const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -39,8 +40,14 @@ export function ChatPanel({ userName }: { userName: string }) {
 
   const onMessage = useCallback(
     (message: ChatMessage) => {
-      if (message.roomId === selectedRoomId) {
+      if (isOpen && message.roomId === selectedRoomId) {
         setMessages((current) => appendMessage(current, message));
+      } else if (message.senderId !== currentUserId) {
+        // Message arrived outside the active conversation from another user: increment unread
+        setUnreadCounts((current) => ({
+          ...current,
+          [message.roomId]: (current[message.roomId] || 0) + 1,
+        }));
       }
       setRooms((current) =>
         current
@@ -55,7 +62,7 @@ export function ChatPanel({ userName }: { userName: string }) {
           )
       );
     },
-    [selectedRoomId]
+    [isOpen, selectedRoomId, currentUserId]
   );
 
   const onTyping = useCallback(
@@ -91,9 +98,12 @@ export function ChatPanel({ userName }: { userName: string }) {
     };
   }, []);
 
+  const allRoomIds = rooms.map((room) => room.id);
+
   const { isConnected, isRoomReady, sendMessage, setTyping } = useChatSocket({
-    roomId: isOpen ? selectedRoomId : null,
-    enabled: isOpen,
+    roomId: selectedRoomId,
+    allRoomIds,
+    enabled: true,
     onMessage,
     onTyping,
   });
@@ -114,6 +124,10 @@ export function ChatPanel({ userName }: { userName: string }) {
   }, []);
 
   useEffect(() => {
+    void loadRooms();
+  }, [loadRooms]);
+
+  useEffect(() => {
     if (isOpen) void loadRooms();
   }, [isOpen, loadRooms]);
 
@@ -122,6 +136,14 @@ export function ChatPanel({ userName }: { userName: string }) {
       setMessages([]);
       return;
     }
+
+    // Clear unread count when switching to this room
+    setUnreadCounts((current) => {
+      if (!current[selectedRoomId]) return current;
+      const next = { ...current };
+      delete next[selectedRoomId];
+      return next;
+    });
 
     let cancelled = false;
     setIsLoading(true);
@@ -204,6 +226,9 @@ export function ChatPanel({ userName }: { userName: string }) {
 
   const typingLabel = Object.values(typingUsers).join(", ");
 
+  // Total unread count for badge on toggle button
+  const totalUnread = Object.values(unreadCounts).reduce((sum, n) => sum + n, 0);
+
   return (
     <aside className={styles.container}>
       <button
@@ -212,9 +237,12 @@ export function ChatPanel({ userName }: { userName: string }) {
         onClick={() => setIsOpen((current) => !current)}
         aria-expanded={isOpen}
         aria-controls="chat-panel"
+        title="Chat"
       >
-        <span>💬</span> Chat
-        {isOpen && <span className={isConnected ? styles.online : styles.offline} />}
+        <span>💬</span>
+        {totalUnread > 0 && !isOpen && (
+          <span className={styles.badge}>{totalUnread > 99 ? "99+" : totalUnread}</span>
+        )}
       </button>
 
       {isOpen && (
@@ -222,7 +250,7 @@ export function ChatPanel({ userName }: { userName: string }) {
           <header className={styles.panelHeader}>
             <div>
               <strong>Messages</strong>
-              <p>{isConnected ? "Connected" : "Connecting…"}</p>
+              <p>{isConnected ? "Online" : "Connecting…"}</p>
             </div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
               ×
@@ -236,17 +264,30 @@ export function ChatPanel({ userName }: { userName: string }) {
               {rooms.length === 0 ? (
                 <p className={styles.empty}>No conversations yet.</p>
               ) : (
-                rooms.map((room) => (
-                  <button
-                    type="button"
-                    key={room.id}
-                    className={room.id === selectedRoomId ? styles.roomActive : styles.room}
-                    onClick={() => setSelectedRoomId(room.id)}
-                  >
-                    <strong>{room.name}</strong>
-                    <span>{room.lastMessage?.content || `${room.memberCount} members`}</span>
-                  </button>
-                ))
+                rooms.map((room) => {
+                  const roomUnread = unreadCounts[room.id] || 0;
+                  const preview = room.lastMessage
+                    ? `${room.lastMessage.senderName || "Member"}: ${room.lastMessage.content}`
+                    : `${room.memberCount} members`;
+                  return (
+                    <button
+                      type="button"
+                      key={room.id}
+                      className={room.id === selectedRoomId ? styles.roomActive : styles.room}
+                      onClick={() => setSelectedRoomId(room.id)}
+                    >
+                      <div className={styles.roomHeader}>
+                        <strong>{room.name}</strong>
+                        {roomUnread > 0 && (
+                          <span className={styles.roomBadge}>
+                            {roomUnread > 99 ? "99+" : roomUnread}
+                          </span>
+                        )}
+                      </div>
+                      <span>{preview}</span>
+                    </button>
+                  );
+                })
               )}
             </nav>
 

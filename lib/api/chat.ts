@@ -64,5 +64,5 @@ export function createChatMessage(
 }
 
 export function getChatSocketTicket(): Promise<ChatSocketTicket> {
-  return request<ChatSocketTicket>('/socket-ticket', { method: 'POST' });
+  return request<ChatSocketTicket>('/socket-ticket');
 }

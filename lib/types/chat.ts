@@ -19,7 +19,8 @@ export interface ChatRoom {
   createdAt: string;
   updatedAt: string;
   memberCount: number;
-  lastMessage: Pick<ChatMessage, 'id' | 'content' | 'senderId' | 'createdAt'> | null;
+  lastMessage: Pick<ChatMessage, 'id' | 'content' | 'senderId' | 'senderName' | 'createdAt'> | null;
+  unreadCount?: number;
 }
 
 export interface ChatMessagePage {

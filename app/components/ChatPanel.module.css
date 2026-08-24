@@ -6,16 +6,20 @@
 }
 
 .toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 0;
   border: 0;
-  border-radius: 999px;
-  padding: 12px 18px;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   color: #fff;
   background: #2563eb;
   box-shadow: 0 8px 24px rgb(37 99 235 / 35%);
-  font-weight: 700;
+  font-size: 22px;
   cursor: pointer;
 }
 
@@ -25,6 +29,8 @@
   bottom: 56px;
   width: min(760px, calc(100vw - 32px));
   height: min(600px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid #dbeafe;
   border-radius: 16px;
@@ -40,6 +46,7 @@
 }
 
 .panelHeader {
+  flex-shrink: 0;
   padding: 14px 18px;
   color: #fff;
   background: #1d4ed8;
@@ -65,7 +72,8 @@
 .content {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  height: calc(100% - 66px);
+  flex: 1;
+  min-height: 0;
 }
 
 .roomList {
@@ -95,14 +103,65 @@
 }
 
 .room strong,
-.room span {
+.roomActive strong,
+.room span,
+.roomActive span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.room span {
+.roomHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.roomHeader strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.roomBadge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.room span,
+.roomActive span {
   margin-top: 4px;
   color: #64748b;
 }
@@ -111,9 +170,11 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .conversationHeader {
+  flex-shrink: 0;
   padding: 12px 16px;
   border-bottom: 1px solid #e2e8f0;
 }
@@ -190,6 +251,7 @@
 }
 
 .composer {
+  flex-shrink: 0;
   display: flex;
   gap: 8px;
   border-top: 1px solid #e2e8f0;
