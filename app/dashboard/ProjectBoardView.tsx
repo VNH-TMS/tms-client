@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
 import { NotificationBell } from "../components/NotificationBell";
+import { ChatPanel } from "../components/ChatPanel";
 import InviteMemberModal from "./InviteMemberModal";
 
 /* ================================================================
@@ -994,6 +995,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             )}
           </div>
 
+          <ChatPanel userName="User" />
           <NotificationBell />
 
           {isOwner && (

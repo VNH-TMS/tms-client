@@ -888,9 +888,18 @@
   margin-top: -2px;
 }
 
-/* Hide desktop header actions on mobile */
 @media (max-width: 640px) {
   .headerActions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .headerActions .refreshBtn {
+    display: none;
+  }
+
+  .headerActions .createBtn {
     display: none;
   }
 

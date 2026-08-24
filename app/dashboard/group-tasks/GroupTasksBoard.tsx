@@ -12,6 +12,8 @@ import {
   getGroupDetails,
   getUsersByIds,
 } from "@/lib/services/groupService";
+import { ChatPanel } from "@/app/components/ChatPanel";
+import { NotificationBell } from "@/app/components/NotificationBell";
 import styles from "./GroupTasksBoard.module.css";
 
 type ColumnType = "todo" | "processing" | "pending" | "done";
@@ -636,6 +638,8 @@ export default function GroupTasksBoard() {
           <p>Nhóm: {groupName || "..."} • {isMobile ? "Chọn tab để xem task" : "Kéo thả task giữa các cột để thay đổi trạng thái"}</p>
         </div>
         <div className={styles.headerActions}>
+          <ChatPanel userName={staffName || "User"} />
+          <NotificationBell />
           <button onClick={() => loadData()} className={styles.refreshBtn} title="Làm mới">↻</button>
           <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
             + Tạo task mới

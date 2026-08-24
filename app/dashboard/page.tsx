@@ -285,8 +285,9 @@ function DashboardInner() {
             </button>
           </nav>
 
-          {/* Notification Bell */}
-          <div style={{ marginLeft: 'auto', marginRight: '12px' }}>
+          {/* Realtime actions */}
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "12px" }}>
+            <ChatPanel userName={userName} />
             <NotificationBell />
           </div>
 
@@ -333,9 +334,6 @@ function DashboardInner() {
       <main className={styles.body}>
         {activeView === "tasks" ? <TasksBoard /> : <GroupsBoard />}
       </main>
-
-      {/* Chat Panel - floating bottom-right */}
-      <ChatPanel userName={userName} />
 
       {/* Footer */}
       <footer className={styles.footer}>
