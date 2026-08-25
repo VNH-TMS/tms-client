@@ -1,12 +1,11 @@
 .container {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
+  position: relative;
   z-index: 200;
-  pointer-events: none;
+  flex-shrink: 0;
 }
 
 .containerOpen {
+  position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
@@ -22,28 +21,24 @@
 }
 
 .toggle {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(135deg, #990ffa, #7c3aed);
-  box-shadow: 0 10px 26px rgb(124 58 237 / 38%);
+  color: #64748b;
+  background: transparent;
   cursor: pointer;
-  pointer-events: auto;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
 .toggle svg {
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -52,6 +47,7 @@
 }
 
 .containerOpen .toggle {
+  position: absolute;
   top: 18px;
   right: 18px;
   bottom: auto;
@@ -64,8 +60,8 @@
 }
 
 .toggle:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgb(124 58 237 / 45%);
+  color: #6366f1;
+  transform: scale(1.1);
 }
 
 .backdrop {
@@ -390,8 +386,8 @@
   background: #f59e0b;
 }
 
-@media (max-width: 768px) {
-  /* Keep the dashboard action inside its header action group on touch devices. */
+@media (max-width: 1024px) {
+  /* The trigger navigates to the dedicated /chat page on narrow displays. */
   .container:not(.fullPage) {
     position: relative;
     right: auto;

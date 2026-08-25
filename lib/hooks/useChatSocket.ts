@@ -42,6 +42,7 @@ export function useChatSocket({
   const onMessageRef = useRef(onMessage);
   const onTypingRef = useRef(onTyping);
   const [isConnected, setIsConnected] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export function useChatSocket({
     let disposed = false;
     const socket = io(`${chatSocketUrl()}/chat`, {
       autoConnect: false,
+      path: "/socket.io",
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 5,
@@ -79,11 +81,21 @@ export function useChatSocket({
     socket.on("connect", () => {
       if (disposed) return;
       setIsConnected(true);
+      setConnectionError(null);
     });
-    socket.on("disconnect", () => {
+    socket.on("connect_error", (error: Error) => {
+      if (!disposed) {
+        setIsConnected(false);
+        setConnectionError(error.message || "Unable to connect to realtime chat");
+      }
+    });
+    socket.on("disconnect", (reason: string) => {
       if (!disposed) {
         setIsConnected(false);
         setJoinedRoomId(null);
+        if (reason === "io server disconnect") {
+          setConnectionError("Realtime chat connection was rejected");
+        }
       }
     });
     socket.on("chat:message", (message: ChatMessage) => {
@@ -191,6 +203,7 @@ export function useChatSocket({
 
   return {
     isConnected,
+    connectionError,
     isRoomReady: joinedRoomId === roomId,
     sendMessage,
     setTyping,

@@ -995,8 +995,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             )}
           </div>
 
-          <ChatPanel userName="User" />
           <NotificationBell />
+          <ChatPanel userName="User" />
 
           {isOwner && (
             <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{

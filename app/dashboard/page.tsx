@@ -287,8 +287,8 @@ function DashboardInner() {
 
           {/* Realtime actions */}
           <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "12px" }}>
-            <ChatPanel userName={userName} />
             <NotificationBell />
+            <ChatPanel userName={userName} />
           </div>
 
           <button

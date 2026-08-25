@@ -109,7 +109,7 @@ export function ChatPanel({
 
   const allRoomIds = rooms.map((room) => room.id);
 
-  const { isConnected, isRoomReady, sendMessage, setTyping } = useChatSocket({
+  const { isConnected, connectionError, isRoomReady, sendMessage, setTyping } = useChatSocket({
     roomId: selectedRoomId,
     allRoomIds,
     enabled: true,
@@ -236,7 +236,7 @@ export function ChatPanel({
   const typingLabel = Object.values(typingUsers).join(", ");
 
   const handleToggle = () => {
-    if (!fullPage && window.matchMedia("(max-width: 768px)").matches) {
+    if (!fullPage && window.matchMedia("(max-width: 1024px)").matches) {
       router.push("/chat");
       return;
     }
@@ -279,7 +279,7 @@ export function ChatPanel({
           <header className={styles.panelHeader}>
             <div>
               <strong>Messages</strong>
-              <p>{isConnected ? "Online" : "Connecting…"}</p>
+              <p>{isConnected ? "Online" : connectionError ? "Realtime unavailable" : "Connecting…"}</p>
             </div>
             {!fullPage && (
               <button type="button" onClick={() => setIsOpen(false)} aria-label="Thu gọn chat">
@@ -289,6 +289,7 @@ export function ChatPanel({
           </header>
 
           {error && <p className={styles.error}>{error}</p>}
+          {connectionError && <p className={styles.error}>Realtime chat unavailable: {connectionError}</p>}
 
           <div className={styles.content}>
             <nav
