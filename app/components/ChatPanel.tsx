@@ -40,6 +40,7 @@ export function ChatPanel({
   const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const [showMobileRooms, setShowMobileRooms] = useState(true);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -242,6 +243,13 @@ export function ChatPanel({
     setIsOpen((current) => !current);
   };
 
+  const selectRoom = (roomId: string) => {
+    setSelectedRoomId(roomId);
+    if (fullPage && window.matchMedia("(max-width: 640px)").matches) {
+      setShowMobileRooms(false);
+    }
+  };
+
   // Total unread count for badge on toggle button
   const totalUnread = Object.values(unreadCounts).reduce((sum, n) => sum + n, 0);
 
@@ -264,6 +272,8 @@ export function ChatPanel({
         </button>
       )}
 
+      {isOpen && !fullPage && <button className={styles.backdrop} onClick={() => setIsOpen(false)} aria-label="Đóng chat" />}
+
       {isOpen && (
         <section id="chat-panel" className={styles.panel} aria-label="Realtime chat">
           <header className={styles.panelHeader}>
@@ -281,7 +291,10 @@ export function ChatPanel({
           {error && <p className={styles.error}>{error}</p>}
 
           <div className={styles.content}>
-            <nav className={styles.roomList} aria-label="Chat rooms">
+            <nav
+              className={`${styles.roomList} ${fullPage && !showMobileRooms ? styles.mobileHidden : ""}`}
+              aria-label="Chat rooms"
+            >
               {rooms.length === 0 ? (
                 <p className={styles.empty}>No conversations yet.</p>
               ) : (
@@ -295,7 +308,7 @@ export function ChatPanel({
                       type="button"
                       key={room.id}
                       className={room.id === selectedRoomId ? styles.roomActive : styles.room}
-                      onClick={() => setSelectedRoomId(room.id)}
+                      onClick={() => selectRoom(room.id)}
                     >
                       <div className={styles.roomHeader}>
                         <strong>{room.name}</strong>
@@ -312,10 +325,22 @@ export function ChatPanel({
               )}
             </nav>
 
-            <div className={styles.conversation}>
+            <div
+              className={`${styles.conversation} ${fullPage && showMobileRooms ? styles.mobileHidden : ""}`}
+            >
               {selectedRoom ? (
                 <>
                   <div className={styles.conversationHeader}>
+                    {fullPage && (
+                      <button
+                        type="button"
+                        className={styles.backButton}
+                        onClick={() => setShowMobileRooms(true)}
+                        aria-label="Quay lại danh sách cuộc trò chuyện"
+                      >
+                        ←
+                      </button>
+                    )}
                     <strong>{selectedRoom.name}</strong>
                     <span>{selectedRoom.memberCount} members</span>
                   </div>
