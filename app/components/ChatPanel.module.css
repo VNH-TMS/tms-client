@@ -1,26 +1,57 @@
 .container {
-  position: relative;
+  position: fixed;
+  top: 74px;
+  right: 0;
+  bottom: 0;
   z-index: 200;
-  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.containerOpen {
+  width: min(420px, 36vw);
+}
+
+.fullPage {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  z-index: 300;
+  pointer-events: auto;
 }
 
 .toggle {
-  position: relative;
+  position: absolute;
+  top: 16px;
+  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  border: 0;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   padding: 0;
-  color: #fff;
-  background: #2563eb;
-  box-shadow: 0 6px 16px rgb(37 99 235 / 30%);
-  font-size: 19px;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  color: #64748b;
+  background: transparent;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: auto;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.toggle svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.containerOpen .toggle {
+  right: 100%;
+  color: #fff;
+  background: linear-gradient(135deg, #990ffa, #7c3aed);
 }
 
 .toggle:hover {
@@ -30,17 +61,21 @@
 
 .panel {
   position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: min(760px, calc(100vw - 32px));
-  height: min(600px, calc(100vh - 104px));
+  inset: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #dbeafe;
-  border-radius: 16px;
+  border-left: 1px solid #dbeafe;
   background: #fff;
-  box-shadow: 0 20px 50px rgb(15 23 42 / 24%);
+  box-shadow: -12px 0 30px rgb(15 23 42 / 14%);
+  pointer-events: auto;
+}
+
+.fullPage .panel {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .panelHeader,
@@ -323,31 +358,47 @@
 }
 
 @media (max-width: 768px) {
-  .panel {
-    width: min(680px, calc(100vw - 24px));
-    height: min(620px, calc(100dvh - 88px));
+  /* The dashboard trigger stays aligned with the notification bell. */
+  .container:not(.fullPage) {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    width: 42px;
+    height: 42px;
+    pointer-events: auto;
   }
 
-  .content {
-    grid-template-columns: 180px minmax(0, 1fr);
+  .container:not(.fullPage) .toggle {
+    position: relative;
+    top: auto;
+    right: auto;
+    border-radius: 10px;
+  }
+
+  .container:not(.fullPage) .toggle:hover {
+    color: #7c3aed;
+    background: #f3e8ff;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .fullPage .content {
+    grid-template-columns: 190px minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
-  .panel {
-    position: fixed;
-    inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-    width: auto;
-    height: auto;
-    border-radius: 14px;
+  .fullPage .panelHeader {
+    padding: max(14px, env(safe-area-inset-top)) 14px 14px;
   }
 
-  .content {
+  .fullPage .content {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(112px, 32%) minmax(0, 1fr);
   }
 
-  .roomList {
+  .fullPage .roomList {
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
@@ -355,8 +406,8 @@
     border-bottom: 1px solid #e2e8f0;
   }
 
-  .room,
-  .roomActive {
+  .fullPage .room,
+  .fullPage .roomActive {
     min-width: 150px;
     border-right: 1px solid #e2e8f0;
     border-bottom: 0;

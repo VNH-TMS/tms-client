@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createChatMessage, getChatMessages, getChatRooms } from "@/lib/api/chat";
 import { useChatSocket } from "@/lib/hooks/useChatSocket";
 import type { ChatMessage, ChatRoom, ChatTypingEvent } from "@/lib/types/chat";
@@ -20,8 +21,15 @@ function formatTime(value: string): string {
   }).format(new Date(value));
 }
 
-export function ChatPanel({ userName }: { userName: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+export function ChatPanel({
+  userName,
+  fullPage = false,
+}: {
+  userName: string;
+  fullPage?: boolean;
+}) {
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(fullPage);
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -169,7 +177,7 @@ export function ChatPanel({ userName }: { userName: string }) {
       cancelled = true;
       setTypingUsers({});
     };
-  }, [isOpen, selectedRoomId]);
+  }, [isConnected, isOpen, selectedRoomId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -226,24 +234,35 @@ export function ChatPanel({ userName }: { userName: string }) {
 
   const typingLabel = Object.values(typingUsers).join(", ");
 
+  const handleToggle = () => {
+    if (!fullPage && window.matchMedia("(max-width: 768px)").matches) {
+      router.push("/chat");
+      return;
+    }
+    setIsOpen((current) => !current);
+  };
+
   // Total unread count for badge on toggle button
   const totalUnread = Object.values(unreadCounts).reduce((sum, n) => sum + n, 0);
 
   return (
-    <aside className={styles.container}>
-      <button
-        type="button"
-        className={styles.toggle}
-        onClick={() => setIsOpen((current) => !current)}
-        aria-expanded={isOpen}
-        aria-controls="chat-panel"
-        title="Chat"
-      >
-        <span>💬</span>
-        {totalUnread > 0 && !isOpen && (
-          <span className={styles.badge}>{totalUnread > 99 ? "99+" : totalUnread}</span>
-        )}
-      </button>
+    <aside className={`${styles.container} ${isOpen ? styles.containerOpen : ""} ${fullPage ? styles.fullPage : ""}`}>
+      {!fullPage && (
+        <button
+          type="button"
+          className={styles.toggle}
+          onClick={handleToggle}
+          aria-expanded={isOpen}
+          aria-controls="chat-panel"
+          title={isOpen ? "Thu gọn chat" : "Mở chat"}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.8 9.8 0 0 1-4.2-1.1L3 20l1.3-4.2A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" />
+            <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" />
+          </svg>
+          {totalUnread > 0 && <span className={styles.badge}>{totalUnread > 99 ? "99+" : totalUnread}</span>}
+        </button>
+      )}
 
       {isOpen && (
         <section id="chat-panel" className={styles.panel} aria-label="Realtime chat">
@@ -252,9 +271,11 @@ export function ChatPanel({ userName }: { userName: string }) {
               <strong>Messages</strong>
               <p>{isConnected ? "Online" : "Connecting…"}</p>
             </div>
-            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
-              ×
-            </button>
+            {!fullPage && (
+              <button type="button" onClick={() => setIsOpen(false)} aria-label="Thu gọn chat">
+                ×
+              </button>
+            )}
           </header>
 
           {error && <p className={styles.error}>{error}</p>}
