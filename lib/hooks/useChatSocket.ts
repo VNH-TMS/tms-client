@@ -64,14 +64,19 @@ export function useChatSocket({
     const socket = io(`${chatSocketUrl()}/chat`, {
       autoConnect: false,
       path: "/socket.io",
-      transports: ["websocket", "polling"],
+      // polling FIRST so Socket.IO can complete the HTTP handshake
+      // and obtain a session ID, then upgrade to websocket.
+      transports: ["polling", "websocket"],
       reconnection: true,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 2000,
+      timeout: 15000,
       auth: async (callback) => {
         try {
           const { ticket } = await getChatSocketTicket();
           callback({ ticket });
-        } catch {
+        } catch (err) {
+          console.warn("[ChatSocket] Failed to fetch socket ticket, connecting without auth", err);
           callback({});
         }
       },
