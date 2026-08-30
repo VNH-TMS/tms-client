@@ -49,15 +49,22 @@ export function ChatPanel({
 
   const onMessage = useCallback(
     (message: ChatMessage) => {
+      // Only append the message to the visible list when the chat panel
+      // is open AND the message belongs to the currently selected room.
       if (isOpen && message.roomId === selectedRoomId) {
         setMessages((current) => appendMessage(current, message));
-      } else if (message.senderId !== currentUserId) {
-        // Message arrived outside the active conversation from another user: increment unread
+      }
+
+      // Increment the unread counter for messages arriving in OTHER rooms
+      // from OTHER users (never count our own messages as unread).
+      if (message.roomId !== selectedRoomId && message.senderId !== currentUserId) {
         setUnreadCounts((current) => ({
           ...current,
           [message.roomId]: (current[message.roomId] || 0) + 1,
         }));
       }
+
+      // Update the room list sidebar to show the latest message preview.
       setRooms((current) =>
         current
           .map((room) =>
@@ -156,13 +163,14 @@ export function ChatPanel({
 
     let cancelled = false;
     setIsLoading(true);
+    setMessages([]);
     setError(null);
     void getChatMessages(selectedRoomId)
       .then((page) => {
         if (!cancelled) {
-          setMessages((current) =>
-            page.messages.reduce((merged, message) => appendMessage(merged, message), current)
-          );
+          setMessages(page.messages.sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          ));
         }
       })
       .catch((loadError) => {
