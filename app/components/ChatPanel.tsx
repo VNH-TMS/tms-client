@@ -2,9 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createChatMessage, getChatMessages, getChatRooms } from "@/lib/api/chat";
+import { createChatMessage, getChatMessages, getChatRooms, markRoomAsRead } from "@/lib/api/chat";
 import { useChatSocket } from "@/lib/hooks/useChatSocket";
-import type { ChatMessage, ChatRoom, ChatTypingEvent } from "@/lib/types/chat";
+import type { ChatMessage, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
 import styles from "./ChatPanel.module.css";
 
 function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
@@ -19,6 +19,30 @@ function formatTime(value: string): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
+}
+
+/**
+ * Format "đã xem" label based on who has read the message.
+ * - 1 person: "Leader đã xem"
+ * - 2 people: "Leader, A đã xem"
+ * - 3+ people: "Leader, A và N người nữa đã xem"
+ */
+function formatSeenLabel(readers: ReadReceiptUser[], senderId: string): string | null {
+  // Filter out the sender (don't show "sender đã xem" for own messages)
+  const otherReaders = readers.filter((r) => r.userId !== senderId);
+  if (otherReaders.length === 0) return null;
+
+  const names = otherReaders.map((r) => r.userName);
+
+  if (names.length === 1) {
+    return `${names[0]} đã xem`;
+  }
+  if (names.length === 2) {
+    return `${names[0]}, ${names[1]} đã xem`;
+  }
+  // 3 or more: show first 2 names + "và N người nữa"
+  const remaining = names.length - 2;
+  return `${names[0]}, ${names[1]} và ${remaining} người nữa đã xem`;
 }
 
 export function ChatPanel({
@@ -55,9 +79,10 @@ export function ChatPanel({
         setMessages((current) => appendMessage(current, message));
       }
 
-      // Increment the unread counter for messages arriving in OTHER rooms
-      // from OTHER users (never count our own messages as unread).
-      if (message.roomId !== selectedRoomId && message.senderId !== currentUserId) {
+      // Increment the unread counter UNLESS user is actively viewing that room.
+      // This means: show notification even when chat is closed OR when viewing a different room.
+      const isViewingThisRoom = isOpen && message.roomId === selectedRoomId;
+      if (!isViewingThisRoom && message.senderId !== currentUserId) {
         setUnreadCounts((current) => ({
           ...current,
           [message.roomId]: (current[message.roomId] || 0) + 1,
@@ -94,6 +119,20 @@ export function ChatPanel({
     [currentUserId, selectedRoomId]
   );
 
+  const onMessagesRead = useCallback(
+    (event: ChatMessagesReadEvent) => {
+      setMessages((current) =>
+        current.map((msg) => {
+          if (!event.messageIds.includes(msg.id)) return msg;
+          const existingReaders = msg.readBy ?? [];
+          if (existingReaders.some((r) => r.userId === event.reader.userId)) return msg;
+          return { ...msg, readBy: [...existingReaders, event.reader] };
+        })
+      );
+    },
+    []
+  );
+
   useEffect(() => {
     let isMounted = true;
 
@@ -116,12 +155,13 @@ export function ChatPanel({
 
   const allRoomIds = rooms.map((room) => room.id);
 
-  const { isConnected, connectionError, isRoomReady, sendMessage, setTyping } = useChatSocket({
+  const { isConnected, connectionError, isRoomReady, sendMessage, setTyping, markRead } = useChatSocket({
     roomId: selectedRoomId,
     allRoomIds,
     enabled: true,
     onMessage,
     onTyping,
+    onMessagesRead,
   });
 
   const loadRooms = useCallback(async () => {
@@ -129,6 +169,23 @@ export function ChatPanel({
     try {
       const nextRooms = await getChatRooms();
       setRooms(nextRooms);
+      
+      const serverUnreads: Record<string, number> = {};
+      for (const room of nextRooms) {
+        if (room.unreadCount && room.unreadCount > 0) {
+          serverUnreads[room.id] = room.unreadCount;
+        }
+      }
+      setUnreadCounts((current) => {
+        const merged = { ...serverUnreads };
+        for (const [roomId, count] of Object.entries(current)) {
+          if (!(roomId in merged) && count > 0) {
+            merged[roomId] = count;
+          }
+        }
+        return merged;
+      });
+
       setSelectedRoomId((current) =>
         current && nextRooms.some((room) => room.id === current)
           ? current
@@ -161,6 +218,9 @@ export function ChatPanel({
       return next;
     });
 
+    void markRoomAsRead(selectedRoomId).catch(() => {});
+    markRead(selectedRoomId);
+
     let cancelled = false;
     setIsLoading(true);
     setMessages([]);
@@ -186,7 +246,7 @@ export function ChatPanel({
       cancelled = true;
       setTypingUsers({});
     };
-  }, [isConnected, isOpen, selectedRoomId]);
+  }, [isConnected, isOpen, markRead, selectedRoomId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -361,7 +421,9 @@ export function ChatPanel({
                     ) : (
                       messages.map((message) => {
                         const isOwnMessage = message.senderId === currentUserId;
-
+                        const seenLabel = isOwnMessage && message.readBy
+                          ? formatSeenLabel(message.readBy, message.senderId)
+                          : null;
                         return (
                           <div
                             key={message.id}
@@ -381,6 +443,9 @@ export function ChatPanel({
                               <p>{message.content}</p>
                               <time>{formatTime(message.createdAt)}</time>
                             </article>
+                            {seenLabel && (
+                              <span className={styles.seenLabel}>{seenLabel}</span>
+                            )}
                           </div>
                         );
                       })
