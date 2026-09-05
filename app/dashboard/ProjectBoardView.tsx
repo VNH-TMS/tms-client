@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
+import CreateProposalModal from "./CreateProposalModal";
 import { NotificationBell } from "../components/NotificationBell";
 import { ChatPanel } from "../components/ChatPanel";
 import InviteMemberModal from "./InviteMemberModal";
@@ -220,6 +221,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [newProjectTitle, setNewProjectTitle] = useState("");
   const [creatingProject, setCreatingProject] = useState(false);
   const [showCreateSubtask, setShowCreateSubtask] = useState(false);
+  const [showCreateProposal, setShowCreateProposal] = useState(false);
   const [showCreateIndividual, setShowCreateIndividual] = useState(false);
   const [selectedSubtaskForIndividual, setSelectedSubtaskForIndividual] = useState<Subtask | null>(null);
   const [newIndividualTitle, setNewIndividualTitle] = useState("");
@@ -1214,6 +1216,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       <Icons.Plus /> Task cá nhân
                     </button>
                   )}
+
+                  {!isOwner && (
+                    <button className="pbv-btn" onClick={() => setShowCreateProposal(true)} style={{
+                      padding: "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                      background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", gap: 4,
+                      border: "1px solid #FDE68A",
+                    }}>
+                      <Icons.Plus /> Đề xuất task
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1518,6 +1530,20 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           groupTaskId={selectedProject.id}
           onClose={() => setShowCreateSubtask(false)}
           onSuccess={() => { setShowCreateSubtask(false); fetchSubtasks(selectedProject.id); showToast("Đã tạo task chung", "success"); }}
+        />
+      )}
+
+      {/* Create Proposal (for staff) */}
+      {showCreateProposal && selectedProject && (
+        <CreateProposalModal
+          groupId={groupId}
+          projectId={selectedProject.id}
+          subtasks={subtasks}
+          onClose={() => setShowCreateProposal(false)}
+          onSuccess={() => { 
+            setShowCreateProposal(false); 
+            showToast("Đã gửi đề xuất thành công! Vui lòng đợi Leader phê duyệt.", "success"); 
+          }}
         />
       )}
 

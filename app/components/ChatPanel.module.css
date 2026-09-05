@@ -70,24 +70,36 @@
   transform: translateY(-1px);
 }
 
-.toggleBadge {
+.toggleBadge,
+.badge {
   position: absolute;
   top: -6px;
   right: -6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  background: #ef4444;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  border: 2px solid #ffffff;
   line-height: 1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 3px 8px rgba(239, 68, 68, 0.5), 0 1px 3px rgba(0, 0, 0, 0.2);
   pointer-events: none;
+  animation: pulse-badge 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-badge {
+  0%, 100% {
+    box-shadow: 0 3px 8px rgba(239, 68, 68, 0.5), 0 1px 3px rgba(0, 0, 0, 0.2), 0 0 0 0 rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 3px 8px rgba(239, 68, 68, 0.5), 0 1px 3px rgba(0, 0, 0, 0.2), 0 0 0 4px rgba(239, 68, 68, 0);
+  }
 }
 
 .backdrop {
