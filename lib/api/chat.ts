@@ -63,6 +63,15 @@ export function createChatMessage(
   });
 }
 
+export function markRoomAsRead(
+  roomId: string,
+): Promise<{ ok: boolean; markedCount: number }> {
+  return request<{ ok: boolean; markedCount: number }>(
+    `/rooms/${encodeURIComponent(roomId)}/read`,
+    { method: 'POST' },
+  );
+}
+
 export function getChatSocketTicket(): Promise<ChatSocketTicket> {
   return request<ChatSocketTicket>('/socket-ticket');
 }
