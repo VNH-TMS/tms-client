@@ -30,12 +30,12 @@ const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
   </svg>
 );
 
-export function NotificationBell() {
+export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   const router = useRouter();
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [taskNotifications, setTaskNotifications] = useState<TaskNotification[]>([]);
   const [unreadTaskCount, setUnreadTaskCount] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(fullPage);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -196,6 +196,15 @@ export function NotificationBell() {
     return `${d}d ago`;
   };
 
+  const handleToggle = () => {
+    // On mobile (≤768px), redirect to full-screen notifications page
+    if (!fullPage && window.matchMedia("(max-width: 768px)").matches) {
+      router.push("/notifications");
+      return;
+    }
+    setIsOpen(!isOpen);
+  };
+
   const getTaskNotificationIcon = (triggerType: string) => {
     switch (triggerType) {
       case 'task_assigned':
@@ -228,10 +237,11 @@ export function NotificationBell() {
   };
 
   return (
-    <div style={{ position: 'relative', flexShrink: 0 }}>
-      {/* ── Bell Button (icon only, no border) ── */}
+    <div style={{ position: 'relative', flexShrink: 0, ...(fullPage ? { width: '100%', height: '100%' } : {}) }}>
+      {/* ── Bell Button (icon only, no border) — Hidden in fullPage mode ── */}
+      {!fullPage && (
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggle}
         aria-label="Notifications"
         style={{
           position: 'relative',
@@ -291,33 +301,69 @@ export function NotificationBell() {
           </span>
         )}
       </button>
+      )}
 
-      {/* ── Dropdown with improved styling ── */}
+      {/* ── Dropdown Panel (or Full-Screen in fullPage mode) ── */}
       {isOpen && (
         <div
           style={{
-            position: 'absolute',
-            right: 0,
-            top: 'calc(100% + 12px)',
-            width: 380,
-            maxWidth: '90vw',
+            ...(fullPage ? {
+              position: 'fixed',
+              inset: 0,
+              width: '100vw',
+              height: '100vh',
+              maxWidth: '100vw',
+              borderRadius: 0,
+              zIndex: 9999,
+            } : {
+              position: 'absolute',
+              right: 0,
+              top: 'calc(100% + 12px)',
+              width: 380,
+              maxWidth: '90vw',
+              borderRadius: 16,
+              zIndex: 50,
+              animation: 'slideDown 0.2s ease-out',
+            }),
             background: '#ffffff',
-            borderRadius: 16,
             boxShadow: '0 20px 60px rgba(99,102,241,0.15), 0 4px 16px rgba(0,0,0,0.08)',
             border: '1px solid rgba(226,232,240,0.8)',
-            zIndex: 50,
             overflow: 'hidden',
-            animation: 'slideDown 0.2s ease-out',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
           {/* Header with Tabs */}
           <div
             style={{
-              padding: '16px 20px 0',
+              padding: fullPage ? '16px 16px 0' : '16px 20px 0',
               background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+              {fullPage && (
+                <button
+                  onClick={() => router.back()}
+                  style={{
+                    background: 'rgba(255,255,255,0.2)',
+                    border: 'none',
+                    color: '#ffffff',
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                  aria-label="Quay lại"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </button>
+              )}
               <span style={{ fontSize: 18 }}>🔔</span>
               <span
                 style={{
@@ -426,8 +472,7 @@ export function NotificationBell() {
           <div 
             className="notification-scroll"
             style={{ 
-              maxHeight: 420, 
-              overflowY: 'auto',
+              ...(fullPage ? { flex: 1, overflowY: 'auto' } : { maxHeight: 420, overflowY: 'auto' }),
             }}
           >
             {/* Invitations Tab Content */}
@@ -749,8 +794,8 @@ export function NotificationBell() {
         </div>
       )}
 
-      {/* Backdrop with blur effect */}
-      {isOpen && (
+      {/* Backdrop with blur effect (only in dropdown mode, not fullPage) */}
+      {isOpen && !fullPage && (
         <div
           style={{ 
             position: 'fixed', 

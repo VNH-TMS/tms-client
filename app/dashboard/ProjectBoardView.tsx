@@ -955,7 +955,6 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         padding: isMobile ? "10px 12px" : "12px 20px", 
         display: "flex", alignItems: "center", justifyContent: "space-between",
         flexWrap: "nowrap", gap: isMobile ? 6 : 12,
-        overflowX: "auto",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 12, minWidth: 0, flex: isMobile ? "1 1 auto" : "0 1 auto" }}>
           {/* Back button */}
