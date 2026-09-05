@@ -66,6 +66,13 @@
   font-family: "Montserrat", sans-serif;
 }
 
+.desktopActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .logoutBtn {
   width: 40px;
   height: 40px;
@@ -185,36 +192,33 @@
   text-decoration: underline;
 }
 
+/* MOBILE RESPONSIVE - Bottom Nav Pattern */
 @media (max-width: 768px) {
-  .headerContent {
-    padding: 1rem;
-    gap: 1rem;
-  }
-
-  .headerLeft h1 {
-    font-size: 1.1rem;
-  }
-
-  .subtitle {
+  /* Hide desktop header elements on mobile */
+  .header {
     display: none;
   }
 
+  .footer {
+    display: none;
+  }
+
+  /* Add padding-bottom for bottom nav */
   .body {
     width: 100%;
     overflow-x: hidden;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Desktop only - show header/footer, hide bottom nav */
+@media (min-width: 769px) {
+  .header {
+    display: block;
   }
 
   .footer {
-    padding: 1rem;
-  }
-
-  .footerContent {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .footerLinks {
-    gap: 1rem;
+    display: block;
   }
 }
+

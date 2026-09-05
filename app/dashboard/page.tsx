@@ -8,6 +8,7 @@ import TasksBoard from "./TasksBoard";
 import GroupsBoard from "./GroupsBoard";
 import { NotificationBell } from "../components/NotificationBell";
 import { ChatPanel } from "../components/ChatPanel";
+import { BottomNav } from "../components/BottomNav";
 import styles from "./DashboardLayout.module.css";
 
 type ViewType = "tasks" | "groups";
@@ -258,7 +259,7 @@ function DashboardInner() {
 
   return (
     <div className={styles.wrapper}>
-      {/* Header */}
+      {/* Header - Hidden on mobile, shown on desktop */}
       <header className={styles.header}>
         <div className={styles.headerContent}>
           <div className={styles.headerLeft}>
@@ -269,7 +270,7 @@ function DashboardInner() {
             </div>
           </div>
 
-          {/* Navigation Tabs */}
+          {/* Navigation Tabs - Desktop only */}
           <nav className={styles.navTabs}>
             <button
               className={`${styles.navTab} ${activeView === "tasks" ? styles.navTabActive : ""}`}
@@ -285,8 +286,8 @@ function DashboardInner() {
             </button>
           </nav>
 
-          {/* Realtime actions */}
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "12px" }}>
+          {/* Realtime actions - Desktop only */}
+          <div className={styles.desktopActions}>
             <NotificationBell />
             <ChatPanel userName={userName} />
           </div>
@@ -335,7 +336,7 @@ function DashboardInner() {
         {activeView === "tasks" ? <TasksBoard /> : <GroupsBoard />}
       </main>
 
-      {/* Footer */}
+      {/* Footer - Desktop only */}
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
           <p>© 2026 Task Management System. All rights reserved.</p>
@@ -352,6 +353,17 @@ function DashboardInner() {
           </div>
         </div>
       </footer>
+
+      {/* Bottom Navigation - Mobile only */}
+      <BottomNav
+        activeView={activeView}
+        onViewChange={setActiveView}
+        userName={userName}
+        onLogout={handleLogout}
+        isLoggingOut={isLoggingOut}
+        notificationBellComponent={<NotificationBell />}
+        chatPanelComponent={<ChatPanel userName={userName} />}
+      />
     </div>
   );
 }
