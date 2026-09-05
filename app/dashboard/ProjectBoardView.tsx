@@ -952,15 +952,20 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {/* ═══════ HEADER ═══════ */}
       <div style={{
         background: T.surface, borderBottom: `1px solid ${T.border}`,
-        padding: "12px 20px", display: "flex", alignItems: "center", justifyContent: "space-between",
-        flexWrap: "wrap", gap: 12,
+        padding: isMobile ? "10px 12px" : "12px 20px", 
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        flexWrap: "nowrap", gap: isMobile ? 6 : 12,
+        overflowX: "auto",
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 12, minWidth: 0, flex: isMobile ? "1 1 auto" : "0 1 auto" }}>
           {/* Back button */}
           <button className="pbv-btn" onClick={() => router.push("/dashboard")} style={{
-            padding: "8px 10px", borderRadius: T.radiusSm, background: T.surfaceHover,
-            color: T.textSecondary, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
+            padding: isMobile ? "6px 8px" : "8px 10px", 
+            borderRadius: T.radiusSm, background: T.surfaceHover,
+            color: T.textSecondary, fontSize: 13, fontWeight: 600, 
+            display: "flex", alignItems: "center", gap: 4,
             border: `1px solid ${T.borderLight}`,
+            flexShrink: 0,
           }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -969,43 +974,61 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           </button>
           
           <div style={{
-            width: 36, height: 36, borderRadius: T.radiusSm,
+            width: isMobile ? 32 : 36, 
+            height: isMobile ? 32 : 36, 
+            borderRadius: T.radiusSm,
             background: `linear-gradient(135deg, ${T.primary}, ${T.accent})`,
-            display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 16,
+            display: "flex", alignItems: "center", justifyContent: "center", 
+            color: "#fff", fontWeight: 800, fontSize: isMobile ? 14 : 16,
+            flexShrink: 0,
           }}>
             {groupName.charAt(0).toUpperCase()}
           </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: T.text }}>{groupName}</h1>
-            <span style={{ fontSize: 12, color: T.textMuted }}>{members.length} thành viên · {projects.length} dự án</span>
+          <div style={{ minWidth: 0, overflow: "hidden" }}>
+            <h1 style={{ 
+              margin: 0, 
+              fontSize: isMobile ? 15 : 18, 
+              fontWeight: 700, 
+              color: T.text,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}>{groupName}</h1>
+            {!isMobile && (
+              <span style={{ fontSize: 12, color: T.textMuted }}>{members.length} thành viên · {projects.length} dự án</span>
+            )}
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {/* Member avatars */}
-          <div style={{ display: "flex", marginRight: 4 }}>
-            {members.slice(0, 5).map((m, i) => (
-              <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i }}>
-                <Avatar name={m.username} size={28} color={["#6366F1", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981"][i % 5]} />
-              </div>
-            ))}
-            {members.length > 5 && (
-              <div style={{
-                marginLeft: -8, width: 28, height: 28, borderRadius: "50%", background: T.border,
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: T.textSecondary,
-              }}>+{members.length - 5}</div>
-            )}
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 8, flexShrink: 0 }}>
+          {/* Member avatars - Hidden on mobile */}
+          {!isMobile && (
+            <div style={{ display: "flex", marginRight: 4 }}>
+              {members.slice(0, 5).map((m, i) => (
+                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i }}>
+                  <Avatar name={m.username} size={28} color={["#6366F1", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981"][i % 5]} />
+                </div>
+              ))}
+              {members.length > 5 && (
+                <div style={{
+                  marginLeft: -8, width: 28, height: 28, borderRadius: "50%", background: T.border,
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: T.textSecondary,
+                }}>+{members.length - 5}</div>
+              )}
+            </div>
+          )}
 
           <NotificationBell />
           <ChatPanel userName="User" />
 
           {isOwner && (
             <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
-              padding: "6px 14px", borderRadius: T.radiusSm, background: T.primaryLight,
-              color: T.primary, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 4,
+              padding: isMobile ? "6px 10px" : "6px 14px", 
+              borderRadius: T.radiusSm, background: T.primaryLight,
+              color: T.primary, fontSize: 12, fontWeight: 600, 
+              display: "flex", alignItems: "center", gap: 4,
             }}>
-              <Icons.Users /> Mời
+              <Icons.Users /> {!isMobile && "Mời"}
             </button>
           )}
 
@@ -1217,7 +1240,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     </button>
                   )}
 
-                  {!isOwner && (
+                  {/* FEATURE DISABLED: Staff proposal UI - backend kept for future use */}
+                  {/* {!isOwner && (
                     <button className="pbv-btn" onClick={() => setShowCreateProposal(true)} style={{
                       padding: "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
                       background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", gap: 4,
@@ -1225,7 +1249,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     }}>
                       <Icons.Plus /> Đề xuất task
                     </button>
-                  )}
+                  )} */}
                 </div>
               </div>
 
@@ -1533,8 +1557,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         />
       )}
 
-      {/* Create Proposal (for staff) */}
-      {showCreateProposal && selectedProject && (
+      {/* FEATURE DISABLED: Create Proposal (for staff) - kept for future use */}
+      {/* {showCreateProposal && selectedProject && (
         <CreateProposalModal
           groupId={groupId}
           projectId={selectedProject.id}
@@ -1545,7 +1569,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             showToast("Đã gửi đề xuất thành công! Vui lòng đợi Leader phê duyệt.", "success"); 
           }}
         />
-      )}
+      )} */}
 
       {/* Create Individual Task */}
       {showCreateIndividual && selectedSubtaskForIndividual && (
