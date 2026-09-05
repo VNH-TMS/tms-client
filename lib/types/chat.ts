@@ -1,3 +1,9 @@
+export interface ReadReceiptUser {
+  userId: string;
+  userName: string;
+  readAt: string;
+}
+
 export interface ChatMessage {
   id: string;
   roomId: string;
@@ -8,6 +14,7 @@ export interface ChatMessage {
   isEdited: boolean;
   editedAt: string | null;
   createdAt: string;
+  readBy?: ReadReceiptUser[];
 }
 
 export interface ChatRoom {
@@ -38,4 +45,10 @@ export interface ChatTypingEvent {
   userId: string;
   userName: string;
   isTyping: boolean;
+}
+
+export interface ChatMessagesReadEvent {
+  roomId: string;
+  messageIds: string[];
+  reader: ReadReceiptUser;
 }

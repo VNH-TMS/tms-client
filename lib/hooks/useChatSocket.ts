@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { getChatSocketTicket } from "@/lib/api/chat";
-import type { ChatMessage, ChatTypingEvent } from "@/lib/types/chat";
+import type { ChatMessage, ChatTypingEvent, ChatMessagesReadEvent } from "@/lib/types/chat";
 
 interface SocketResult {
   ok: boolean;
@@ -20,6 +20,7 @@ interface UseChatSocketOptions {
   enabled?: boolean;
   onMessage: (message: ChatMessage) => void;
   onTyping?: (event: ChatTypingEvent) => void;
+  onMessagesRead?: (event: ChatMessagesReadEvent) => void;
 }
 
 function chatSocketUrl(): string {
@@ -36,11 +37,13 @@ export function useChatSocket({
   enabled = true,
   onMessage,
   onTyping,
+  onMessagesRead,
 }: UseChatSocketOptions) {
   const socketRef = useRef<Socket | null>(null);
   const roomRef = useRef(roomId);
   const onMessageRef = useRef(onMessage);
   const onTypingRef = useRef(onTyping);
+  const onMessagesReadRef = useRef(onMessagesRead);
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
@@ -56,6 +59,10 @@ export function useChatSocket({
   useEffect(() => {
     onTypingRef.current = onTyping;
   }, [onTyping]);
+
+  useEffect(() => {
+    onMessagesReadRef.current = onMessagesRead;
+  }, [onMessagesRead]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -108,6 +115,9 @@ export function useChatSocket({
     });
     socket.on("chat:typing", (event: ChatTypingEvent) => {
       onTypingRef.current?.(event);
+    });
+    socket.on("chat:messages-read", (event: ChatMessagesReadEvent) => {
+      onMessagesReadRef.current?.(event);
     });
     socket.connect();
 
@@ -206,11 +216,21 @@ export function useChatSocket({
     [roomId]
   );
 
+  const markRead = useCallback(
+    (targetRoomId: string) => {
+      if (socketRef.current?.connected) {
+        socketRef.current.emit("chat:mark-read", { roomId: targetRoomId });
+      }
+    },
+    []
+  );
+
   return {
     isConnected,
     connectionError,
     isRoomReady: joinedRoomId === roomId,
     sendMessage,
     setTyping,
+    markRead,
   };
 }
