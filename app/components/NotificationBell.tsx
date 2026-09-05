@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { GroupInvitation } from '@/lib/types/invitation';
+import type { TaskNotification } from '@/lib/types/notification';
 import {
   useNotificationSocket,
   type RealtimeNotification,
@@ -32,10 +33,13 @@ const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
 export function NotificationBell() {
   const router = useRouter();
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
+  const [taskNotifications, setTaskNotifications] = useState<TaskNotification[]>([]);
+  const [unreadTaskCount, setUnreadTaskCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'invitations' | 'tasks'>('invitations');
 
   // Get auth info from cookie/session
   useEffect(() => {
@@ -68,16 +72,42 @@ export function NotificationBell() {
     }
   };
 
+  const fetchTaskNotifications = async () => {
+    try {
+      const res = await fetch('/api/notifications/list');
+      if (res.ok) {
+        const data = await res.json();
+        setTaskNotifications(data.data || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch task notifications:', error);
+    }
+  };
+
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await fetch('/api/notifications/unread-count');
+      if (res.ok) {
+        const data = await res.json();
+        setUnreadTaskCount(data.count || 0);
+      }
+    } catch (error) {
+      console.error('Failed to fetch unread count:', error);
+    }
+  };
+
   // Handle realtime notification via WebSocket
   const handleRealtimeNotification = useCallback(
     (notification: RealtimeNotification) => {
-      // When we receive a realtime notification, refresh the invitations list
-      if (
-        notification.type === 'GROUP_INVITATION' ||
-        notification.type === 'INVITATION_ACCEPTED' ||
-        notification.type === 'INVITATION_REJECTED'
-      ) {
+      // When we receive a realtime notification, refresh the appropriate list
+      if (notification.type === 'GROUP_INVITATION') {
+        // GROUP_INVITATION is for pending invitations (actionable items)
         fetchInvitations();
+      } else {
+        // All other notification types (task updates, invitation results, etc.)
+        // Backend already filters by userId, so we fetch everything except GROUP_INVITATION
+        fetchTaskNotifications();
+        fetchUnreadCount();
       }
     },
     [],
@@ -93,14 +123,21 @@ export function NotificationBell() {
 
   useEffect(() => {
     fetchInvitations();
+    fetchTaskNotifications();
+    fetchUnreadCount();
     // If WebSocket is connected, poll less frequently (fallback every 30s)
     // If not connected, poll every 5s as before
     const pollInterval = isConnected ? 30000 : 5000;
-    const interval = setInterval(fetchInvitations, pollInterval);
+    const interval = setInterval(() => {
+      fetchInvitations();
+      fetchTaskNotifications();
+      fetchUnreadCount();
+    }, pollInterval);
     return () => clearInterval(interval);
   }, [isConnected]);
 
-  const pendingCount = invitations.filter((inv) => inv.status === 'pending').length;
+  const pendingInvitationCount = invitations.filter((inv) => inv.status === 'pending').length;
+  const totalBadgeCount = pendingInvitationCount + unreadTaskCount;
 
   const handleAccept = async (id: string) => {
     setLoading(true);
@@ -136,6 +173,19 @@ export function NotificationBell() {
     }
   };
 
+  const handleMarkTaskAsRead = async (notificationId: string) => {
+    try {
+      await fetch(`/api/notifications/${notificationId}/read`, {
+        method: 'PATCH',
+      });
+      // Refresh task notifications and unread count
+      fetchTaskNotifications();
+      fetchUnreadCount();
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error);
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const m = Math.floor(diff / 60000);
@@ -144,6 +194,37 @@ export function NotificationBell() {
     if (m < 60) return `${m}m ago`;
     if (h < 24) return `${h}h ago`;
     return `${d}d ago`;
+  };
+
+  const getTaskNotificationIcon = (triggerType: string) => {
+    switch (triggerType) {
+      case 'task_assigned':
+        return '📋';
+      case 'task_submitted':
+        return '✅';
+      case 'task_approved':
+        return '👍';
+      case 'task_rejected':
+        return '❌';
+      case 'INVITATION_ACCEPTED':
+        return '✅';
+      case 'INVITATION_REJECTED':
+        return '❌';
+      case 'PROPOSAL_RECEIVED':
+        return '📩';
+      case 'PROPOSAL_APPROVED':
+        return '✅';
+      case 'PROPOSAL_REJECTED':
+        return '❌';
+      case 'TASK_PROPOSAL_RECEIVED':
+        return '📝';
+      case 'TASK_PROPOSAL_APPROVED':
+        return '✅';
+      case 'TASK_PROPOSAL_REJECTED':
+        return '❌';
+      default:
+        return '🔔';
+    }
   };
 
   return (
@@ -159,7 +240,7 @@ export function NotificationBell() {
           padding: 0,
           background: 'transparent',
           border: 'none',
-          color: isOpen ? '#6366F1' : pendingCount > 0 ? '#8B5CF6' : '#64748B',
+          color: isOpen ? '#6366F1' : totalBadgeCount > 0 ? '#8B5CF6' : '#64748B',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -175,15 +256,15 @@ export function NotificationBell() {
         }}
         onMouseLeave={(e) => {
           if (!isOpen) {
-            (e.currentTarget as HTMLButtonElement).style.color = pendingCount > 0 ? '#8B5CF6' : '#64748B';
+            (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? '#8B5CF6' : '#64748B';
             (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
           }
         }}
       >
-        <BellIcon hasNew={pendingCount > 0} isOpen={isOpen} />
+        <BellIcon hasNew={totalBadgeCount > 0} isOpen={isOpen} />
 
         {/* Badge with animation */}
-        {pendingCount > 0 && (
+        {totalBadgeCount > 0 && (
           <span
             style={{
               position: 'absolute',
@@ -206,7 +287,7 @@ export function NotificationBell() {
               animation: 'pulse-badge 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
             }}
           >
-            {pendingCount > 9 ? '9+' : pendingCount}
+            {totalBadgeCount > 9 ? '9+' : totalBadgeCount}
           </span>
         )}
       </button>
@@ -229,17 +310,14 @@ export function NotificationBell() {
             animation: 'slideDown 0.2s ease-out',
           }}
         >
-          {/* Header - cleaner gradient */}
+          {/* Header with Tabs */}
           <div
             style={{
-              padding: '16px 20px',
+              padding: '16px 20px 0',
               background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <span style={{ fontSize: 18 }}>🔔</span>
               <span
                 style={{
@@ -249,9 +327,9 @@ export function NotificationBell() {
                   letterSpacing: '-0.01em',
                 }}
               >
-                Lời mời nhóm
+                Thông báo
               </span>
-              {pendingCount > 0 && (
+              {totalBadgeCount > 0 && (
                 <span
                   style={{
                     background: 'rgba(255,255,255,0.3)',
@@ -264,36 +342,84 @@ export function NotificationBell() {
                     border: '1px solid rgba(255,255,255,0.2)',
                   }}
                 >
-                  {pendingCount}
+                  {totalBadgeCount}
                 </span>
               )}
             </div>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                router.push('/dashboard/invitations');
-              }}
-              style={{
-                background: 'rgba(255,255,255,0.2)',
-                backdropFilter: 'blur(8px)',
-                border: '1px solid rgba(255,255,255,0.3)',
-                borderRadius: 8,
-                color: '#ffffff',
-                fontSize: 12,
-                fontWeight: 600,
-                padding: '6px 12px',
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.3)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.2)';
-              }}
-            >
-              Xem tất cả →
-            </button>
+
+            {/* Tab Navigation */}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                onClick={() => setActiveTab('invitations')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  background: activeTab === 'invitations' ? '#ffffff' : 'rgba(255,255,255,0.2)',
+                  color: activeTab === 'invitations' ? '#6366F1' : '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px 8px 0 0',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                👥 Lời mời
+                {pendingInvitationCount > 0 && (
+                  <span
+                    style={{
+                      background: activeTab === 'invitations' ? '#6366F1' : 'rgba(255,255,255,0.3)',
+                      color: '#ffffff',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: 10,
+                    }}
+                  >
+                    {pendingInvitationCount}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={() => setActiveTab('tasks')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  background: activeTab === 'tasks' ? '#ffffff' : 'rgba(255,255,255,0.2)',
+                  color: activeTab === 'tasks' ? '#6366F1' : '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px 8px 0 0',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                🔔 Thông báo
+                {unreadTaskCount > 0 && (
+                  <span
+                    style={{
+                      background: activeTab === 'tasks' ? '#6366F1' : 'rgba(255,255,255,0.3)',
+                      color: '#ffffff',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: 10,
+                    }}
+                  >
+                    {unreadTaskCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* List with better scrollbar */}
@@ -304,23 +430,26 @@ export function NotificationBell() {
               overflowY: 'auto',
             }}
           >
-            {invitations.length === 0 ? (
-              <div
-                style={{
-                  padding: '48px 20px',
-                  textAlign: 'center',
-                  color: '#94A3B8',
-                  fontSize: 14,
-                }}
-              >
-                <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🎉</div>
-                <p style={{ margin: 0, fontWeight: 600 }}>Chưa có lời mời nào</p>
-                <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
-                  Lời mời tham gia nhóm sẽ xuất hiện tại đây
-                </p>
-              </div>
-            ) : (
-              invitations.slice(0, 5).map((invitation, idx) => (
+            {/* Invitations Tab Content */}
+            {activeTab === 'invitations' && (
+              <>
+                {invitations.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '48px 20px',
+                      textAlign: 'center',
+                      color: '#94A3B8',
+                      fontSize: 14,
+                    }}
+                  >
+                    <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🎉</div>
+                    <p style={{ margin: 0, fontWeight: 600 }}>Chưa có lời mời nào</p>
+                    <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
+                      Lời mời tham gia nhóm sẽ xuất hiện tại đây
+                    </p>
+                  </div>
+                ) : (
+                  invitations.slice(0, 5).map((invitation, idx) => (
                 <div
                   key={invitation.id}
                   style={{
@@ -493,6 +622,128 @@ export function NotificationBell() {
                   )}
                 </div>
               ))
+            )}
+          </>
+        )}
+
+            {/* Tasks Tab Content */}
+            {activeTab === 'tasks' && (
+              <>
+                {taskNotifications.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '48px 20px',
+                      textAlign: 'center',
+                      color: '#94A3B8',
+                      fontSize: 14,
+                    }}
+                  >
+                    <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🔔</div>
+                    <p style={{ margin: 0, fontWeight: 600 }}>Chưa có thông báo nào</p>
+                    <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
+                      Tất cả thông báo sẽ xuất hiện tại đây
+                    </p>
+                  </div>
+                ) : (
+                  taskNotifications.slice(0, 10).map((notification, idx) => (
+                    <div
+                      key={notification.id}
+                      onClick={() => {
+                        if (!notification.isRead) {
+                          handleMarkTaskAsRead(notification.id);
+                        }
+                        if (notification.link) {
+                          router.push(notification.link);
+                          setIsOpen(false);
+                        }
+                      }}
+                      style={{
+                        padding: '16px 20px',
+                        borderBottom:
+                          idx < Math.min(taskNotifications.length, 10) - 1
+                            ? '1px solid #E2E8F0'
+                            : 'none',
+                        background: !notification.isRead
+                          ? 'linear-gradient(to right, #F0F9FF, #F5F3FF)'
+                          : '#ffffff',
+                        cursor: notification.link ? 'pointer' : 'default',
+                        transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (notification.link) {
+                          (e.currentTarget as HTMLDivElement).style.background = '#F8FAFC';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLDivElement).style.background = !notification.isRead
+                          ? 'linear-gradient(to right, #F0F9FF, #F5F3FF)'
+                          : '#ffffff';
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          marginBottom: 4,
+                        }}
+                      >
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                            <span style={{ fontSize: 16 }}>{getTaskNotificationIcon(notification.triggerType)}</span>
+                            {!notification.isRead && (
+                              <span
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  background: '#EF4444',
+                                  borderRadius: '50%',
+                                  display: 'inline-block',
+                                }}
+                              />
+                            )}
+                            <p
+                              style={{
+                                margin: 0,
+                                fontWeight: notification.isRead ? 600 : 700,
+                                fontSize: 14,
+                                color: notification.isRead ? '#475569' : '#1E293B',
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              {notification.title || 'Thông báo công việc'}
+                            </p>
+                          </div>
+                          {notification.message && (
+                            <p
+                              style={{
+                                margin: '4px 0 0',
+                                fontSize: 12,
+                                color: '#64748B',
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              {notification.message}
+                            </p>
+                          )}
+                        </div>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            color: '#94A3B8',
+                            flexShrink: 0,
+                            marginLeft: 8,
+                            fontWeight: 500,
+                          }}
+                        >
+                          {formatDate(notification.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </>
             )}
           </div>
         </div>
