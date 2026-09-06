@@ -62,7 +62,7 @@ export function middleware(request: NextRequest) {
   const tokenValid = isTokenValid(accessToken);
 
   // Protected routes: redirect to login if no valid token AND no refresh token
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/chat")) {
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/chat") || pathname.startsWith("/notifications")) {
     if (!tokenValid) {
       // If we still have a refresh token, let the page load so client-side can refresh
       if (refreshToken) {
@@ -87,5 +87,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/chat/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/chat/:path*", "/notifications/:path*"],
 };
