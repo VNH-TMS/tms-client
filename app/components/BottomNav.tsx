@@ -11,6 +11,8 @@ interface BottomNavProps {
   isLoggingOut: boolean;
   notificationBellComponent: React.ReactNode;
   chatPanelComponent: React.ReactNode;
+  onNotificationPress?: () => void;
+  onChatPress?: () => void;
 }
 
 export function BottomNav({ 
@@ -20,7 +22,9 @@ export function BottomNav({
   onLogout, 
   isLoggingOut,
   notificationBellComponent,
-  chatPanelComponent
+  chatPanelComponent,
+  onNotificationPress,
+  onChatPress,
 }: BottomNavProps) {
   const [showMenu, setShowMenu] = useState(false);
 
@@ -57,16 +61,22 @@ export function BottomNav({
         </button>
 
         {/* Notifications */}
-        <div className={styles.navItem}>
-          {notificationBellComponent}
+        <button
+          className={styles.navItem}
+          onClick={onNotificationPress}
+        >
+          <span style={{ pointerEvents: 'none' }}>{notificationBellComponent}</span>
           <span className={styles.label}>Alerts</span>
-        </div>
+        </button>
 
         {/* Chat */}
-        <div className={styles.navItem}>
-          {chatPanelComponent}
+        <button
+          className={styles.navItem}
+          onClick={onChatPress}
+        >
+          <span style={{ pointerEvents: 'none' }}>{chatPanelComponent}</span>
           <span className={styles.label}>Chat</span>
-        </div>
+        </button>
 
         {/* More Menu */}
         <button

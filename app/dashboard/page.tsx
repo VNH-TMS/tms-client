@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, useCallback, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { logout } from "../../lib/auth";
 import { joinGroup } from "../../lib/services/groupService";
 import TasksBoard from "./TasksBoard";
@@ -45,6 +45,7 @@ export default function Dashboard() {
 
 function DashboardInner() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [userName, setUserName] = useState("User");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeView, setActiveView] = useState<ViewType>("tasks");
@@ -363,6 +364,8 @@ function DashboardInner() {
         isLoggingOut={isLoggingOut}
         notificationBellComponent={<NotificationBell />}
         chatPanelComponent={<ChatPanel userName={userName} />}
+        onNotificationPress={() => router.push("/notifications")}
+        onChatPress={() => router.push("/chat")}
       />
     </div>
   );

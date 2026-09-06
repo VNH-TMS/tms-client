@@ -303,7 +303,21 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
       </button>
       )}
 
-      {/* ── Dropdown Panel (or Full-Screen in fullPage mode) ── */}
+      {/* ── Backdrop — only in dropdown mode (same as ChatPanel) ── */}
+      {isOpen && !fullPage && (
+        <div
+          style={{ 
+            position: 'fixed', 
+            inset: 0, 
+            zIndex: 40,
+            background: 'rgba(0,0,0,0.1)',
+            backdropFilter: 'blur(2px)',
+          }}
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
+      {/* ── Panel: Dropdown (desktop) or Full-Screen (fullPage) ── */}
       {isOpen && (
         <div
           style={{
@@ -326,8 +340,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
               animation: 'slideDown 0.2s ease-out',
             }),
             background: '#ffffff',
-            boxShadow: '0 20px 60px rgba(99,102,241,0.15), 0 4px 16px rgba(0,0,0,0.08)',
-            border: '1px solid rgba(226,232,240,0.8)',
+            boxShadow: fullPage ? 'none' : '0 20px 60px rgba(99,102,241,0.15), 0 4px 16px rgba(0,0,0,0.08)',
+            border: fullPage ? 'none' : '1px solid rgba(226,232,240,0.8)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -390,6 +404,30 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 >
                   {totalBadgeCount}
                 </span>
+              )}
+              <div style={{ flex: 1 }} />
+              {!fullPage && (
+                <button
+                  onClick={() => setIsOpen(false)}
+                  style={{
+                    background: 'rgba(255,255,255,0.15)',
+                    border: 'none',
+                    color: '#ffffff',
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    fontSize: 16,
+                    fontWeight: 700,
+                    transition: 'background 0.2s ease',
+                  }}
+                  aria-label="Đóng"
+                >
+                  ×
+                </button>
               )}
             </div>
 
@@ -792,20 +830,6 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
             )}
           </div>
         </div>
-      )}
-
-      {/* Backdrop with blur effect (only in dropdown mode, not fullPage) */}
-      {isOpen && !fullPage && (
-        <div
-          style={{ 
-            position: 'fixed', 
-            inset: 0, 
-            zIndex: 40,
-            background: 'rgba(0,0,0,0.1)',
-            backdropFilter: 'blur(2px)',
-          }}
-          onClick={() => setIsOpen(false)}
-        />
       )}
 
       {/* Global styles for animations and scrollbar */}
