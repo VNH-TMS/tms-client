@@ -417,22 +417,92 @@
 }
 
 /* Mobile */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .board {
     padding: 1rem;
+    /* Allow vertical scroll so all groups are reachable on mobile */
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
   }
   .header {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .headerText h1 {
+    font-size: 1.3rem;
   }
   .headerActions {
     justify-content: stretch;
+    gap: 0.5rem;
   }
+  /* Touch target: refresh button ≥ 44px */
+  .refreshBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.3rem;
+  }
+  /* Touch target: create button ≥ 44px height */
   .createBtn {
     flex: 1;
     text-align: center;
+    min-height: 44px;
+    font-size: 0.9rem;
   }
   .groupsGrid {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  /* Group card optimizations for mobile */
+  .groupCard {
+    padding: 1rem;
+    border-radius: 14px;
+  }
+  .groupCard:hover {
+    transform: none; /* Disable hover lift on touch devices */
+  }
+  .cardHeader {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  /* Prevent long group names from breaking layout */
+  .groupName {
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    word-break: break-word;
+  }
+  /* Stats bar wrap for small screens */
+  .statsBar {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+  }
+  /* Form modal adjustments */
+  .createForm {
+    width: 95%;
+    padding: 1.5rem;
+  }
+  .cancelBtn,
+  .submitBtn {
+    min-height: 44px;
+    padding: 0.75rem 1.2rem;
+  }
+  /* Empty action button touch target */
+  .emptyAction {
+    min-height: 44px;
+    padding: 0.75rem 1.5rem;
+  }
+  /* Section title compact */
+  .sectionTitle {
+    font-size: 0.9rem;
+    margin: 1rem 0 0.5rem;
   }
 }
