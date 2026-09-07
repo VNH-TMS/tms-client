@@ -534,4 +534,26 @@
   .heroTitle {
     max-width: none;
   }
+
+  /* Mobile touch-target and accessibility fixes */
+  .formInput {
+    font-size: 16px; /* Prevent iOS zoom */
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom on button text */
+    padding: 0.75rem 1.25rem;
+  }
+
+  /* Neutralize hover animations on touch devices */
+  @media (hover: none) {
+    .primaryButton:hover:not(:disabled),
+    .secondaryButton:hover:not(:disabled) {
+      transform: none;
+    }
+  }
 }

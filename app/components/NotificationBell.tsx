@@ -236,6 +236,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     }
   };
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
   return (
     <div style={{ position: 'relative', flexShrink: 0, ...(fullPage ? { width: '100%', height: '100%' } : {}) }}>
       {/* ── Bell Button (icon only, no border) — Hidden in fullPage mode ── */}
@@ -247,6 +249,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
           position: 'relative',
           width: 44,
           height: 44,
+          minWidth: 44,
+          minHeight: 44,
           padding: 0,
           background: 'transparent',
           border: 'none',
@@ -259,13 +263,13 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
           transform: isOpen ? 'scale(1.05)' : 'scale(1)',
         }}
         onMouseEnter={(e) => {
-          if (!isOpen) {
+          if (!isOpen && !isMobile) {
             (e.currentTarget as HTMLButtonElement).style.color = '#6366F1';
             (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
           }
         }}
         onMouseLeave={(e) => {
-          if (!isOpen) {
+          if (!isOpen && !isMobile) {
             (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? '#8B5CF6' : '#64748B';
             (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
           }
@@ -625,7 +629,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         style={{
                           flex: 1,
                           padding: '8px 0',
-                          fontSize: 13,
+                          minHeight: isMobile ? 44 : 36,
+                          fontSize: isMobile ? 16 : 13,
                           fontWeight: 600,
                           background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
                           color: '#ffffff',
@@ -637,13 +642,13 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           boxShadow: '0 2px 4px rgba(16,185,129,0.2)',
                         }}
                         onMouseEnter={(e) => {
-                          if (!loading) {
+                          if (!loading && !isMobile) {
                             (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)';
                             (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 8px rgba(16,185,129,0.3)';
                           }
                         }}
                         onMouseLeave={(e) => {
-                          if (!loading) {
+                          if (!loading && !isMobile) {
                             (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
                             (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 4px rgba(16,185,129,0.2)';
                           }
@@ -657,7 +662,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         style={{
                           flex: 1,
                           padding: '8px 0',
-                          fontSize: 13,
+                          minHeight: isMobile ? 44 : 36,
+                          fontSize: isMobile ? 16 : 13,
                           fontWeight: 600,
                           background: '#ffffff',
                           color: '#EF4444',
@@ -668,12 +674,12 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           transition: 'all 0.15s',
                         }}
                         onMouseEnter={(e) => {
-                          if (!loading) {
+                          if (!loading && !isMobile) {
                             (e.currentTarget as HTMLButtonElement).style.background = '#FEF2F2';
                           }
                         }}
                         onMouseLeave={(e) => {
-                          if (!loading) {
+                          if (!loading && !isMobile) {
                             (e.currentTarget as HTMLButtonElement).style.background = '#ffffff';
                           }
                         }}

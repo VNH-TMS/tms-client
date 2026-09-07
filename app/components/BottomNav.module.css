@@ -18,6 +18,28 @@
     justify-content: space-around;
     align-items: center;
   }
+
+  /* Touch target optimization for mobile */
+  .navItem {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px;
+  }
+
+  .menuItem {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom if any input-like interaction */
+  }
+
+  /* Neutralize hover on touch devices */
+  @media (hover: none) {
+    .navItem:hover:not(:disabled) {
+      color: #6b7280; /* Reset hover color on touch */
+    }
+    .navItem.active {
+      color: #990ffa; /* Keep active color */
+    }
+  }
 }
 
 .navItem {

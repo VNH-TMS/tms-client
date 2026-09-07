@@ -58,6 +58,12 @@ export default function InviteMemberModal({
 }: InviteMemberModalProps) {
   const [activeTab, setActiveTab] = useState<'username' | 'link' | 'sent' | 'approvals'>('username');
   
+  // Mobile detection
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
+  
   // Username search
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -354,10 +360,21 @@ export default function InviteMemberModal({
       >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Mời thành viên</h3>
+          <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 16, fontWeight: 700, color: T.text }}>Mời thành viên</h3>
           <button
             onClick={onClose}
-            style={{ padding: 4, background: 'none', border: 'none', color: T.textMuted, cursor: 'pointer' }}
+            style={{ 
+              padding: 8, 
+              minWidth: isMobile ? 44 : 32, 
+              minHeight: isMobile ? 44 : 32, 
+              background: 'none', 
+              border: 'none', 
+              color: T.textMuted, 
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
             <Icons.Close />
           </button>
@@ -380,7 +397,8 @@ export default function InviteMemberModal({
           <button
             onClick={() => setActiveTab('username')}
             style={{
-              padding: '8px 14px',
+              padding: isMobile ? '10px 16px' : '8px 14px',
+              minHeight: isMobile ? 44 : 'auto',
               background: 'none',
               border: 'none',
               borderBottom: activeTab === 'username' ? `2px solid ${T.primary}` : 'none',
@@ -388,7 +406,7 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'username' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: 13,
+              fontSize: isMobile ? 16 : 13,
               whiteSpace: 'nowrap',
             }}
           >
@@ -397,7 +415,8 @@ export default function InviteMemberModal({
           <button
             onClick={() => setActiveTab('link')}
             style={{
-              padding: '8px 14px',
+              padding: isMobile ? '10px 16px' : '8px 14px',
+              minHeight: isMobile ? 44 : 'auto',
               background: 'none',
               border: 'none',
               borderBottom: activeTab === 'link' ? `2px solid ${T.primary}` : 'none',
@@ -405,7 +424,7 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'link' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: 13,
+              fontSize: isMobile ? 16 : 13,
               whiteSpace: 'nowrap',
             }}
           >
@@ -414,7 +433,8 @@ export default function InviteMemberModal({
           <button
             onClick={() => setActiveTab('sent')}
             style={{
-              padding: '8px 14px',
+              padding: isMobile ? '10px 16px' : '8px 14px',
+              minHeight: isMobile ? 44 : 'auto',
               background: 'none',
               border: 'none',
               borderBottom: activeTab === 'sent' ? `2px solid ${T.primary}` : 'none',
@@ -422,7 +442,7 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'sent' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: 13,
+              fontSize: isMobile ? 16 : 13,
               whiteSpace: 'nowrap',
               display: 'flex',
               alignItems: 'center',
@@ -449,7 +469,8 @@ export default function InviteMemberModal({
             <button
               onClick={() => setActiveTab('approvals')}
               style={{
-                padding: '8px 14px',
+                padding: isMobile ? '10px 16px' : '8px 14px',
+                minHeight: isMobile ? 44 : 'auto',
                 background: 'none',
                 border: 'none',
                 borderBottom: activeTab === 'approvals' ? `2px solid ${T.primary}` : 'none',
@@ -457,7 +478,7 @@ export default function InviteMemberModal({
                 fontWeight: activeTab === 'approvals' ? 600 : 400,
                 cursor: 'pointer',
                 marginBottom: -2,
-                fontSize: 13,
+                fontSize: isMobile ? 16 : 13,
                 whiteSpace: 'nowrap',
                 display: 'flex',
                 alignItems: 'center',
@@ -496,10 +517,11 @@ export default function InviteMemberModal({
                 placeholder="Tìm kiếm theo tên..."
                 style={{
                   width: '100%',
-                  padding: '8px 12px 8px 36px',
+                  padding: isMobile ? '12px 12px 12px 40px' : '8px 12px 8px 36px',
+                  minHeight: isMobile ? 44 : 'auto',
                   borderRadius: T.radiusSm,
                   border: `1px solid ${T.border}`,
-                  fontSize: 13,
+                  fontSize: isMobile ? 16 : 13,
                   outline: 'none',
                   boxSizing: 'border-box',
                 }}
@@ -534,12 +556,13 @@ export default function InviteMemberModal({
                       onClick={() => handleInviteUser(user)}
                       disabled={inviting}
                       style={{
-                        padding: '6px 12px',
+                        padding: isMobile ? '10px 16px' : '6px 12px',
+                        minHeight: isMobile ? 44 : 'auto',
                         background: T.primary,
                         color: '#fff',
                         border: 'none',
                         borderRadius: T.radiusSm,
-                        fontSize: 12,
+                        fontSize: isMobile ? 16 : 12,
                         fontWeight: 600,
                         cursor: 'pointer',
                         opacity: inviting ? 0.6 : 1,
@@ -575,12 +598,13 @@ export default function InviteMemberModal({
                   onClick={handleToggleInviteLink}
                   disabled={togglingLink}
                   style={{
-                    padding: '8px 16px',
+                    padding: isMobile ? '10px 16px' : '8px 16px',
+                    minHeight: isMobile ? 44 : 'auto',
                     background: inviteLink?.enabled ? '#EF4444' : T.primary,
                     color: '#fff',
                     border: 'none',
                     borderRadius: T.radiusSm,
-                    fontSize: 13,
+                    fontSize: isMobile ? 16 : 13,
                     fontWeight: 600,
                     cursor: 'pointer',
                     opacity: togglingLink ? 0.6 : 1,
@@ -610,12 +634,13 @@ export default function InviteMemberModal({
                     onClick={handleCopyLink}
                     style={{
                       width: '100%',
-                      padding: '10px 16px',
+                      padding: isMobile ? '12px 16px' : '10px 16px',
+                      minHeight: isMobile ? 44 : 'auto',
                       background: linkCopied ? '#10B981' : T.primary,
                       color: '#fff',
                       border: 'none',
                       borderRadius: T.radiusSm,
-                      fontSize: 14,
+                      fontSize: isMobile ? 16 : 14,
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}

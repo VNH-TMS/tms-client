@@ -60,6 +60,7 @@ const DIVISIONS: Division[] = [
 export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [userName, setUserName] = useState("User");
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     // Parse JWT to get user info
@@ -78,6 +79,9 @@ export default function Dashboard() {
         console.error("Failed to parse token:", error);
       }
     }
+
+    // Detect mobile on mount
+    setIsMobile(window.innerWidth < 768);
 
     setIsLoading(false);
   }, []);
@@ -138,6 +142,7 @@ export default function Dashboard() {
                   border: `1px solid ${div.color}33`,
                   borderRadius: "1rem",
                   padding: "1.5rem",
+                  minHeight: isMobile ? 44 : "auto",
                   background: `${div.color}11`,
                   color: "#ffffff",
                   cursor: "pointer",
@@ -145,14 +150,18 @@ export default function Dashboard() {
                   textAlign: "left",
                 }}
                 onMouseOver={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = `${div.color}22`;
-                  (e.currentTarget as HTMLElement).style.borderColor = `${div.color}88`;
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+                  if (!isMobile) {
+                    (e.currentTarget as HTMLElement).style.background = `${div.color}22`;
+                    (e.currentTarget as HTMLElement).style.borderColor = `${div.color}88`;
+                    (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+                  }
                 }}
                 onMouseOut={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = `${div.color}11`;
-                  (e.currentTarget as HTMLElement).style.borderColor = `${div.color}33`;
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+                  if (!isMobile) {
+                    (e.currentTarget as HTMLElement).style.background = `${div.color}11`;
+                    (e.currentTarget as HTMLElement).style.borderColor = `${div.color}33`;
+                    (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+                  }
                 }}
               >
                 <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>{div.icon}</div>
