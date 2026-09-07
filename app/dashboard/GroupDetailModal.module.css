@@ -635,3 +635,156 @@
 .inviteCopied {
   background: linear-gradient(135deg, #059669, #047857) !important;
 }
+
+/* ═══════════════════════════════════════════
+   Mobile Touch-Target & UX Fixes
+   ═══════════════════════════════════════════ */
+
+/* Disable hover transform on touch devices */
+@media (hover: none) {
+  .closeBtn:hover {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+  .addMemberBtn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+  .inviteBtn:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .tab:hover {
+    color: #6b7280;
+    background: transparent;
+  }
+  .searchResultItem:hover {
+    background: none;
+  }
+  .memberItem:hover {
+    background: #fafafa;
+    border-color: #f0f0f0;
+  }
+  .removeMemberBtn:hover {
+    background: none;
+    border-color: transparent;
+    color: #d1d5db;
+  }
+  .editBtn:hover:not(:disabled) {
+    background: #f3f4f6;
+    border-color: #d1d5db;
+    color: #374151;
+  }
+  .deleteBtn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(220, 38, 38, 0.04));
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+  .leaveBtn:hover:not(:disabled) {
+    background: #fff;
+    border-color: #d1d5db;
+    color: #6b7280;
+  }
+}
+
+/* Mobile touch-target: min 44px for all interactive elements */
+@media (max-width: 640px) {
+  /* Close button: 34px → 44px */
+  .closeBtn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+    border-radius: 12px;
+  }
+
+  /* Cancel/Edit button: ensure min-height 44px */
+  .editBtn {
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Submit/Add button: ensure min-height 44px */
+  .addMemberBtn {
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Delete button: ensure min-height 44px */
+  .deleteBtn {
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+  }
+
+  /* Leave button: ensure min-height 44px */
+  .leaveBtn {
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+  }
+
+  /* Remove member button: enlarge for touch */
+  .removeMemberBtn {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  /* Tab buttons: ensure touch-target */
+  .tab {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Input font-size ≥ 16px to prevent iOS auto-zoom */
+  .addMemberInput {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    min-height: 44px;
+  }
+  .editInput {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    min-height: 44px;
+  }
+  .editTextarea {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  /* Invite button: ensure touch-target */
+  .inviteBtn {
+    min-height: 44px;
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+
+  /* Search result items: ensure touch-target */
+  .searchResultItem {
+    min-height: 48px;
+    padding: 12px 14px;
+  }
+
+  /* Member items: ensure touch-friendly */
+  .memberItem {
+    padding: 0.75rem 1rem;
+    min-height: 48px;
+  }
+
+  /* Modal header title: slightly smaller on mobile */
+  .modalTitle h2 {
+    font-size: 1.15rem;
+  }
+}

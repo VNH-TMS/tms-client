@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { IndividualTask } from "@/lib/types/hierarchy";
 import { uploadEvidence } from "@/lib/services/hierarchyService";
 import styles from "./GroupDetailModal.module.css";
@@ -20,6 +20,11 @@ export default function UploadEvidenceModal({
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,6 +47,16 @@ export default function UploadEvidenceModal({
     }
   }
 
+  // Mobile-aware input styles (font ≥ 16px prevents iOS zoom)
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: isMobile ? "12px" : "10px",
+    border: "1px solid #ddd",
+    borderRadius: "6px",
+    fontSize: isMobile ? "16px" : "14px",
+    boxSizing: "border-box",
+  };
+
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div
@@ -62,16 +77,16 @@ export default function UploadEvidenceModal({
           <div
             style={{
               marginBottom: "16px",
-              padding: "12px",
+              padding: isMobile ? "14px" : "12px",
               backgroundColor: "#f8fafc",
               borderRadius: "6px",
               border: "1px solid #e2e8f0",
             }}
           >
-            <div style={{ fontWeight: "500", marginBottom: "4px" }}>
+            <div style={{ fontWeight: "500", marginBottom: "4px", fontSize: isMobile ? "15px" : "14px" }}>
               Task: {task.title}
             </div>
-            <div style={{ fontSize: "12px", color: "#64748b" }}>
+            <div style={{ fontSize: isMobile ? "13px" : "12px", color: "#64748b" }}>
               ID: {task.id.substring(0, 8)}...
             </div>
           </div>
@@ -93,17 +108,11 @@ export default function UploadEvidenceModal({
               placeholder="https://drive.google.com/file/... or https://imgur.com/..."
               required
               autoFocus
-              style={{
-                width: "100%",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "14px",
-              }}
+              style={inputStyle}
             />
             <p
               style={{
-                fontSize: "12px",
+                fontSize: isMobile ? "13px" : "12px",
                 color: "#64748b",
                 marginTop: "4px",
               }}
@@ -128,12 +137,8 @@ export default function UploadEvidenceModal({
               placeholder="Add any additional context or explanation..."
               rows={3}
               style={{
-                width: "100%",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "14px",
-                resize: "vertical",
+                ...inputStyle,
+                resize: "vertical" as const,
               }}
             />
           </div>

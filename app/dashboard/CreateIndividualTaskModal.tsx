@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GroupMember } from "@/lib/services/groupService";
 import { createIndividualTask } from "@/lib/services/hierarchyService";
 import styles from "./GroupDetailModal.module.css";
@@ -26,6 +26,11 @@ export default function CreateIndividualTaskModal({
   const [requiresEvidence, setRequiresEvidence] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +60,16 @@ export default function CreateIndividualTaskModal({
     if (member?.username) return member.username;
     if (usernames[userId]) return usernames[userId];
     return userId.substring(0, 8);
+  };
+
+  // Mobile-aware input styles (font ≥ 16px prevents iOS zoom)
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: isMobile ? "12px" : "10px",
+    border: "1px solid #ddd",
+    borderRadius: "6px",
+    fontSize: isMobile ? "16px" : "14px",
+    boxSizing: "border-box",
   };
 
   return (
@@ -92,13 +107,7 @@ export default function CreateIndividualTaskModal({
               required
               maxLength={255}
               autoFocus
-              style={{
-                width: "100%",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "14px",
-              }}
+              style={inputStyle}
             />
           </div>
 
@@ -118,12 +127,8 @@ export default function CreateIndividualTaskModal({
               placeholder="Optional task details..."
               rows={3}
               style={{
-                width: "100%",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "14px",
-                resize: "vertical",
+                ...inputStyle,
+                resize: "vertical" as const,
               }}
             />
           </div>
@@ -143,12 +148,9 @@ export default function CreateIndividualTaskModal({
               onChange={(e) => setAssignedTo(e.target.value)}
               required
               style={{
-                width: "100%",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                fontSize: "14px",
+                ...inputStyle,
                 cursor: "pointer",
+                minHeight: isMobile ? "44px" : "auto",
               }}
             >
               <option value="">-- Select a member --</option>
@@ -163,7 +165,7 @@ export default function CreateIndividualTaskModal({
             {members.filter((m) => m.role === "staff").length === 0 && (
               <p
                 style={{
-                  fontSize: "12px",
+                  fontSize: isMobile ? "13px" : "12px",
                   color: "#ef4444",
                   marginTop: "4px",
                 }}
@@ -178,9 +180,10 @@ export default function CreateIndividualTaskModal({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "8px",
+                gap: isMobile ? "12px" : "8px",
                 cursor: "pointer",
                 userSelect: "none",
+                minHeight: isMobile ? "44px" : "auto",
               }}
             >
               <input
@@ -188,21 +191,22 @@ export default function CreateIndividualTaskModal({
                 checked={requiresEvidence}
                 onChange={(e) => setRequiresEvidence(e.target.checked)}
                 style={{
-                  width: "16px",
-                  height: "16px",
+                  width: isMobile ? "24px" : "16px",
+                  height: isMobile ? "24px" : "16px",
                   cursor: "pointer",
+                  flexShrink: 0,
                 }}
               />
-              <span style={{ fontSize: "14px" }}>
+              <span style={{ fontSize: isMobile ? "15px" : "14px" }}>
                 Yêu cầu bằng chứng/hình ảnh khi nộp duyệt
               </span>
             </label>
             <p
               style={{
-                fontSize: "12px",
+                fontSize: isMobile ? "13px" : "12px",
                 color: "#6b7280",
                 marginTop: "4px",
-                marginLeft: "24px",
+                marginLeft: isMobile ? "36px" : "24px",
               }}
             >
               Staff phải upload evidence trước khi submit task này

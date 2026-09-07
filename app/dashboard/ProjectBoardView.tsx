@@ -1518,7 +1518,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               autoFocus
               style={{
                 width: "100%", padding: "10px 14px", borderRadius: T.radiusSm,
-                border: `1px solid ${T.border}`, fontSize: 14, outline: "none", boxSizing: "border-box",
+                border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 14, outline: "none", boxSizing: "border-box",
               }}
             />
             <button className="pbv-btn" onClick={handleCreateProject} disabled={creatingProject || !newProjectTitle.trim()}
@@ -1538,7 +1538,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {editProject && (
         <ModalBackdrop onClose={() => setEditProject(null)}>
           <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 700, color: T.text }}>Sửa tên dự án</h3>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Sửa tên dự án</h3>
+              <button className="pbv-btn" onClick={() => setEditProject(null)}
+                style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
+                <Icons.Close />
+              </button>
+            </div>
             <input
               className="pbv-input"
               value={editProject.title}
@@ -1547,7 +1553,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               autoFocus
               style={{
                 width: "100%", padding: "10px 14px", borderRadius: T.radiusSm,
-                border: `1px solid ${T.border}`, fontSize: 14, outline: "none", boxSizing: "border-box",
+                border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 14, outline: "none", boxSizing: "border-box",
               }}
             />
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
@@ -1609,7 +1615,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 }}
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  minHeight: isMobile ? 44 : "auto",
                 }}
               >
                 {subtasks.map((st) => (
@@ -1628,7 +1635,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 autoFocus
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  minHeight: isMobile ? 44 : "auto",
                 }}
               />
             </div>
@@ -1640,7 +1648,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 onChange={(e) => setNewIndividualAssignee(e.target.value)}
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  minHeight: isMobile ? 44 : "auto",
                 }}
               >
                 <option value="">-- Chọn thành viên --</option>
@@ -1655,6 +1664,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 width: "100%", padding: "10px 16px", borderRadius: T.radiusSm,
                 background: newIndividualTitle.trim() ? T.primary : T.border, color: "#fff",
                 fontSize: 14, fontWeight: 600, opacity: creatingIndividual ? 0.6 : 1,
+                minHeight: 44,
               }}>
               {creatingIndividual ? "Đang tạo..." : "Tạo task"}
             </button>
@@ -1666,7 +1676,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {showEvidenceModal && evidenceTask && (
         <ModalBackdrop onClose={() => { setShowEvidenceModal(false); setEvidenceFile(null); }}>
           <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 700, color: T.text }}>Nộp minh chứng</h3>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Nộp minh chứng</h3>
+              <button className="pbv-btn" onClick={() => { setShowEvidenceModal(false); setEvidenceFile(null); }}
+                style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
+                <Icons.Close />
+              </button>
+            </div>
             <p style={{ margin: "0 0 12px", fontSize: 13, color: T.textSecondary }}>
               Task: <strong>{evidenceTask.title}</strong>
             </p>
