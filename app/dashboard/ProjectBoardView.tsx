@@ -174,6 +174,11 @@ const GLOBAL_CSS = `
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
 }
 .pbv-card:hover { transform: translateY(-2px); box-shadow: ${T.shadowMd}; }
+@media (hover: none) and (pointer: coarse) {
+  .pbv-card:hover { transform: none; box-shadow: ${T.shadow}; }
+  .pbv-project-item:hover { background: transparent; }
+  .pbv-btn:active { transform: scale(0.97); }
+}
 .pbv-card-moving { animation: pbv-cardMove 0.3s ease; }
 .pbv-btn { transition: ${T.transition}; cursor: pointer; border: none; outline: none; font-family: inherit; }
 .pbv-btn:active { transform: scale(0.97); }
@@ -962,9 +967,10 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             padding: isMobile ? "6px 8px" : "8px 10px", 
             borderRadius: T.radiusSm, background: T.surfaceHover,
             color: T.textSecondary, fontSize: 13, fontWeight: 600, 
-            display: "flex", alignItems: "center", gap: 4,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
             border: `1px solid ${T.borderLight}`,
             flexShrink: 0,
+            ...(isMobile ? { minWidth: 44, minHeight: 44 } : {}),
           }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -1025,7 +1031,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               padding: isMobile ? "6px 10px" : "6px 14px", 
               borderRadius: T.radiusSm, background: T.primaryLight,
               color: T.primary, fontSize: 12, fontWeight: 600, 
-              display: "flex", alignItems: "center", gap: 4,
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
+              ...(isMobile ? { minWidth: 44, minHeight: 44 } : {}),
             }}>
               <Icons.Users /> {!isMobile && "Mời"}
             </button>
@@ -1037,6 +1044,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 padding: "6px 10px", borderRadius: T.radiusSm, background: T.surfaceHover,
                 color: T.textSecondary, fontSize: 12, fontWeight: 600,
                 border: `1px solid ${T.border}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                ...(isMobile ? { minWidth: 44, minHeight: 44 } : {}),
               }}>
                 <Icons.Settings />
               </button>
@@ -1052,15 +1061,17 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     border: `1px solid ${T.border}`, minWidth: 160, overflow: "hidden",
                   }}>
                     <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setEditProject(selectedProject ? { id: selectedProject.id, title: selectedProject.title } : null); }} style={{
-                      width: "100%", padding: "10px 14px", textAlign: "left", background: "none",
+                      width: "100%", padding: isMobile ? "14px 14px" : "10px 14px", textAlign: "left", background: "none",
                       color: T.text, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
                       borderBottom: `1px solid ${T.borderLight}`,
+                      ...(isMobile ? { minHeight: 48 } : {}),
                     }}>
                       <Icons.Edit /> Sửa tên nhóm
                     </button>
                     <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setDeleteConfirm({ type: "group", title: groupName }); }} style={{
-                      width: "100%", padding: "10px 14px", textAlign: "left", background: "none",
+                      width: "100%", padding: isMobile ? "14px 14px" : "10px 14px", textAlign: "left", background: "none",
                       color: T.danger, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
+                      ...(isMobile ? { minHeight: 48 } : {}),
                     }}>
                       <Icons.Trash /> Xóa nhóm
                     </button>
@@ -1092,7 +1103,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 Dự án
               </span>
               <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-                width: 24, height: 24, borderRadius: 6, background: T.primary, color: "#fff",
+                width: isMobile ? 44 : 24, height: isMobile ? 44 : 24, borderRadius: isMobile ? 10 : 6, background: T.primary, color: "#fff",
                 display: "flex", alignItems: "center", justifyContent: "center",
               }}>
                 <Icons.Plus />
@@ -1131,11 +1142,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         {isOwner && isActive && (
                           <div style={{ display: "flex", gap: 2 }}>
                             <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setEditProject({ id: p.id, title: p.title }); }}
-                              style={{ padding: 4, borderRadius: 4, color: T.textMuted, background: "none" }}>
+                              style={{ padding: isMobile ? 10 : 4, borderRadius: isMobile ? 8 : 4, color: T.textMuted, background: "none", ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                               <Icons.Edit />
                             </button>
                             <button className="pbv-btn" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ type: "project", id: p.id, title: p.title }); }}
-                              style={{ padding: 4, borderRadius: 4, color: T.danger, background: "none" }}>
+                              style={{ padding: isMobile ? 10 : 4, borderRadius: isMobile ? 8 : 4, color: T.danger, background: "none", ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                               <Icons.Trash />
                             </button>
                           </div>
@@ -1171,7 +1182,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           onClick={() => setShowSidebar(!showSidebar)}
           style={{
             position: "absolute", left: showSidebar ? 228 : 8, top: 8, zIndex: 850,
-            width: 32, height: 32, borderRadius: 8,
+            width: isMobile ? 44 : 32, height: isMobile ? 44 : 32, borderRadius: isMobile ? 10 : 8,
             background: T.surface, boxShadow: T.shadowMd,
             border: `1px solid ${T.border}`,
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -1197,19 +1208,21 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <span style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, marginRight: 4 }}>Lọc:</span>
 
                   <button className="pbv-btn" onClick={() => setFilterSubtaskId(null)} style={{
-                    padding: "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
+                    padding: isMobile ? "10px 12px" : "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
                     background: !filterSubtaskId ? T.primary : T.surfaceHover,
                     color: !filterSubtaskId ? "#fff" : T.textSecondary,
+                    ...(isMobile ? { minHeight: 44 } : {}),
                   }}>
                     Tất cả ({getAllIndividualTasks().length})
                   </button>
 
                   {subtasks.map((st) => (
                     <button key={st.id} className="pbv-btn" onClick={() => setFilterSubtaskId(st.id)} style={{
-                      padding: "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
+                      padding: isMobile ? "10px 12px" : "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
                       background: filterSubtaskId === st.id ? T.primary : T.surfaceHover,
                       color: filterSubtaskId === st.id ? "#fff" : T.textSecondary,
                       maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                      ...(isMobile ? { minHeight: 44 } : {}),
                     }}>
                       {st.title} ({(st.individualTasks || []).length})
                     </button>
@@ -1220,8 +1233,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {isOwner && (
                     <button className="pbv-btn" onClick={() => setShowCreateSubtask(true)} style={{
-                      padding: "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
                       background: T.successLight, color: T.success, display: "flex", alignItems: "center", gap: 4,
+                      ...(isMobile ? { minHeight: 44 } : {}),
                     }}>
                       <Icons.Plus /> Task chung
                     </button>
@@ -1232,8 +1246,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       if (subtasks[0]) setSelectedSubtaskForIndividual(subtasks[0]);
                       setShowCreateIndividual(true);
                     }} style={{
-                      padding: "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
                       background: T.primaryLight, color: T.primary, display: "flex", alignItems: "center", gap: 4,
+                      ...(isMobile ? { minHeight: 44 } : {}),
                     }}>
                       <Icons.Plus /> Task cá nhân
                     </button>
@@ -1361,7 +1376,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           }}>
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text }}>Chi tiết Task</h3>
             <button className="pbv-btn" onClick={() => setShowDetailPanel(false)} style={{
-              padding: 6, borderRadius: 6, background: T.surfaceHover, color: T.textSecondary,
+              padding: isMobile ? 10 : 6, borderRadius: isMobile ? 8 : 6, background: T.surfaceHover, color: T.textSecondary,
+              ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}),
             }}>
               <Icons.Close />
             </button>
@@ -1441,30 +1457,30 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
               {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "todo" && (
                 <button className="pbv-btn" onClick={() => handleStatusChange(selectedIndividualTask.id, "processing")}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.info, color: "#fff", fontSize: 13, fontWeight: 600 }}>
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.info, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
                   🔄 Bắt đầu thực hiện
                 </button>
               )}
               {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "processing" && (
                 <button className="pbv-btn" onClick={() => handleSubmitTask(selectedIndividualTask.id)}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.accent, color: "#fff", fontSize: 13, fontWeight: 600 }}>
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.accent, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
                   📤 Nộp bài
                 </button>
               )}
               {selectedIndividualTask.requiresEvidence && !selectedIndividualTask.evidenceUrl && canChangeStatus(selectedIndividualTask) && (
                 <button className="pbv-btn" onClick={() => { setEvidenceTask(selectedIndividualTask); setShowEvidenceModal(true); }}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.warningLight, color: T.warning, fontSize: 13, fontWeight: 600 }}>
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.warningLight, color: T.warning, fontSize: 13, fontWeight: 600, minHeight: 44 }}>
                   📎 Nộp minh chứng
                 </button>
               )}
               {isOwner && selectedIndividualTask.status === "review" && (
                 <>
                   <button className="pbv-btn" onClick={() => handleApproveTask(selectedIndividualTask.id)}
-                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600 }}>
+                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
                     ✅ Duyệt
                   </button>
                   <button className="pbv-btn" onClick={() => handleRejectTask(selectedIndividualTask.id)}
-                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.dangerLight, color: T.danger, fontSize: 13, fontWeight: 600 }}>
+                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.dangerLight, color: T.danger, fontSize: 13, fontWeight: 600, minHeight: 44 }}>
                     ❌ Từ chối
                   </button>
                 </>
@@ -1489,7 +1505,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Tạo dự án mới</h3>
-              <button className="pbv-btn" onClick={() => setShowCreateProject(false)} style={{ padding: 4, background: "none", color: T.textMuted }}>
+              <button className="pbv-btn" onClick={() => setShowCreateProject(false)} style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                 <Icons.Close />
               </button>
             </div>
@@ -1510,6 +1526,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 width: "100%", marginTop: 12, padding: "10px 16px", borderRadius: T.radiusSm,
                 background: newProjectTitle.trim() ? T.primary : T.border, color: "#fff",
                 fontSize: 14, fontWeight: 600, opacity: creatingProject ? 0.6 : 1,
+                minHeight: 44,
               }}>
               {creatingProject ? "Đang tạo..." : "Tạo dự án"}
             </button>
@@ -1536,11 +1553,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
               <button className="pbv-btn" onClick={() => setEditProject(null)} style={{
                 flex: 1, padding: "10px", borderRadius: T.radiusSm, background: T.surfaceHover,
-                color: T.textSecondary, fontSize: 13, fontWeight: 600,
+                color: T.textSecondary, fontSize: 13, fontWeight: 600, minHeight: 44,
               }}>Hủy</button>
               <button className="pbv-btn" onClick={handleEditProject} style={{
                 flex: 1, padding: "10px", borderRadius: T.radiusSm, background: T.primary,
-                color: "#fff", fontSize: 13, fontWeight: 600,
+                color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44,
               }}>Lưu</button>
             </div>
           </div>
@@ -1577,7 +1594,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Tạo task cá nhân</h3>
               <button className="pbv-btn" onClick={() => { setShowCreateIndividual(false); setSelectedSubtaskForIndividual(null); }}
-                style={{ padding: 4, background: "none", color: T.textMuted }}>
+                style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                 <Icons.Close />
               </button>
             </div>
@@ -1671,6 +1688,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 width: "100%", marginTop: 16, padding: "10px 16px", borderRadius: T.radiusSm,
                 background: evidenceFile ? T.primary : T.border, color: "#fff",
                 fontSize: 14, fontWeight: 600, opacity: uploadingEvidence ? 0.6 : 1,
+                minHeight: 44,
               }}>
               {uploadingEvidence ? "Đang tải..." : "Nộp minh chứng"}
             </button>
@@ -1700,7 +1718,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", gap: 8 }}>
               <button className="pbv-btn" onClick={() => setDeleteConfirm(null)} style={{
                 flex: 1, padding: "10px", borderRadius: T.radiusSm, background: T.surfaceHover,
-                color: T.textSecondary, fontSize: 13, fontWeight: 600,
+                color: T.textSecondary, fontSize: 13, fontWeight: 600, minHeight: 44,
               }}>Hủy</button>
               <button className="pbv-btn" onClick={() => {
                 if (deleteConfirm.type === "group") handleDeleteGroup();
@@ -1708,7 +1726,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 else if (deleteConfirm.type === "task" && deleteConfirm.id) handleDeleteTask(deleteConfirm.id);
               }} style={{
                 flex: 1, padding: "10px", borderRadius: T.radiusSm, background: T.danger,
-                color: "#fff", fontSize: 13, fontWeight: 600,
+                color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44,
               }}>Xóa</button>
             </div>
           </div>
@@ -1729,11 +1747,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {/* Toast */}
       {toast && (
         <div style={{
-          position: "fixed", bottom: 24, right: 24, zIndex: 1200,
+          position: "fixed", bottom: isMobile ? 80 : 24, right: isMobile ? 16 : 24, left: isMobile ? 16 : "auto", zIndex: 1200,
           padding: "12px 20px", borderRadius: T.radius, boxShadow: T.shadowLg,
           animation: "pbv-toast 0.3s ease",
           background: toast.type === "success" ? T.success : toast.type === "error" ? T.danger : T.info,
-          color: "#fff", fontSize: 13, fontWeight: 600, maxWidth: 320,
+          color: "#fff", fontSize: 13, fontWeight: 600, maxWidth: isMobile ? "none" : 320,
+          textAlign: isMobile ? "center" : "left",
         }}>
           {toast.message}
         </div>
