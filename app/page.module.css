@@ -5,6 +5,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
   gap: 1.5rem;
   padding: 1.5rem;
+  overflow-x: hidden;
 }
 
 .ambientOne,
@@ -498,6 +499,21 @@
   .shell {
     padding: 1rem;
     gap: 1rem;
+  }
+
+  .ambientOne,
+  .ambientTwo {
+    width: 10rem;
+    height: 10rem;
+    opacity: 0.5;
+  }
+
+  .ambientOne {
+    left: -3rem;
+  }
+
+  .ambientTwo {
+    right: -2rem;
   }
 
   .heroPanel,

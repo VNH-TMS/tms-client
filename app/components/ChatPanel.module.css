@@ -25,11 +25,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid rgba(128, 161, 193, 0.2);
-  border-radius: 8px;
+  border-radius: 10px;
   color: #80a1c1;
   background: linear-gradient(135deg, rgba(128, 161, 193, 0.1), rgba(250, 212, 192, 0.08));
   cursor: pointer;
