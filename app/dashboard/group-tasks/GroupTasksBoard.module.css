@@ -914,4 +914,36 @@
   .headerText p {
     font-size: 0.8rem;
   }
+
+  /* ─── Mobile touch-target: min 44px ─── */
+  .dismissBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+    border-radius: 8px;
+  }
+
+  .tab {
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .mobileCreateInput {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom */
+  }
+
+  .mobileCreateTextarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .mobileCreateBtn,
+  .mobileCancelBtn {
+    min-height: 44px;
+    padding: 10px 16px;
+  }
 }

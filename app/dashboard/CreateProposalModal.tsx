@@ -142,7 +142,7 @@ export default function CreateProposalModal({
               <select value={targetParentId} onChange={(e) => setTargetParentId(e.target.value)}
                 required={proposalType === "new_individual"}
                 style={{ width: "100%", padding: "10px 12px", border: "1px solid #E2E8F0",
-                  borderRadius: "8px", fontSize: "14px", background: "#fff", cursor: "pointer" }}>
+                  borderRadius: "8px", fontSize: "16px", background: "#fff", cursor: "pointer", minHeight: "44px" }}>
                 <option value="">-- Chọn task chung --</option>
                 {subtasks.map((st) => (
                   <option key={st.id} value={st.id}>{st.title}</option>
@@ -162,7 +162,7 @@ export default function CreateProposalModal({
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Thiết kế giao diện trang chủ" required maxLength={255} autoFocus
               style={{ width: "100%", padding: "10px 12px", border: "1px solid #E2E8F0",
-                borderRadius: "8px", fontSize: "14px" }} />
+                borderRadius: "8px", fontSize: "16px", minHeight: "44px" }} />
           </div>
 
           {/* Description */}
@@ -173,7 +173,7 @@ export default function CreateProposalModal({
             <textarea value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="Thêm chi tiết về đề xuất này (tùy chọn)..." rows={3}
               style={{ width: "100%", padding: "10px 12px", border: "1px solid #E2E8F0",
-                borderRadius: "8px", fontSize: "14px", resize: "vertical" }} />
+                borderRadius: "8px", fontSize: "16px", resize: "vertical", minHeight: "44px" }} />
           </div>
 
           {/* Info box */}
@@ -190,7 +190,8 @@ export default function CreateProposalModal({
             <button type="button" onClick={onClose} disabled={loading}
               style={{ padding: "10px 20px", border: "1px solid #E2E8F0", borderRadius: "8px",
                 background: "#fff", color: "#64748B", fontSize: "14px", fontWeight: 600,
-                cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.5 : 1 }}>
+                cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.5 : 1,
+                minHeight: "44px" }}>
               Hủy
             </button>
             <button type="submit" disabled={!title.trim() || loading}
@@ -198,7 +199,8 @@ export default function CreateProposalModal({
                 background: !title.trim() || loading ? "#E2E8F0" : "linear-gradient(135deg, #F59E0B, #D97706)",
                 color: !title.trim() || loading ? "#94A3B8" : "#fff",
                 fontSize: "14px", fontWeight: 700,
-                cursor: !title.trim() || loading ? "not-allowed" : "pointer" }}>
+                cursor: !title.trim() || loading ? "not-allowed" : "pointer",
+                minHeight: "44px" }}>
               {loading ? "Đang gửi..." : "📤 Gửi đề xuất"}
             </button>
           </div>

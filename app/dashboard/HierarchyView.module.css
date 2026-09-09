@@ -793,4 +793,60 @@
   .kanbanColumn {
     width: 240px;
   }
+
+  /* ─── Mobile touch-target: min 44px ─── */
+  .headerBtn {
+    min-height: 44px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.9rem;
+  }
+
+  .sidebarAddBtn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.5rem;
+  }
+
+  .projectToggle {
+    min-height: 44px;
+  }
+
+  .subtaskToggle {
+    min-height: 44px;
+  }
+
+  .taskBtn {
+    min-height: 44px;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .addTaskInput {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom */
+  }
+
+  .addTaskBtn,
+  .addTaskCancel {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .detailClose {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .detailInput,
+  .detailTextarea,
+  .detailSelect {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom */
+  }
+
+  .detailSave,
+  .detailCancel {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+  }
 }

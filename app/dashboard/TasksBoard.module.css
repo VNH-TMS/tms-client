@@ -779,3 +779,15 @@
   color: #475569;
   opacity: 0.5;
 }
+
+/* ─── Mobile touch-target fixes ─── */
+@media (max-width: 640px) {
+  .dismissBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+}

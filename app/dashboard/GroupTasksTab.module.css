@@ -302,3 +302,51 @@
 .modalBody {
   padding: 20px;
 }
+
+/* ─── Mobile touch-targets ─── */
+@media (max-width: 640px) {
+  /* Back button: 44px touch target */
+  .backButton {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 15px;
+  }
+
+  /* Form inputs: prevent iOS zoom + touch target */
+  .createInput,
+  .createTextarea {
+    font-size: 16px; /* Prevent iOS zoom */
+    min-height: 44px;
+    padding: 12px 14px;
+  }
+
+  /* Form action buttons */
+  .cancelBtn,
+  .createButton {
+    min-height: 44px;
+    padding: 10px 20px;
+    font-size: 15px;
+  }
+
+  /* Toggle button */
+  .createToggleBtn {
+    min-height: 48px;
+    font-size: 15px;
+    padding: 14px 16px;
+  }
+
+  /* Modal close button: 28×28 → 44×44 */
+  .modalCloseBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+    border-radius: 8px;
+  }
+
+  /* Project cards: ensure tap area */
+  .projectCard {
+    padding: 16px;
+  }
+}

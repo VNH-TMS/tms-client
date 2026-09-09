@@ -872,4 +872,49 @@
   .breadcrumb {
     font-size: 13px;
   }
+
+  /* ─── Mobile touch-target: min 44px ─── */
+  .breadcrumbBtn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .modalCloseBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+    border-radius: 10px;
+  }
+
+  .cancelBtn,
+  .retryBtn,
+  .saveBtn,
+  .deleteStaffBtn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+
+  .addStaffBtn,
+  .removeStaffBtn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 16px;
+  }
+
+  .modalTextarea,
+  .modalInput {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS zoom */
+    padding: 10px 14px;
+  }
+
+  .kanbanActionBtn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
 }
