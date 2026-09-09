@@ -39,7 +39,10 @@ export function useNotificationSocket({
       process.env.NEXT_PUBLIC_API_URL ||
       '';
 
+    // Use custom path '/notification-ws' to avoid conflict with chat socket
+    // Nginx config: location ^~ /notification-ws/socket.io proxies to tms-notification
     const socket = io(`${wsUrl}/notifications`, {
+      path: '/notification-ws/socket.io',
       auth: { token },
       query: { userId },
       transports: ['websocket', 'polling'],
