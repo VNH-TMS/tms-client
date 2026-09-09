@@ -454,6 +454,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .conversationHeader { padding: 10px 12px; }
@@ -473,7 +475,7 @@
     padding: 10px 12px max(10px, env(safe-area-inset-bottom));
   }
 
-  .composer input { min-height: 42px; }
-  .composer button { min-height: 42px; padding: 0 14px; }
+  .composer input { min-height: 44px; }
+  .composer button { min-height: 44px; padding: 0 14px; }
 }
 
