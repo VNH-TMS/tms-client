@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import {
   ApiLogger,
   buildUpstreamHeaders,
@@ -8,7 +8,7 @@ import {
 const CHAT_SERVICE_URL =
   process.env.CHAT_SERVICE_URL || 'http://tms-chat:3050';
 
-const CHAT_PATH = /^\/(?:rooms|socket-ticket)(?:\/[A-Za-z0-9_-]+(?:\/messages)?)?$/;
+const CHAT_PATH = /^\/(?:rooms|socket-ticket)(?:\/[A-Za-z0-9_-]+(?:\/(?:messages|read))?)?$/;
 
 function targetPath(path: string[] | undefined): string | null {
   const value = `/${(path || []).join('/')}`;
