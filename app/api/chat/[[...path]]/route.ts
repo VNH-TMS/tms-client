@@ -8,8 +8,9 @@ import {
 const CHAT_SERVICE_URL =
   process.env.CHAT_SERVICE_URL || 'http://tms-chat:3050';
 
-// Allow /read endpoint for read receipts
+// Chat proxy paths: rooms, socket-ticket, messages, and read (for read receipts)
 const CHAT_PATH = /^\/(?:rooms|socket-ticket)(?:\/[A-Za-z0-9_-]+(?:\/(?:messages|read))?)?$/;
+const CHAT_PATH_VERSION = '1.0.1'; // Force rebuild
 
 function targetPath(path: string[] | undefined): string | null {
   const value = `/${(path || []).join('/')}`;
