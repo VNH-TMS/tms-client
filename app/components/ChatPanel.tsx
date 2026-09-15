@@ -419,36 +419,44 @@ export function ChatPanel({
                     ) : messages.length === 0 ? (
                       <p className={styles.empty}>Start the conversation.</p>
                     ) : (
-                      messages.map((message) => {
-                        const isOwnMessage = message.senderId === currentUserId;
-                        const seenLabel = isOwnMessage && message.readBy
-                          ? formatSeenLabel(message.readBy, message.senderId)
-                          : null;
-                        return (
-                          <div
-                            key={message.id}
-                            className={isOwnMessage ? styles.messageRowOwn : styles.messageRow}
-                          >
-                            <article
-                              className={isOwnMessage ? styles.messageOwn : styles.message}
-                              aria-label={
-                                isOwnMessage
-                                  ? "Tin nhắn của bạn"
-                                  : `Tin nhắn từ ${message.senderName || "thành viên nhóm"}`
-                              }
+                      (() => {
+                        // Compute "đã xem" label only for the LAST message in the room.
+                        // If someone has read the last message, they've seen everything above it.
+                        const lastMessage = messages[messages.length - 1];
+                        const lastSeenLabel =
+                          lastMessage?.readBy
+                            ? formatSeenLabel(lastMessage.readBy, lastMessage.senderId)
+                            : null;
+
+                        return messages.map((message, index) => {
+                          const isOwnMessage = message.senderId === currentUserId;
+                          const isLast = index === messages.length - 1;
+                          return (
+                            <div
+                              key={message.id}
+                              className={isOwnMessage ? styles.messageRowOwn : styles.messageRow}
                             >
-                              <strong className={styles.senderName}>
-                                {isOwnMessage ? "Bạn" : message.senderName || "Thành viên nhóm"}
-                              </strong>
-                              <p>{message.content}</p>
-                              <time>{formatTime(message.createdAt)}</time>
-                            </article>
-                            {seenLabel && (
-                              <span className={styles.seenLabel}>{seenLabel}</span>
-                            )}
-                          </div>
-                        );
-                      })
+                              <article
+                                className={isOwnMessage ? styles.messageOwn : styles.message}
+                                aria-label={
+                                  isOwnMessage
+                                    ? "Tin nhắn của bạn"
+                                    : `Tin nhắn từ ${message.senderName || "thành viên nhóm"}`
+                                }
+                              >
+                                <strong className={styles.senderName}>
+                                  {isOwnMessage ? "Bạn" : message.senderName || "Thành viên nhóm"}
+                                </strong>
+                                <p>{message.content}</p>
+                                <time>{formatTime(message.createdAt)}</time>
+                              </article>
+                              {isLast && lastSeenLabel && (
+                                <span className={styles.seenLabel}>✓ {lastSeenLabel}</span>
+                              )}
+                            </div>
+                          );
+                        });
+                      })()
                     )}
                     {typingLabel && <p className={styles.typing}>{typingLabel} is typing…</p>}
                     <div ref={bottomRef} />
