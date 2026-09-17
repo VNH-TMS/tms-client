@@ -131,17 +131,24 @@ export function ChatPanel({
 
   const onMessagesRead = useCallback(
     (event: ChatMessagesReadEvent) => {
-      if (event.roomId !== selectedRoomId) return;
-      setMessages((current) =>
-        current.map((msg) => {
+      // No need to check event.roomId vs selectedRoomId:
+      // messages state only contains the current room's messages,
+      // so non-matching messageIds simply won't match any msg.id.
+      // Removing the roomId guard avoids stale-closure issues where
+      // the ref still points at a callback with an outdated selectedRoomId.
+      setMessages((current) => {
+        let changed = false;
+        const next = current.map((msg) => {
           if (!event.messageIds.includes(msg.id)) return msg;
           const existingReaders = msg.readBy ?? [];
           if (existingReaders.some((r) => r.userId === event.reader.userId)) return msg;
+          changed = true;
           return { ...msg, readBy: [...existingReaders, event.reader] };
-        })
-      );
+        });
+        return changed ? next : current;
+      });
     },
-    [selectedRoomId]
+    []
   );
 
   useEffect(() => {
@@ -257,7 +264,11 @@ export function ChatPanel({
       cancelled = true;
       setTypingUsers({});
     };
-  }, [isConnected, isOpen, markRead, selectedRoomId]);
+  // NOTE: isConnected intentionally excluded — socket reconnections should
+  // NOT re-fetch messages (that clears in-flight readBy updates from realtime
+  // events). Messages are re-fetched only when selectedRoomId or isOpen change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, markRead, selectedRoomId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
