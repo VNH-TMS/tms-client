@@ -78,6 +78,7 @@ export function ChatPanel({
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const markReadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
 
@@ -97,6 +98,16 @@ export function ChatPanel({
           ...current,
           [message.roomId]: (current[message.roomId] || 0) + 1,
         }));
+      }
+
+      // Auto mark-read: when viewing this room and receiving a message from
+      // someone else, tell the backend so the sender sees "đã xem" in realtime.
+      // Debounced to avoid spamming the API when multiple messages arrive quickly.
+      if (isViewingThisRoom && message.senderId !== currentUserId) {
+        if (markReadTimerRef.current) clearTimeout(markReadTimerRef.current);
+        markReadTimerRef.current = setTimeout(() => {
+          void markRoomAsRead(message.roomId).catch(() => {});
+        }, 300);
       }
 
       // Update the room list sidebar to show the latest message preview.
