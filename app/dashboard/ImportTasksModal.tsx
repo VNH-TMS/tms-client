@@ -216,23 +216,26 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                 </tr></thead>
                 <tbody>
                   <tr>
-                    <td style={eCell}>{"Dự án Marketing Q3"}</td>
+                    <td style={eCell}>{"[Tên dự án của bạn]"}</td>
                     <td style={{ ...eCell, fontWeight: 600, color: T.primary }}>{"Thiết kế giao diện"}</td>
                     <td style={eCell}></td><td style={eCell}></td><td style={eCell}></td>
                   </tr>
                   <tr>
-                    <td style={eCell}>{"Dự án Marketing Q3"}</td><td style={eCell}></td>
+                    <td style={eCell}>{"[Tên dự án của bạn]"}</td><td style={eCell}></td>
                     <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Thiết kế banner"}</td>
-                    <td style={eCell}>{"quynh"}</td><td style={eCell}>{"x"}</td>
+                    <td style={eCell}>{"[username staff]"}</td><td style={eCell}>{"x"}</td>
                   </tr>
                   <tr>
-                    <td style={eCell}>{"Dự án Marketing Q3"}</td><td style={eCell}></td>
+                    <td style={eCell}>{"[Tên dự án của bạn]"}</td><td style={eCell}></td>
                     <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Viết content"}</td>
-                    <td style={eCell}>{"vinhuser"}</td><td style={eCell}></td>
+                    <td style={eCell}>{"[username staff]"}</td><td style={eCell}></td>
                   </tr>
                 </tbody>
               </table>
             </div>
+            <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: T.danger }}>
+              {"⚠️ Lưu ý: Thay [Tên dự án của bạn] bằng tên THẬT của dự án bạn đang quản lý trong hệ thống"}
+            </p>
             <p style={{ margin: 0, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>
               {"→ Kết quả: tạo 1 task chung + 2 task cá nhân bên dưới"}
             </p>
