@@ -7,6 +7,7 @@ import CreateProposalModal from "./CreateProposalModal";
 import { NotificationBell } from "../components/NotificationBell";
 import { ChatPanel } from "../components/ChatPanel";
 import InviteMemberModal from "./InviteMemberModal";
+import ImportTasksModal from "./ImportTasksModal";
 
 /* ================================================================
    SHARED SUB-COMPONENTS (must be outside main component to avoid
@@ -228,6 +229,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [showCreateSubtask, setShowCreateSubtask] = useState(false);
   const [showCreateProposal, setShowCreateProposal] = useState(false);
   const [showCreateIndividual, setShowCreateIndividual] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [selectedSubtaskForIndividual, setSelectedSubtaskForIndividual] = useState<Subtask | null>(null);
   const [newIndividualTitle, setNewIndividualTitle] = useState("");
   const [newIndividualAssignee, setNewIndividualAssignee] = useState("");
@@ -1254,6 +1256,17 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     </button>
                   )}
 
+                  {isOwner && (
+                    <button className="pbv-btn" onClick={() => setShowImportModal(true)} style={{
+                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                      background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", gap: 4,
+                      border: "1px solid #FDE68A",
+                      ...(isMobile ? { minHeight: 44 } : {}),
+                    }}>
+                      <Icons.Upload /> Import Excel
+                    </button>
+                  )}
+
                   {/* FEATURE DISABLED: Staff proposal UI - backend kept for future use */}
                   {/* {!isOwner && (
                     <button className="pbv-btn" onClick={() => setShowCreateProposal(true)} style={{
@@ -1747,6 +1760,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             </div>
           </div>
         </ModalBackdrop>
+      )}
+
+      {/* Import Tasks Modal */}
+      {showImportModal && (
+        <ImportTasksModal
+          onClose={() => setShowImportModal(false)}
+          onSuccess={() => {
+            setShowImportModal(false);
+            if (selectedProject) fetchSubtasks(selectedProject.id);
+            showToast("Import tasks thành công!", "success");
+          }}
+        />
       )}
 
       {/* Image Lightbox */}

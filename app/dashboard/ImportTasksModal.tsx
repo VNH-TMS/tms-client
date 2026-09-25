@@ -7,17 +7,25 @@ import {
   importGroupTasks,
   BulkImportResult,
 } from "@/lib/services/hierarchyService";
-import styles from "./GroupDetailModal.module.css";
 
 interface ImportTasksModalProps {
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function ImportTasksModal({
-  onClose,
-  onSuccess,
-}: ImportTasksModalProps) {
+const T = {
+  bg: "#F8FAFC", surface: "#FFFFFF", primary: "#6366F1",
+  primaryLight: "#EEF2FF", primaryDark: "#4F46E5",
+  success: "#10B981", successLight: "#ECFDF5",
+  warning: "#F59E0B", warningLight: "#FFFBEB",
+  danger: "#EF4444", dangerLight: "#FEF2F2",
+  text: "#1E293B", textSecondary: "#64748B", textMuted: "#94A3B8",
+  border: "#E2E8F0", borderLight: "#F1F5F9",
+  shadowLg: "0 12px 40px rgba(0,0,0,0.12)",
+  radius: 12, radiusSm: 8,
+};
+
+export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +34,10 @@ export default function ImportTasksModal({
   const [step, setStep] = useState<"upload" | "preview" | "importing">("upload");
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   async function handleDownloadTemplate() {
@@ -42,32 +53,28 @@ export default function ImportTasksModal({
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      setError(err.message || "Failed to download template");
+      setError(err.message || "Không thể tải file mẫu");
     }
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const selectedFile = e.target.files?.[0];
-    if (!selectedFile) return;
-
-    const maxSize = 5 * 1024 * 1024;
-    if (selectedFile.size > maxSize) {
-      setError(`File quá lớn (${(selectedFile.size / 1024 / 1024).toFixed(1)}MB). Tối đa 5MB.`);
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      setError(`File quá lớn (${(f.size / 1024 / 1024).toFixed(1)}MB). Tối đa 5MB.`);
       setFile(null);
       return;
     }
-
-    const validTypes = [
+    const ok = [
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "application/vnd.ms-excel",
     ];
-    if (!validTypes.includes(selectedFile.type) && !selectedFile.name.match(/\.(xlsx|xls)$/i)) {
+    if (!ok.includes(f.type) && !f.name.match(/\.(xlsx|xls)$/i)) {
       setError("Chỉ chấp nhận file Excel (.xlsx hoặc .xls)");
       setFile(null);
       return;
     }
-
-    setFile(selectedFile);
+    setFile(f);
     setError(null);
     setPreviewResult(null);
     setStep("upload");
@@ -82,7 +89,7 @@ export default function ImportTasksModal({
       setPreviewResult(result);
       setStep("preview");
     } catch (err: any) {
-      setError(err.message || "Failed to preview import");
+      setError(err.message || "Preview failed");
     } finally {
       setLoading(false);
     }
@@ -98,159 +105,291 @@ export default function ImportTasksModal({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to import tasks");
+      setError(err.message || "Import failed");
       setStep("preview");
     } finally {
       setLoading(false);
     }
   }
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    padding: isMobile ? "12px" : "10px",
-    border: "1px solid #ddd",
-    borderRadius: "6px",
-    fontSize: isMobile ? "16px" : "14px",
-    boxSizing: "border-box",
+  const cell: React.CSSProperties = {
+    padding: "6px 10px", fontSize: 12,
+    border: `1px solid ${T.border}`, textAlign: "left", whiteSpace: "nowrap",
+  };
+  const hCell: React.CSSProperties = {
+    ...cell, background: T.primaryDark, color: "#fff", fontWeight: 700, fontSize: 11,
+  };
+  const eCell: React.CSSProperties = {
+    ...cell, background: T.primaryLight, color: T.textSecondary,
+    fontStyle: "italic", fontSize: 11,
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()} style={{ maxWidth: "600px" }}>
-        <div className={styles.modalHeader}>
-          <h2>Import Tasks từ Excel</h2>
-          <button onClick={onClose} className={styles.closeBtn}>✕</button>
+    <div onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)",
+      backdropFilter: "blur(4px)", display: "flex", alignItems: "center",
+      justifyContent: "center", zIndex: 1000, padding: isMobile ? 8 : 16,
+    }}>
+      <div onClick={(e) => e.stopPropagation()} style={{
+        background: T.surface, borderRadius: T.radius, boxShadow: T.shadowLg,
+        width: "100%", maxWidth: isMobile ? "100%" : 720,
+        maxHeight: isMobile ? "95vh" : "85vh",
+        display: "flex", flexDirection: "column", overflow: "hidden",
+      }}>
+        <div style={{
+          padding: "16px 20px", borderBottom: `1px solid ${T.border}`,
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          background: T.bg, flexShrink: 0,
+        }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: T.text }}>
+              {"📥 Import Tasks từ Excel"}
+            </h2>
+            <p style={{ margin: "4px 0 0", fontSize: 12, color: T.textSecondary }}>
+              {"Tạo hàng loạt task chung & task cá nhân từ file Excel"}
+            </p>
+          </div>
+          <button onClick={onClose} style={{
+            background: "none", border: "none", cursor: "pointer",
+            padding: 6, borderRadius: "50%", color: T.textMuted, fontSize: 18,
+          }}>{"✕"}</button>
         </div>
-
-        <div className={styles.modalBody}>
-          {error && <div className={styles.errorAlert}>⚠️ {error}</div>}
+        <div style={{ flex: 1, overflowY: "auto", padding: isMobile ? "16px" : "20px 24px" }}>
+          <div style={{
+            background: T.bg, border: `1px solid ${T.border}`,
+            borderRadius: T.radiusSm, padding: isMobile ? 12 : 16, marginBottom: 20,
+          }}>
+            <h3 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: T.text }}>
+              {"📋 Cấu trúc file Excel (5 cột)"}
+            </h3>
+            <div style={{ overflowX: "auto", marginBottom: 14 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, minWidth: 520 }}>
+                <thead><tr>
+                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700, width: 30 }}>{"Cột"}</th>
+                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700 }}>{"Tên cột"}</th>
+                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700, width: 65 }}>{"Bắt buộc"}</th>
+                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700 }}>{"Mô tả"}</th>
+                </tr></thead>
+                <tbody>
+                  <tr><td style={cell}><strong>A</strong></td><td style={cell}>{"Tên dự án"}</td>
+                    <td style={{ ...cell, textAlign: "center" }}>{"✅ Có"}</td>
+                    <td style={cell}>{"Tên dự án đã tồn tại trong nhóm"}</td></tr>
+                  <tr><td style={cell}><strong>B</strong></td><td style={cell}>{"Task chung"}</td>
+                    <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
+                    <td style={cell}>{"Tiêu đề task chung (hạng mục lớn)"}</td></tr>
+                  <tr><td style={cell}><strong>C</strong></td><td style={cell}>{"Task cá nhân"}</td>
+                    <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
+                    <td style={cell}>{"Tiêu đề task cá nhân (giao cho staff)"}</td></tr>
+                  <tr><td style={cell}><strong>D</strong></td><td style={cell}>{"Staff"}</td>
+                    <td style={{ ...cell, textAlign: "center" }}>{"🔗 Nếu C"}</td>
+                    <td style={cell}>{"Username staff (bắt buộc khi điền cột C)"}</td></tr>
+                  <tr><td style={cell}><strong>E</strong></td><td style={cell}>{"Bằng chứng"}</td>
+                    <td style={{ ...cell, textAlign: "center" }}>{"❌ Không"}</td>
+                    <td style={cell}>{"\u0110iền \"x\" nếu yêu cầu nộp bằng chứng"}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style={{
+              background: T.warningLight, border: "1px solid #FDE68A",
+              borderRadius: 6, padding: "10px 12px", marginBottom: 14,
+              fontSize: 12, color: "#92400E", lineHeight: 1.6,
+            }}>
+              <strong>{"⚠️ Quy tắc quan trọng:"}</strong>
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                <li>{"Mỗi dòng chỉ điền "}<strong>{"1 trong 2"}</strong>{" cột B hoặc C"}</li>
+                <li>{"Task cá nhân (cột C) thuộc về "}<strong>{"task chung gần nhất phía trên"}</strong>{" cùng dự án"}</li>
+                <li>{"Cột D (Staff) "}<strong>{"bắt buộc"}</strong>{" khi điền cột C"}</li>
+                <li>{"Tối đa "}<strong>{"100 dòng"}</strong>{" dữ liệu, file ≤ "}<strong>{"5MB"}</strong></li>
+              </ul>
+            </div>
+            <h4 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, color: T.textSecondary }}>
+              {"📝 Ví dụ minh họa:"}
+            </h4>
+            <div style={{ overflowX: "auto", marginBottom: 12 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, minWidth: 520 }}>
+                <thead><tr>
+                  <th style={hCell}>{"A. Tên dự án"}</th>
+                  <th style={hCell}>{"B. Task chung"}</th>
+                  <th style={hCell}>{"C. Task cá nhân"}</th>
+                  <th style={hCell}>{"D. Staff"}</th>
+                  <th style={hCell}>{"E. Bằng chứng"}</th>
+                </tr></thead>
+                <tbody>
+                  <tr>
+                    <td style={eCell}>{"Dự án Marketing Q3"}</td>
+                    <td style={{ ...eCell, fontWeight: 600, color: T.primary }}>{"Thiết kế giao diện"}</td>
+                    <td style={eCell}></td><td style={eCell}></td><td style={eCell}></td>
+                  </tr>
+                  <tr>
+                    <td style={eCell}>{"Dự án Marketing Q3"}</td><td style={eCell}></td>
+                    <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Thiết kế banner"}</td>
+                    <td style={eCell}>{"quynh"}</td><td style={eCell}>{"x"}</td>
+                  </tr>
+                  <tr>
+                    <td style={eCell}>{"Dự án Marketing Q3"}</td><td style={eCell}></td>
+                    <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Viết content"}</td>
+                    <td style={eCell}>{"vinhuser"}</td><td style={eCell}></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p style={{ margin: 0, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>
+              {"→ Kết quả: tạo 1 task chung + 2 task cá nhân bên dưới"}
+            </p>
+          </div>
 
           {step === "upload" && (
             <>
-              <div style={{ marginBottom: "20px" }}>
-                <p style={{ fontSize: "14px", color: "#64748b", marginBottom: "12px" }}>
-                  Tải xuống template Excel, điền thông tin tasks, sau đó upload lại để import hàng loạt.
-                </p>
-                <button type="button" onClick={handleDownloadTemplate} style={{
-                  padding: "10px 16px", background: "#10b981", color: "#fff",
-                  border: "none", borderRadius: "6px", fontSize: "14px", fontWeight: "600",
-                  cursor: "pointer", minHeight: isMobile ? "44px" : "auto"
-                }}>📥 Tải Template Excel</button>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+                <button onClick={handleDownloadTemplate} style={{
+                  padding: "8px 16px", background: T.primaryLight, color: T.primary,
+                  border: `1px solid ${T.primary}30`, borderRadius: T.radiusSm,
+                  fontSize: 13, fontWeight: 600, cursor: "pointer",
+                  minHeight: isMobile ? 44 : "auto",
+                }}>{"📄 Tải file mẫu (.xlsx)"}</button>
+                <span style={{ fontSize: 11, color: T.textMuted }}>
+                  {"File mẫu có sẵn dữ liệu ví dụ — xóa trước khi nhập"}
+                </span>
               </div>
-
-              <div style={{ marginBottom: "20px" }}>
-                <label style={{ display: "block", marginBottom: "8px", fontWeight: "500", fontSize: "14px" }}>
-                  Chọn file Excel để import *
-                </label>
+              <div style={{
+                border: `2px dashed ${file ? T.success : T.border}`,
+                borderRadius: T.radiusSm, padding: "20px", textAlign: "center",
+                background: file ? T.successLight : T.bg,
+                transition: "all 0.2s ease", marginBottom: 16,
+              }}>
                 <input type="file" accept=".xlsx,.xls" onChange={handleFileChange}
-                  style={{ ...inputStyle, minHeight: isMobile ? "44px" : "auto" }} />
-                {file && (
-                  <p style={{ fontSize: "13px", color: "#10b981", marginTop: "6px" }}>
-                    ✓ {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                  </p>
-                )}
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-                <button type="button" onClick={onClose} style={{
-                  padding: "10px 20px", background: "#f3f4f6", border: "none",
-                  borderRadius: "6px", fontSize: "14px", fontWeight: "600",
-                  cursor: "pointer", minHeight: isMobile ? "44px" : "auto"
-                }}>Hủy</button>
-                <button type="button" onClick={handlePreview} disabled={!file || loading} style={{
-                  padding: "10px 20px", background: file && !loading ? "#3b82f6" : "#cbd5e1",
-                  color: "#fff", border: "none", borderRadius: "6px", fontSize: "14px",
-                  fontWeight: "600", cursor: file && !loading ? "pointer" : "not-allowed",
-                  minHeight: isMobile ? "44px" : "auto"
+                  id="import-file-input" style={{ display: "none" }} />
+                <label htmlFor="import-file-input" style={{
+                  cursor: "pointer", display: "flex", flexDirection: "column",
+                  alignItems: "center", gap: 8,
                 }}>
-                  {loading ? "⏳ Đang kiểm tra..." : "Xem Preview"}
-                </button>
+                  {file ? (
+                    <>
+                      <span style={{ fontSize: 28 }}>{"✅"}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: T.success }}>{file.name}</span>
+                      <span style={{ fontSize: 11, color: T.textMuted }}>
+                        {`(${(file.size / 1024).toFixed(0)} KB) — Bấm để chọn file khác`}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ fontSize: 28 }}>{"📂"}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: T.textSecondary }}>
+                        {"Bấm để chọn file Excel"}
+                      </span>
+                      <span style={{ fontSize: 11, color: T.textMuted }}>
+                        {".xlsx hoặc .xls • Tối đa 5MB • Tối đa 100 dòng"}
+                      </span>
+                    </>
+                  )}
+                </label>
+              </div>
+              {error && (
+                <div style={{
+                  background: T.dangerLight, border: "1px solid #FECACA",
+                  borderRadius: 6, padding: "10px 12px", marginBottom: 16,
+                  fontSize: 13, color: "#991B1B",
+                }}>{"❌ "}{error}</div>
+              )}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button onClick={onClose} style={{
+                  padding: "8px 20px", background: T.bg, border: `1px solid ${T.border}`,
+                  borderRadius: T.radiusSm, fontSize: 13, fontWeight: 600,
+                  cursor: "pointer", color: T.textSecondary, minHeight: isMobile ? 44 : "auto",
+                }}>{"\u0110óng"}</button>
+                <button onClick={handlePreview} disabled={!file || loading} style={{
+                  padding: "8px 20px",
+                  background: file && !loading ? T.primary : "#CBD5E1",
+                  color: "#fff", border: "none", borderRadius: T.radiusSm,
+                  fontSize: 13, fontWeight: 600,
+                  cursor: file && !loading ? "pointer" : "not-allowed",
+                  minHeight: isMobile ? 44 : "auto",
+                }}>{loading ? "⏳ \u0110ang kiểm tra..." : "🔍 Xem trước & Kiểm tra"}</button>
               </div>
             </>
           )}
 
           {step === "preview" && previewResult && (
             <>
-              <div style={{ marginBottom: "20px" }}>
-                <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "12px" }}>
-                  Kết quả Preview
-                </h3>
-                <div style={{ padding: "12px", background: "#f9fafb", borderRadius: "8px", fontSize: "14px" }}>
-                  <p>📊 Tổng số dòng: <strong>{previewResult.totalRows}</strong></p>
-                  <p style={{ color: "#10b981" }}>✅ Hợp lệ: <strong>{previewResult.successCount}</strong></p>
-                  {previewResult.failureCount > 0 && (
-                    <p style={{ color: "#ef4444" }}>❌ Lỗi: <strong>{previewResult.failureCount}</strong></p>
-                  )}
+              <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 100, background: T.bg, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, padding: "10px 14px", textAlign: "center" }}>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: T.text }}>{previewResult.totalRows}</div>
+                  <div style={{ fontSize: 11, color: T.textMuted }}>{"Tổng dòng"}</div>
                 </div>
+                <div style={{ flex: 1, minWidth: 100, background: T.successLight, border: "1px solid #A7F3D0", borderRadius: T.radiusSm, padding: "10px 14px", textAlign: "center" }}>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: T.success }}>{previewResult.successCount}</div>
+                  <div style={{ fontSize: 11, color: T.success }}>{"Hợp lệ"}</div>
+                </div>
+                {previewResult.failureCount > 0 && (
+                  <div style={{ flex: 1, minWidth: 100, background: T.dangerLight, border: "1px solid #FECACA", borderRadius: T.radiusSm, padding: "10px 14px", textAlign: "center" }}>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: T.danger }}>{previewResult.failureCount}</div>
+                    <div style={{ fontSize: 11, color: T.danger }}>{"Lỗi"}</div>
+                  </div>
+                )}
               </div>
-
               {previewResult.errors.length > 0 && (
-                <div style={{ marginBottom: "20px" }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "8px", color: "#ef4444" }}>
-                    Chi tiết lỗi:
-                  </h4>
-                  <div style={{
-                    maxHeight: "200px", overflowY: "auto", border: "1px solid #fecaca",
-                    borderRadius: "6px", padding: "8px", background: "#fef2f2"
-                  }}>
+                <div style={{ marginBottom: 16 }}>
+                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger }}>{"❌ Chi tiết lỗi:"}</h4>
+                  <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid #FECACA", borderRadius: 6, padding: 10, background: T.dangerLight }}>
                     {previewResult.errors.map((err, idx) => (
-                      <p key={idx} style={{ fontSize: "13px", marginBottom: "6px", color: "#991b1b" }}>
-                        <strong>Dòng {err.row}:</strong> {err.field} - {err.error}
+                      <p key={idx} style={{ fontSize: 12, marginBottom: 5, color: "#991B1B", lineHeight: 1.4 }}>
+                        <strong>{"Dòng "}{err.row}:</strong>{" "}
+                        {err.message || `${err.field} - ${err.error}`}
                       </p>
                     ))}
                   </div>
                 </div>
               )}
-
               {previewResult.created.length > 0 && (
-                <div style={{ marginBottom: "20px" }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "8px", color: "#10b981" }}>
-                    Tasks sẽ được tạo:
-                  </h4>
-                  <div style={{
-                    maxHeight: "150px", overflowY: "auto", border: "1px solid #d1fae5",
-                    borderRadius: "6px", padding: "8px", background: "#f0fdf4"
-                  }}>
+                <div style={{ marginBottom: 16 }}>
+                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo:"}</h4>
+                  <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
                     {previewResult.created.map((task, idx) => (
-                      <p key={idx} style={{ fontSize: "13px", marginBottom: "4px" }}>
-                        <strong>Dòng {task.row}:</strong> {task.title}
+                      <p key={idx} style={{ fontSize: 12, marginBottom: 4, lineHeight: 1.4 }}>
+                        <strong>{"Dòng "}{task.row}:</strong> {task.title}
+                        {task.type && (
+                          <span style={{
+                            marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 4,
+                            background: task.type === "group_task" ? T.primaryLight : T.successLight,
+                            color: task.type === "group_task" ? T.primary : T.success, fontWeight: 600,
+                          }}>
+                            {task.type === "group_task" ? "Task chung" : "Task cá nhân"}
+                          </span>
+                        )}
                       </p>
                     ))}
                   </div>
                 </div>
               )}
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-                <button type="button" onClick={() => setStep("upload")} style={{
-                  padding: "10px 20px", background: "#f3f4f6", border: "none",
-                  borderRadius: "6px", fontSize: "14px", fontWeight: "600",
-                  cursor: "pointer", minHeight: isMobile ? "44px" : "auto"
-                }}>← Quay lại</button>
-                <button type="button" onClick={handleImport}
+              {error && (
+                <div style={{ background: T.dangerLight, border: "1px solid #FECACA", borderRadius: 6, padding: "10px 12px", marginBottom: 16, fontSize: 13, color: "#991B1B" }}>{"❌ "}{error}</div>
+              )}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button onClick={() => setStep("upload")} style={{
+                  padding: "8px 20px", background: T.bg, border: `1px solid ${T.border}`,
+                  borderRadius: T.radiusSm, fontSize: 13, fontWeight: 600,
+                  cursor: "pointer", color: T.textSecondary, minHeight: isMobile ? 44 : "auto",
+                }}>{"← Quay lại"}</button>
+                <button onClick={handleImport}
                   disabled={loading || previewResult.successCount === 0} style={{
-                    padding: "10px 20px",
-                    background: !loading && previewResult.successCount > 0 ? "#10b981" : "#cbd5e1",
-                    color: "#fff", border: "none", borderRadius: "6px", fontSize: "14px",
-                    fontWeight: "600",
-                    cursor: !loading && previewResult.successCount > 0 ? "pointer" : "not-allowed",
-                    minHeight: isMobile ? "44px" : "auto"
-                  }}>
-                  {loading ? "⏳ Đang import..." : `✅ Import ${previewResult.successCount} tasks`}
-                </button>
+                  padding: "8px 20px",
+                  background: !loading && previewResult.successCount > 0 ? T.success : "#CBD5E1",
+                  color: "#fff", border: "none", borderRadius: T.radiusSm,
+                  fontSize: 13, fontWeight: 600,
+                  cursor: !loading && previewResult.successCount > 0 ? "pointer" : "not-allowed",
+                  minHeight: isMobile ? 44 : "auto",
+                }}>{loading ? "⏳ \u0110ang import..." : `✅ Import ${previewResult.successCount} tasks`}</button>
               </div>
             </>
           )}
 
           {step === "importing" && (
             <div style={{ textAlign: "center", padding: "40px 20px" }}>
-              <p style={{ fontSize: "16px", fontWeight: "600", marginBottom: "12px" }}>
-                ⏳ Đang import tasks...
-              </p>
-              <p style={{ fontSize: "14px", color: "#64748b" }}>
-                Vui lòng đợi, đang tạo tasks và gửi thông báo.
-              </p>
+              <p style={{ fontSize: 16, fontWeight: 600, marginBottom: 12, color: T.text }}>{"⏳ \u0110ang import tasks..."}</p>
+              <p style={{ fontSize: 13, color: T.textSecondary }}>{"Vui lòng đợi, đang tạo tasks và gửi thông báo."}</p>
             </div>
           )}
+
         </div>
       </div>
     </div>

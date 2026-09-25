@@ -400,3 +400,71 @@ export async function cascadeCompleteTask(taskId: string): Promise<{ message: st
 
   return res.json();
 }
+
+// ============================================================
+// BULK IMPORT — Excel import for group tasks
+// ============================================================
+
+const IMPORT_BASE = '/api/tasks/groups/import';
+
+/** Result type from preview/import endpoints */
+export interface BulkImportResult {
+  totalRows: number;
+  successCount: number;
+  failureCount: number;
+  errors: Array<{ row: number; field?: string; error: string; message?: string }>;
+  created: Array<{ row: number; title: string; type?: string; id?: string }>;
+}
+
+/**
+ * Download Excel template for bulk import
+ */
+export async function downloadImportTemplate(): Promise<Blob> {
+  const res = await fetch(`${IMPORT_BASE}/template`);
+
+  if (!res.ok) {
+    throw new Error('Không thể tải file mẫu');
+  }
+
+  return res.blob();
+}
+
+/**
+ * Preview import: upload Excel file, validate without creating tasks
+ */
+export async function previewImportGroupTasks(file: File): Promise<BulkImportResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await fetch(`${IMPORT_BASE}/preview`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: 'Preview failed' }));
+    throw new Error(error.message || error.error || 'Preview failed');
+  }
+
+  return res.json();
+}
+
+/**
+ * Confirm import: upload Excel file and actually create tasks
+ */
+export async function importGroupTasks(file: File): Promise<BulkImportResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await fetch(IMPORT_BASE, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: 'Import failed' }));
+    throw new Error(error.message || error.error || 'Import failed');
+  }
+
+  return res.json();
+}
