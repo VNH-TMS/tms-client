@@ -320,9 +320,9 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                   <div style={{ fontSize: 20, fontWeight: 700, color: T.success }}>{previewResult.successCount}</div>
                   <div style={{ fontSize: 11, color: T.success }}>{"Hợp lệ"}</div>
                 </div>
-                {previewResult.failureCount > 0 && (
+                {(previewResult.failedCount ?? 0) > 0 && (
                   <div style={{ flex: 1, minWidth: 100, background: T.dangerLight, border: "1px solid #FECACA", borderRadius: T.radiusSm, padding: "10px 14px", textAlign: "center" }}>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: T.danger }}>{previewResult.failureCount}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: T.danger }}>{previewResult.failedCount}</div>
                     <div style={{ fontSize: 11, color: T.danger }}>{"Lỗi"}</div>
                   </div>
                 )}
@@ -340,13 +340,14 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                   </div>
                 </div>
               )}
-              {previewResult.created.length > 0 && (
+              {(previewResult.validTasks?.length ?? 0) > 0 && (
                 <div style={{ marginBottom: 16 }}>
                   <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo:"}</h4>
                   <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
-                    {previewResult.created.map((task, idx) => (
+                    {previewResult.validTasks!.map((task, idx) => (
                       <p key={idx} style={{ fontSize: 12, marginBottom: 4, lineHeight: 1.4 }}>
-                        <strong>{"Dòng "}{task.row}:</strong> {task.title}
+                        {task.row && <><strong>{"Dòng "}{task.row}:</strong>{" "}</>}
+                        {task.title || task.projectName || "Task"}
                         {task.type && (
                           <span style={{
                             marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 4,

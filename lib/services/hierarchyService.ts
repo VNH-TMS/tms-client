@@ -411,9 +411,12 @@ const IMPORT_BASE = '/api/tasks/groups/import';
 export interface BulkImportResult {
   totalRows: number;
   successCount: number;
-  failureCount: number;
-  errors: Array<{ row: number; field?: string; error: string; message?: string }>;
-  created: Array<{ row: number; title: string; type?: string; id?: string }>;
+  failedCount: number;
+  pendingAssignmentCount?: number;
+  errors: Array<{ row: number; field?: string; error?: string; message?: string }>;
+  validTasks?: Array<{ row?: number; title?: string; type?: string; id?: string; projectName?: string; staffUsername?: string; requiresProof?: boolean }>;
+  staffNeedingInvitation?: Array<{ username: string; groupId: string; groupName: string }>;
+  importBatchId?: string;
 }
 
 /**
