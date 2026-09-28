@@ -64,6 +64,7 @@ interface IndividualTask {
   assigneeId?: string; // computed from assignedTo
   assignedTo?: string;
   assigneeName?: string;
+  assignedToUsername?: string; // ✅ Add for badge tooltip
   subtaskId?: string; // computed from parentTaskId
   parentTaskId?: string;
   requiresEvidence?: boolean;
@@ -71,6 +72,12 @@ interface IndividualTask {
   evidenceSubmittedAt?: string;
   createdAt?: string;
   updatedAt?: string;
+  badge?: { // ✅ Add badge field for pending_assignment & assignment_failed
+    text: string;
+    color: string;
+    icon: string;
+    tooltip: string;
+  } | null;
 }
 interface Member {
   id: string;
@@ -343,10 +350,42 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   const execStatus = t.executionStatus || t.status || 'todo';
                   const approval = t.approvalStatus || null;
                   let displayStatus = execStatus;
-                  if (execStatus === 'done' && approval === 'pending') displayStatus = 'review';
-                  else if (execStatus === 'done' && approval === 'approved') displayStatus = 'done';
-                  else if (approval === 'rejected') displayStatus = 'processing';
-                  return { ...t, status: displayStatus, executionStatus: execStatus, approvalStatus: approval, assigneeId: t.assignedTo || t.assigneeId, subtaskId: t.parentTaskId || t.subtaskId || st.id } as IndividualTask;
+                  let badge = null;
+
+                  // ✅ Handle new statuses: pending_assignment & assignment_failed
+                  if (execStatus === 'pending_assignment') {
+                    displayStatus = 'todo'; // Show in TODO column
+                    badge = {
+                      text: 'Chờ chấp nhận',
+                      color: '#F59E0B', // Orange
+                      icon: '⏳',
+                      tooltip: `Đang chờ ${t.assignedToUsername || 'staff'} chấp nhận lời mời tham gia nhóm`,
+                    };
+                  } else if (execStatus === 'assignment_failed') {
+                    displayStatus = 'todo'; // Show in TODO column
+                    badge = {
+                      text: 'Giao thất bại',
+                      color: '#EF4444', // Red
+                      icon: '❌',
+                      tooltip: `Không thể giao cho ${t.assignedToUsername || 'staff'} (từ chối lời mời hoặc lời mời hết hạn)`,
+                    };
+                  } else if (execStatus === 'done' && approval === 'pending') {
+                    displayStatus = 'review';
+                  } else if (execStatus === 'done' && approval === 'approved') {
+                    displayStatus = 'done';
+                  } else if (approval === 'rejected') {
+                    displayStatus = 'processing';
+                  }
+
+                  return {
+                    ...t,
+                    status: displayStatus,
+                    executionStatus: execStatus,
+                    approvalStatus: approval,
+                    badge, // ✅ New field for UI badge
+                    assigneeId: t.assignedTo || t.assigneeId,
+                    subtaskId: t.parentTaskId || t.subtaskId || st.id,
+                  } as IndividualTask;
                 });
                 return { ...normalizedSt, individualTasks: normalizedTasks };
               }
@@ -835,6 +874,26 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         <div data-task-title style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 8, lineHeight: 1.4 }}>
           {task.title}
         </div>
+
+        {/* ✅ Badge for pending_assignment / assignment_failed */}
+        {task.badge && (
+          <div
+            title={task.badge.tooltip}
+            style={{
+              display: 'inline-block',
+              fontSize: 10,
+              padding: '3px 8px',
+              borderRadius: 6,
+              background: task.badge.color + '20',
+              color: task.badge.color,
+              fontWeight: 600,
+              marginBottom: 8,
+              border: `1px solid ${task.badge.color}40`,
+            }}
+          >
+            {task.badge.icon} {task.badge.text}
+          </div>
+        )}
 
         {/* Meta */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
