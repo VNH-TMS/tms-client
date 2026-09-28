@@ -407,6 +407,18 @@ export async function cascadeCompleteTask(taskId: string): Promise<{ message: st
 
 const IMPORT_BASE = '/api/tasks/groups/import';
 
+/** Enhanced preview task with hierarchical structure */
+export interface ValidTaskPreview {
+  row: number;
+  projectName: string;
+  groupName: string;
+  taskChungTitle?: string;
+  taskCaNhanTitle?: string;
+  staffUsername?: string;
+  requiresEvidence: boolean;
+  isMember: boolean;
+}
+
 /** Result type from preview/import endpoints */
 export interface BulkImportResult {
   totalRows: number;
@@ -414,8 +426,8 @@ export interface BulkImportResult {
   failedCount: number;
   pendingAssignmentCount?: number;
   errors: Array<{ row: number; field?: string; error?: string; message?: string }>;
-  validTasks?: Array<{ row?: number; title?: string; type?: string; id?: string; projectName?: string; staffUsername?: string; requiresProof?: boolean }>;
-  staffNeedingInvitation?: Array<{ username: string; groupId: string; groupName: string }>;
+  validTasks?: ValidTaskPreview[];
+  staffNeedingInvitation?: Array<{ username: string; taskCount: number; userId?: string; displayName?: string }>;
   importBatchId?: string;
 }
 

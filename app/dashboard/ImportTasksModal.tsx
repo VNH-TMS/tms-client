@@ -344,28 +344,92 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                   </div>
                 </div>
               )}
-              {(previewResult.validTasks?.length ?? 0) > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo:"}</h4>
-                  <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
-                    {previewResult.validTasks!.map((task, idx) => (
-                      <p key={idx} style={{ fontSize: 12, marginBottom: 4, lineHeight: 1.4 }}>
-                        {task.row && <><strong>{"Dòng "}{task.row}:</strong>{" "}</>}
-                        {task.title || task.projectName || "Task"}
-                        {task.type && (
-                          <span style={{
-                            marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 4,
-                            background: task.type === "group_task" ? T.primaryLight : T.successLight,
-                            color: task.type === "group_task" ? T.primary : T.success, fontWeight: 600,
-                          }}>
-                            {task.type === "group_task" ? "Task chung" : "Task cá nhân"}
-                          </span>
-                        )}
-                      </p>
-                    ))}
+              {(previewResult.validTasks?.length ?? 0) > 0 && (() => {
+                // Group tasks by (projectName, groupName) to build hierarchy tree
+                const projectMap = new Map<string, {
+                  projectName: string;
+                  groupName: string;
+                  subtasks: Map<string, {
+                    taskChungTitle: string;
+                    row: number;
+                    individuals: Array<{ row: number; taskCaNhanTitle: string; staffUsername?: string; requiresEvidence: boolean; isMember: boolean }>;
+                  }>;
+                }>();
+
+                previewResult.validTasks!.forEach(task => {
+                  const projectKey = `${task.projectName}|||${task.groupName}`;
+                  if (!projectMap.has(projectKey)) {
+                    projectMap.set(projectKey, {
+                      projectName: task.projectName,
+                      groupName: task.groupName,
+                      subtasks: new Map(),
+                    });
+                  }
+                  const project = projectMap.get(projectKey)!;
+
+                  if (task.taskChungTitle) {
+                    // This is a Subtask row
+                    project.subtasks.set(task.taskChungTitle, {
+                      taskChungTitle: task.taskChungTitle,
+                      row: task.row,
+                      individuals: [],
+                    });
+                  } else if (task.taskCaNhanTitle) {
+                    // This is an Individual Task row — find its parent Subtask
+                    const lastSubtaskKey = Array.from(project.subtasks.keys()).pop();
+                    if (lastSubtaskKey) {
+                      project.subtasks.get(lastSubtaskKey)!.individuals.push({
+                        row: task.row,
+                        taskCaNhanTitle: task.taskCaNhanTitle,
+                        staffUsername: task.staffUsername,
+                        requiresEvidence: task.requiresEvidence,
+                        isMember: task.isMember,
+                      });
+                    }
+                  }
+                });
+
+                return (
+                  <div style={{ marginBottom: 16 }}>
+                    <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo (cây 3 tầng):"}</h4>
+                    <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
+                      {Array.from(projectMap.values()).map((project, pIdx) => (
+                        <div key={pIdx} style={{ marginBottom: 12 }}>
+                          {/* Project header */}
+                          <div style={{ fontSize: 12, fontWeight: 700, color: T.primary, marginBottom: 4 }}>
+                            📂 {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: T.textSecondary }}>({project.groupName})</span>
+                          </div>
+                          {/* Subtasks */}
+                          {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
+                            <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
+                              {/* Subtask row */}
+                              <div style={{ fontSize: 11, color: T.text, marginBottom: 2 }}>
+                                <strong style={{ color: T.primary }}>Dòng {subtask.row}:</strong> 📋 {subtask.taskChungTitle}
+                              </div>
+                              {/* Individual tasks under this Subtask */}
+                              {subtask.individuals.map((ind, iIdx) => (
+                                <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 1, display: "flex", alignItems: "center", gap: 4 }}>
+                                  <span><strong style={{ color: T.success }}>Dòng {ind.row}:</strong> ✅ {ind.taskCaNhanTitle}</span>
+                                  {ind.staffUsername && (
+                                    <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: ind.isMember ? "#DBEAFE" : "#FEF3C7", color: ind.isMember ? "#1E40AF" : "#92400E", fontWeight: 600 }}>
+                                      {ind.staffUsername} {!ind.isMember && "(cần mời)"}
+                                    </span>
+                                  )}
+                                  {ind.requiresEvidence && (
+                                    <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: "#FCE7F3", color: "#BE185D", fontWeight: 600 }}>
+                                      📎 Cần BC
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {error && (
                 <div style={{ background: T.dangerLight, border: "1px solid #FECACA", borderRadius: 6, padding: "10px 12px", marginBottom: 16, fontSize: 13, color: "#991B1B" }}>{"❌ "}{error}</div>
               )}
