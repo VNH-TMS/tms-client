@@ -146,7 +146,7 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
               {"📥 Import Tasks từ Excel"}
             </h2>
             <p style={{ margin: "4px 0 0", fontSize: 12, color: T.textSecondary }}>
-              {"Tạo hàng loạt task chung & task cá nhân từ file Excel"}
+              {"Tạo hàng loạt Task chung & Task cá nhân từ file Excel"}
             </p>
           </div>
           <button onClick={onClose} style={{
@@ -173,13 +173,13 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                 <tbody>
                   <tr><td style={cell}><strong>A</strong></td><td style={cell}>{"Tên dự án"}</td>
                     <td style={{ ...cell, textAlign: "center" }}>{"✅ Có"}</td>
-                    <td style={cell}>{"Tên dự án đã tồn tại trong nhóm"}</td></tr>
+                    <td style={cell}>{"Tên dự án đã tồn tại trong nhóm. Hỗ trợ \"TênNhóm::TênDựÁn\" nếu tên trùng"}</td></tr>
                   <tr><td style={cell}><strong>B</strong></td><td style={cell}>{"Task chung"}</td>
                     <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
-                    <td style={cell}>{"Tiêu đề task chung (hạng mục lớn)"}</td></tr>
+                    <td style={cell}>{"Tiêu đề Task chung (Subtask) - sẽ là cha của các Task cá nhân bên dưới"}</td></tr>
                   <tr><td style={cell}><strong>C</strong></td><td style={cell}>{"Task cá nhân"}</td>
                     <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
-                    <td style={cell}>{"Tiêu đề task cá nhân (giao cho staff)"}</td></tr>
+                    <td style={cell}>{"Tiêu đề Task cá nhân (Individual) - thuộc Task chung gần nhất phía trên"}</td></tr>
                   <tr><td style={cell}><strong>D</strong></td><td style={cell}>{"Staff"}</td>
                     <td style={{ ...cell, textAlign: "center" }}>{"🔗 Nếu C"}</td>
                     <td style={cell}>{"Username staff (bắt buộc khi điền cột C)"}</td></tr>
@@ -197,7 +197,8 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
               <strong>{"⚠️ Quy tắc quan trọng:"}</strong>
               <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                 <li>{"Mỗi dòng chỉ điền "}<strong>{"1 trong 2"}</strong>{" cột B hoặc C"}</li>
-                <li>{"Task cá nhân (cột C) thuộc về "}<strong>{"task chung gần nhất phía trên"}</strong>{" cùng dự án"}</li>
+                <li>{"Dự án (cột A) "}<strong>{"phải tồn tại sẵn"}</strong>{" trong hệ thống"}</li>
+                <li>{"Task cá nhân (cột C) thuộc về "}<strong>{"Task chung gần nhất phía trên"}</strong>{" cùng dự án"}</li>
                 <li>{"Cột D (Staff) "}<strong>{"bắt buộc"}</strong>{" khi điền cột C"}</li>
                 <li>{"Tối đa "}<strong>{"100 dòng"}</strong>{" dữ liệu, file ≤ "}<strong>{"5MB"}</strong></li>
               </ul>
@@ -234,10 +235,10 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
               </table>
             </div>
             <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: T.danger }}>
-              {"⚠️ Lưu ý: Thay [Tên dự án của bạn] bằng tên THẬT của dự án bạn đang quản lý trong hệ thống"}
+              {"⚠️ Lưu ý: Thay [Tên dự án của bạn] bằng tên THẬT của dự án đã tồn tại trong hệ thống"}
             </p>
             <p style={{ margin: 0, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>
-              {"→ Kết quả: tạo 1 task chung + 2 task cá nhân bên dưới"}
+              {"→ Kết quả: tạo 1 Task chung + 2 Task cá nhân bên dưới (cấu trúc 3 tầng: Dự án → Task chung → Task cá nhân)"}
             </p>
           </div>
 
