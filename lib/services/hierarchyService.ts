@@ -411,6 +411,7 @@ const IMPORT_BASE = '/api/tasks/groups/import';
 export interface ValidTaskPreview {
   row: number;
   projectName: string;
+  groupId: string;
   groupName: string;
   taskChungTitle?: string;
   taskCaNhanTitle?: string;

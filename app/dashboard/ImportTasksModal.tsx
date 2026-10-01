@@ -11,6 +11,8 @@ import {
 interface ImportTasksModalProps {
   onClose: () => void;
   onSuccess: () => void;
+  currentGroupId?: string;
+  currentGroupName?: string;
 }
 
 const T = {
@@ -25,13 +27,23 @@ const T = {
   radius: 12, radiusSm: 8,
 };
 
-export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModalProps) {
+export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, currentGroupName }: ImportTasksModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewResult, setPreviewResult] = useState<BulkImportResult | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [step, setStep] = useState<"upload" | "preview" | "importing">("upload");
+  const [allowCrossGroup, setAllowCrossGroup] = useState(false);
+
+  // Compute effective importable count based on cross-group filter
+  const effectiveCount = (() => {
+    if (!previewResult?.validTasks) return previewResult?.successCount ?? 0;
+    if (!currentGroupId) return previewResult.successCount;
+    const sameCount = previewResult.validTasks.filter(t => t.groupId === currentGroupId).length;
+    const crossCount = previewResult.validTasks.filter(t => t.groupId !== currentGroupId).length;
+    return allowCrossGroup ? sameCount + crossCount : sameCount;
+  })();
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -321,7 +333,7 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                   <div style={{ fontSize: 11, color: T.textMuted }}>{"Tổng dòng"}</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 100, background: T.successLight, border: "1px solid #A7F3D0", borderRadius: T.radiusSm, padding: "10px 14px", textAlign: "center" }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: T.success }}>{previewResult.successCount}</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: T.success }}>{effectiveCount}</div>
                   <div style={{ fontSize: 11, color: T.success }}>{"Hợp lệ"}</div>
                 </div>
                 {(previewResult.failedCount ?? 0) > 0 && (
@@ -345,88 +357,115 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                 </div>
               )}
               {(previewResult.validTasks?.length ?? 0) > 0 && (() => {
-                // Group tasks by (projectName, groupName) to build hierarchy tree
-                const projectMap = new Map<string, {
-                  projectName: string;
-                  groupName: string;
-                  subtasks: Map<string, {
-                    taskChungTitle: string;
-                    row: number;
-                    individuals: Array<{ row: number; taskCaNhanTitle: string; staffUsername?: string; requiresEvidence: boolean; isMember: boolean }>;
-                  }>;
-                }>();
+                // Separate tasks: same-group vs cross-group
+                const hasCrossGroupContext = !!(currentGroupId && currentGroupName);
+                const sameGroupTasks = hasCrossGroupContext
+                  ? previewResult.validTasks!.filter(t => t.groupId === currentGroupId)
+                  : previewResult.validTasks!;
+                const crossGroupTasks = hasCrossGroupContext
+                  ? previewResult.validTasks!.filter(t => t.groupId !== currentGroupId)
+                  : [];
 
-                previewResult.validTasks!.forEach(task => {
-                  const projectKey = `${task.projectName}|||${task.groupName}`;
-                  if (!projectMap.has(projectKey)) {
-                    projectMap.set(projectKey, {
-                      projectName: task.projectName,
-                      groupName: task.groupName,
-                      subtasks: new Map(),
-                    });
-                  }
-                  const project = projectMap.get(projectKey)!;
-
-                  if (task.taskChungTitle) {
-                    // This is a Subtask row
-                    project.subtasks.set(task.taskChungTitle, {
-                      taskChungTitle: task.taskChungTitle,
-                      row: task.row,
-                      individuals: [],
-                    });
-                  } else if (task.taskCaNhanTitle) {
-                    // This is an Individual Task row — find its parent Subtask
-                    const lastSubtaskKey = Array.from(project.subtasks.keys()).pop();
-                    if (lastSubtaskKey) {
-                      project.subtasks.get(lastSubtaskKey)!.individuals.push({
-                        row: task.row,
-                        taskCaNhanTitle: task.taskCaNhanTitle,
-                        staffUsername: task.staffUsername,
-                        requiresEvidence: task.requiresEvidence,
-                        isMember: task.isMember,
-                      });
+                // Helper: build project hierarchy tree from a list of tasks
+                type SubtaskEntry = { taskChungTitle: string; row: number; individuals: Array<{ row: number; taskCaNhanTitle: string; staffUsername?: string; requiresEvidence: boolean; isMember: boolean }> };
+                type ProjectEntry = { projectName: string; groupName: string; subtasks: Map<string, SubtaskEntry> };
+                const buildProjectMap = (tasks: typeof previewResult.validTasks) => {
+                  const pm = new Map<string, ProjectEntry>();
+                  (tasks ?? []).forEach(task => {
+                    const key = `${task.projectName}|||${task.groupName}`;
+                    if (!pm.has(key)) pm.set(key, { projectName: task.projectName, groupName: task.groupName, subtasks: new Map() });
+                    const proj = pm.get(key)!;
+                    if (task.taskChungTitle) {
+                      proj.subtasks.set(task.taskChungTitle, { taskChungTitle: task.taskChungTitle, row: task.row, individuals: [] });
+                    } else if (task.taskCaNhanTitle) {
+                      const lastKey = Array.from(proj.subtasks.keys()).pop();
+                      if (lastKey) proj.subtasks.get(lastKey)!.individuals.push({ row: task.row, taskCaNhanTitle: task.taskCaNhanTitle, staffUsername: task.staffUsername, requiresEvidence: task.requiresEvidence, isMember: task.isMember });
                     }
-                  }
-                });
+                  });
+                  return pm;
+                };
 
-                return (
-                  <div style={{ marginBottom: 16 }}>
-                    <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo (cây 3 tầng):"}</h4>
-                    <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
-                      {Array.from(projectMap.values()).map((project, pIdx) => (
-                        <div key={pIdx} style={{ marginBottom: 12 }}>
-                          {/* Project header */}
-                          <div style={{ fontSize: 12, fontWeight: 700, color: T.primary, marginBottom: 4 }}>
-                            📂 {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: T.textSecondary }}>({project.groupName})</span>
+                // Render a project tree block
+                const renderTree = (pm: Map<string, ProjectEntry>, isCrossGroup: boolean) =>
+                  Array.from(pm.values()).map((project, pIdx) => (
+                    <div key={pIdx} style={{ marginBottom: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: isCrossGroup ? T.warning : T.primary, marginBottom: 4 }}>
+                        📂 {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isCrossGroup ? "#92400E" : T.textSecondary }}>({project.groupName})</span>
+                      </div>
+                      {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
+                        <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
+                          <div style={{ fontSize: 11, color: T.text, marginBottom: 2 }}>
+                            <strong style={{ color: T.primary }}>Dòng {subtask.row}:</strong> 📋 {subtask.taskChungTitle}
                           </div>
-                          {/* Subtasks */}
-                          {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
-                            <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
-                              {/* Subtask row */}
-                              <div style={{ fontSize: 11, color: T.text, marginBottom: 2 }}>
-                                <strong style={{ color: T.primary }}>Dòng {subtask.row}:</strong> 📋 {subtask.taskChungTitle}
-                              </div>
-                              {/* Individual tasks under this Subtask */}
-                              {subtask.individuals.map((ind, iIdx) => (
-                                <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 1, display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span><strong style={{ color: T.success }}>Dòng {ind.row}:</strong> ✅ {ind.taskCaNhanTitle}</span>
-                                  {ind.staffUsername && (
-                                    <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: ind.isMember ? "#DBEAFE" : "#FEF3C7", color: ind.isMember ? "#1E40AF" : "#92400E", fontWeight: 600 }}>
-                                      {ind.staffUsername} {!ind.isMember && "(cần mời)"}
-                                    </span>
-                                  )}
-                                  {ind.requiresEvidence && (
-                                    <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: "#FCE7F3", color: "#BE185D", fontWeight: 600 }}>
-                                      📎 Cần BC
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
+                          {subtask.individuals.map((ind, iIdx) => (
+                            <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 1, display: "flex", alignItems: "center", gap: 4 }}>
+                              <span><strong style={{ color: T.success }}>Dòng {ind.row}:</strong> ✅ {ind.taskCaNhanTitle}</span>
+                              {ind.staffUsername && (
+                                <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: ind.isMember ? "#DBEAFE" : "#FEF3C7", color: ind.isMember ? "#1E40AF" : "#92400E", fontWeight: 600 }}>
+                                  {ind.staffUsername} {!ind.isMember && "(cần mời)"}
+                                </span>
+                              )}
+                              {ind.requiresEvidence && (
+                                <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: "#FCE7F3", color: "#BE185D", fontWeight: 600 }}>
+                                  📎 Cần BC
+                                </span>
+                              )}
                             </div>
                           ))}
                         </div>
                       ))}
                     </div>
+                  ));
+
+                const sameGroupMap = buildProjectMap(sameGroupTasks);
+                const crossGroupMap = buildProjectMap(crossGroupTasks);
+
+                return (
+                  <div style={{ marginBottom: 16 }}>
+                    {/* Same-group tasks */}
+                    {sameGroupTasks.length > 0 && (
+                      <>
+                        <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo (cây 3 tầng):"}</h4>
+                        <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
+                          {renderTree(sameGroupMap, false)}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Cross-group warning */}
+                    {crossGroupTasks.length > 0 && (
+                      <div style={{ marginTop: 12, background: T.warningLight, border: "1px solid #FDE68A", borderRadius: T.radiusSm, padding: "12px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                          <span style={{ fontSize: 16 }}>⚠️</span>
+                          <strong style={{ fontSize: 13, color: "#92400E" }}>
+                            {crossGroupTasks.length} task(s) thuộc nhóm khác
+                            {currentGroupName && <> (không phải &quot;{currentGroupName}&quot;)</>}
+                          </strong>
+                        </div>
+                        <p style={{ fontSize: 12, color: "#78350F", marginBottom: 10, lineHeight: 1.5 }}>
+                          {"Các task dưới đây sẽ được tạo ở dự án thuộc nhóm khác, không phải nhóm bạn đang mở. Bật toggle bên dưới nếu bạn muốn import chúng."}
+                        </p>
+                        <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #FDE68A", borderRadius: 6, padding: 10, background: "#FFFDF5", marginBottom: 10 }}>
+                          {renderTree(crossGroupMap, true)}
+                        </div>
+                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, fontWeight: 600, color: "#92400E" }}>
+                          <input
+                            type="checkbox"
+                            checked={allowCrossGroup}
+                            onChange={(e) => setAllowCrossGroup(e.target.checked)}
+                            style={{ width: 16, height: 16, cursor: "pointer", accentColor: T.warning }}
+                          />
+                          {"Cho phép import vào dự án thuộc nhóm khác"}
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Edge case: all tasks are cross-group and toggle is OFF */}
+                    {sameGroupTasks.length === 0 && crossGroupTasks.length > 0 && !allowCrossGroup && (
+                      <p style={{ fontSize: 12, color: "#991B1B", fontWeight: 600, marginTop: 8 }}>
+                        {"⛔ Không có task nào thuộc nhóm hiện tại. Bật toggle ở trên để cho phép import."}
+                      </p>
+                    )}
                   </div>
                 );
               })()}
@@ -440,14 +479,14 @@ export default function ImportTasksModal({ onClose, onSuccess }: ImportTasksModa
                   cursor: "pointer", color: T.textSecondary, minHeight: isMobile ? 44 : "auto",
                 }}>{"← Quay lại"}</button>
                 <button onClick={handleImport}
-                  disabled={loading || previewResult.successCount === 0} style={{
+                  disabled={loading || effectiveCount === 0} style={{
                   padding: "8px 20px",
-                  background: !loading && previewResult.successCount > 0 ? T.success : "#CBD5E1",
+                  background: !loading && effectiveCount > 0 ? T.success : "#CBD5E1",
                   color: "#fff", border: "none", borderRadius: T.radiusSm,
                   fontSize: 13, fontWeight: 600,
-                  cursor: !loading && previewResult.successCount > 0 ? "pointer" : "not-allowed",
+                  cursor: !loading && effectiveCount > 0 ? "pointer" : "not-allowed",
                   minHeight: isMobile ? 44 : "auto",
-                }}>{loading ? "⏳ \u0110ang import..." : `✅ Import ${previewResult.successCount} tasks`}</button>
+                }}>{loading ? "⏳ \u0110ang import..." : `✅ Import ${effectiveCount} tasks`}</button>
               </div>
             </>
           )}

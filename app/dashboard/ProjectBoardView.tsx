@@ -1830,6 +1830,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             if (selectedProject) fetchSubtasks(selectedProject.id);
             showToast("Import tasks thành công!", "success");
           }}
+          currentGroupId={groupId}
+          currentGroupName={groupName}
         />
       )}
 
