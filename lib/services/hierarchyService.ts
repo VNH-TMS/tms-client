@@ -418,6 +418,21 @@ export interface ValidTaskPreview {
   staffUsername?: string;
   requiresEvidence: boolean;
   isMember: boolean;
+  isNewProject: boolean;
+}
+
+/** Info about a new project that will be created during import */
+export interface NewProjectInfo {
+  projectName: string;
+  firstRow: number;
+}
+
+/** Info about an existing project that will be reused */
+export interface ExistingProjectInfo {
+  projectId: string;
+  projectTitle: string;
+  groupId: string;
+  groupName: string;
 }
 
 /** Result type from preview/import endpoints */
@@ -430,6 +445,11 @@ export interface BulkImportResult {
   validTasks?: ValidTaskPreview[];
   staffNeedingInvitation?: Array<{ username: string; taskCount: number; userId?: string; displayName?: string }>;
   importBatchId?: string;
+  // Auto-create project fields
+  newProjects?: NewProjectInfo[];
+  existingProjects?: ExistingProjectInfo[];
+  newProjectsCreated?: number;
+  emptyProjects?: string[];
 }
 
 /**
@@ -448,11 +468,13 @@ export async function downloadImportTemplate(): Promise<Blob> {
 /**
  * Preview import: upload Excel file, validate without creating tasks
  */
-export async function previewImportGroupTasks(file: File): Promise<BulkImportResult> {
+export async function previewImportGroupTasks(file: File, currentGroupId?: string): Promise<BulkImportResult> {
   const formData = new FormData();
   formData.append('file', file);
 
-  const res = await fetch(`${IMPORT_BASE}/preview`, {
+  const qs = currentGroupId ? `?currentGroupId=${encodeURIComponent(currentGroupId)}` : "";
+
+  const res = await fetch(`${IMPORT_BASE}/preview${qs}`, {
     method: 'POST',
     body: formData,
   });
@@ -468,11 +490,13 @@ export async function previewImportGroupTasks(file: File): Promise<BulkImportRes
 /**
  * Confirm import: upload Excel file and actually create tasks
  */
-export async function importGroupTasks(file: File): Promise<BulkImportResult> {
+export async function importGroupTasks(file: File, currentGroupId?: string): Promise<BulkImportResult> {
   const formData = new FormData();
   formData.append('file', file);
 
-  const res = await fetch(IMPORT_BASE, {
+  const qs = currentGroupId ? `?currentGroupId=${encodeURIComponent(currentGroupId)}` : "";
+
+  const res = await fetch(`${IMPORT_BASE}${qs}`, {
     method: 'POST',
     body: formData,
   });

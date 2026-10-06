@@ -5,8 +5,8 @@ const TASK_API = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 /**
- * POST /api/tasks/groups/import
- * Proxy → tms-task POST /tasks/groups/import
+ * POST /api/tasks/groups/import?currentGroupId=...
+ * Proxy → tms-task POST /tasks/groups/import?currentGroupId=...
  * Upload Excel file to actually create tasks (after preview)
  */
 export async function POST(request: NextRequest) {
@@ -39,7 +39,11 @@ export async function POST(request: NextRequest) {
     const upstreamForm = new FormData();
     upstreamForm.append("file", file);
 
-    const res = await fetch(`${TASK_API}/tasks/groups/import`, {
+    // Pass currentGroupId query param to backend
+    const currentGroupId = request.nextUrl.searchParams.get("currentGroupId");
+    const qs = currentGroupId ? `?currentGroupId=${encodeURIComponent(currentGroupId)}` : "";
+
+    const res = await fetch(`${TASK_API}/tasks/groups/import${qs}`, {
       method: "POST",
       headers: { "x-user-id": userId },
       body: upstreamForm,

@@ -33,16 +33,20 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
   const [error, setError] = useState<string | null>(null);
   const [previewResult, setPreviewResult] = useState<BulkImportResult | null>(null);
   const [isMobile, setIsMobile] = useState(false);
-  const [step, setStep] = useState<"upload" | "preview" | "importing">("upload");
+  const [step, setStep] = useState<"upload" | "preview" | "importing" | "result">("upload");
   const [allowCrossGroup, setAllowCrossGroup] = useState(false);
+  const [importResult, setImportResult] = useState<BulkImportResult | null>(null);
 
   // Compute effective importable count based on cross-group filter
   const effectiveCount = (() => {
     if (!previewResult?.validTasks) return previewResult?.successCount ?? 0;
     if (!currentGroupId) return previewResult.successCount;
-    const sameCount = previewResult.validTasks.filter(t => t.groupId === currentGroupId).length;
-    const crossCount = previewResult.validTasks.filter(t => t.groupId !== currentGroupId).length;
-    return allowCrossGroup ? sameCount + crossCount : sameCount;
+    // New project tasks always count (they'll be created in currentGroup)
+    const newCount = previewResult.validTasks.filter(t => t.isNewProject).length;
+    const existingTasks = previewResult.validTasks.filter(t => !t.isNewProject);
+    const sameCount = existingTasks.filter(t => t.groupId === currentGroupId).length;
+    const crossCount = existingTasks.filter(t => t.groupId !== currentGroupId).length;
+    return newCount + sameCount + (allowCrossGroup ? crossCount : 0);
   })();
 
   useEffect(() => {
@@ -97,7 +101,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
     try {
       setLoading(true);
       setError(null);
-      const result = await previewImportGroupTasks(file);
+      const result = await previewImportGroupTasks(file, currentGroupId);
       setPreviewResult(result);
       setStep("preview");
     } catch (err: any) {
@@ -113,9 +117,10 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
       setLoading(true);
       setError(null);
       setStep("importing");
-      await importGroupTasks(file);
+      const result = await importGroupTasks(file, currentGroupId);
+      setImportResult(result);
+      setStep("result");
       onSuccess();
-      onClose();
     } catch (err: any) {
       setError(err.message || "Import failed");
       setStep("preview");
@@ -357,13 +362,15 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 </div>
               )}
               {(previewResult.validTasks?.length ?? 0) > 0 && (() => {
-                // Separate tasks: same-group vs cross-group
+                // Separate tasks into 3 categories
                 const hasCrossGroupContext = !!(currentGroupId && currentGroupName);
+                const newProjectTasks = previewResult.validTasks!.filter(t => t.isNewProject);
+                const existingTasks = previewResult.validTasks!.filter(t => !t.isNewProject);
                 const sameGroupTasks = hasCrossGroupContext
-                  ? previewResult.validTasks!.filter(t => t.groupId === currentGroupId)
-                  : previewResult.validTasks!;
+                  ? existingTasks.filter(t => t.groupId === currentGroupId)
+                  : existingTasks;
                 const crossGroupTasks = hasCrossGroupContext
-                  ? previewResult.validTasks!.filter(t => t.groupId !== currentGroupId)
+                  ? existingTasks.filter(t => t.groupId !== currentGroupId)
                   : [];
 
                 // Helper: build project hierarchy tree from a list of tasks
@@ -386,11 +393,11 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 };
 
                 // Render a project tree block
-                const renderTree = (pm: Map<string, ProjectEntry>, isCrossGroup: boolean) =>
+                const renderTree = (pm: Map<string, ProjectEntry>, isCrossGroup: boolean, isNewProject: boolean = false) =>
                   Array.from(pm.values()).map((project, pIdx) => (
                     <div key={pIdx} style={{ marginBottom: 12 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: isCrossGroup ? T.warning : T.primary, marginBottom: 4 }}>
-                        📂 {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isCrossGroup ? "#92400E" : T.textSecondary }}>({project.groupName})</span>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: isNewProject ? "#2563EB" : isCrossGroup ? T.warning : T.primary, marginBottom: 4 }}>
+                        {isNewProject ? "🆕" : "📂"} {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isNewProject ? "#3B82F6" : isCrossGroup ? "#92400E" : T.textSecondary }}>({isNewProject ? "dự án mới" : project.groupName})</span>
                       </div>
                       {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
                         <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
@@ -419,13 +426,35 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
 
                 const sameGroupMap = buildProjectMap(sameGroupTasks);
                 const crossGroupMap = buildProjectMap(crossGroupTasks);
+                const newProjectMap = buildProjectMap(newProjectTasks);
 
                 return (
                   <div style={{ marginBottom: 16 }}>
-                    {/* Same-group tasks */}
+                    {/* New projects (blue) */}
+                    {newProjectTasks.length > 0 && (
+                      <>
+                        <div style={{ background: "#EFF6FF", border: "1px solid #93C5FD", borderRadius: 6, padding: "10px 14px", marginBottom: 12 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                            <span style={{ fontSize: 16 }}>{"🆕"}</span>
+                            <strong style={{ fontSize: 13, color: "#1E40AF" }}>
+                              {newProjectTasks.length} task(s) thuộc dự án mới
+                              {currentGroupName && <> (sẽ tạo trong &quot;{currentGroupName}&quot;)</>}
+                            </strong>
+                          </div>
+                          <p style={{ fontSize: 12, color: "#1E3A5F", marginBottom: 10, lineHeight: 1.5 }}>
+                            {"Các dự án dưới đây chưa tồn tại và sẽ được tạo mới tự động khi import."}
+                          </p>
+                          <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #BFDBFE", borderRadius: 6, padding: 10, background: "#F0F7FF" }}>
+                            {renderTree(newProjectMap, false, true)}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Same-group tasks (green) */}
                     {sameGroupTasks.length > 0 && (
                       <>
-                        <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks sẽ được tạo (cây 3 tầng):"}</h4>
+                        <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks thuộc dự án đã có (cùng nhóm):"}</h4>
                         <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
                           {renderTree(sameGroupMap, false)}
                         </div>
@@ -496,6 +525,68 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               <p style={{ fontSize: 16, fontWeight: 600, marginBottom: 12, color: T.text }}>{"⏳ \u0110ang import tasks..."}</p>
               <p style={{ fontSize: 13, color: T.textSecondary }}>{"Vui lòng đợi, đang tạo tasks và gửi thông báo."}</p>
             </div>
+          )}
+
+          {step === "result" && importResult && (
+            <>
+              <div style={{ textAlign: "center", marginBottom: 20 }}>
+                <div style={{ fontSize: 48, marginBottom: 12 }}>{"✅"}</div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, color: T.success, marginBottom: 8 }}>{"Import thành công!"}</h3>
+                <p style={{ fontSize: 13, color: T.textSecondary }}>
+                  {"Đã tạo "}<strong>{importResult.successCount}</strong>{" tasks"}
+                  {(importResult.newProjectsCreated ?? 0) > 0 && (
+                    <> {" và "}<strong style={{ color: "#2563EB" }}>{importResult.newProjectsCreated}</strong>{" dự án mới"}</>
+                  )}
+                </p>
+              </div>
+
+              {/* Empty projects warning */}
+              {importResult.emptyProjects && importResult.emptyProjects.length > 0 && (
+                <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", borderRadius: 6, padding: "12px 14px", marginBottom: 16 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 18 }}>{"⚠️"}</span>
+                    <strong style={{ fontSize: 13, color: "#92400E" }}>{"Cảnh báo: Dự án trống"}</strong>
+                  </div>
+                  <p style={{ fontSize: 12, color: "#78350F", marginBottom: 8, lineHeight: 1.5 }}>
+                    {"Các dự án sau đã được tạo nhưng không có task con nào được thêm vào do lỗi. Vui lòng kiểm tra lại hoặc xóa dự án này:"}
+                  </p>
+                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "#92400E", fontWeight: 600 }}>
+                    {importResult.emptyProjects.map((proj, idx) => (
+                      <li key={idx} style={{ marginBottom: 4 }}>{proj}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Show errors if any */}
+              {importResult.errors.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger }}>{"❌ Một số task bị lỗi:"}</h4>
+                  <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid #FECACA", borderRadius: 6, padding: 10, background: T.dangerLight }}>
+                    {importResult.errors.map((err, idx) => (
+                      <p key={idx} style={{ fontSize: 12, marginBottom: 5, color: "#991B1B", lineHeight: 1.4 }}>
+                        <strong>{"Dòng "}{err.row}:</strong>{" "}
+                        {err.message || `${err.field} - ${err.error}`}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button onClick={onClose} style={{
+                  padding: "8px 20px",
+                  background: T.primary,
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: T.radiusSm,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  minHeight: isMobile ? 44 : "auto",
+                }}>{"Đóng"}</button>
+              </div>
+            </>
           )}
 
         </div>
