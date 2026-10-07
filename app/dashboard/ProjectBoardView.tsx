@@ -1827,6 +1827,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           onClose={() => setShowImportModal(false)}
           onSuccess={() => {
             setShowImportModal(false);
+            // Refetch projects (to show newly created projects from import)
+            fetchProjects();
+            // Refetch subtasks of current project (if any)
             if (selectedProject) fetchSubtasks(selectedProject.id);
             showToast("Import tasks thành công!", "success");
           }}
