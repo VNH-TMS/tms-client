@@ -1,62 +1,37 @@
 /**
  * Shared proxy utilities for API route handlers
- * - JWT token parsing for user ID extraction
+ * - Signed identity extraction from middleware-verified headers
  * - Fetch with timeout to prevent hanging requests
  */
 import { NextRequest } from "next/server";
+import { verifyIdentitySignature } from "../../../lib/auth-utils";
 
 /** Default timeout for backend API calls (ms) */
 const PROXY_TIMEOUT_MS = 5000;
 
 /**
- * Extract userId from JWT cookie (server-side)
+ * Verify middleware-signed identity headers; retain the legacy function signature.
+ * Missing or invalid identity is an authentication failure, never a cookie fallback.
  */
-export function getUserIdFromCookie(request: NextRequest): string | null {
-  const tokenNames = ["tms_id_token", "tms_access_token"];
-
-  for (const name of tokenNames) {
-    const token = request.cookies.get(name)?.value;
-    if (!token) continue;
-
-    try {
-      const parts = token.split(".");
-      if (parts.length >= 2) {
-        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(Buffer.from(base64, "base64").toString());
-        const userId = payload.sub || payload.user_id;
-        if (userId) return userId;
-      }
-    } catch {
-      // ignore parse errors
-    }
+async function getVerifiedIdentity(request: NextRequest) {
+  const sub = request.headers.get("x-verified-sub") || "";
+  const name = request.headers.get("x-verified-name") || "";
+  const signature = request.headers.get("x-verified-sig") || "";
+  const identity = await verifyIdentitySignature(sub, name, signature);
+  if (!identity) {
+    const error = new Error("Unauthorized: missing or invalid verified identity");
+    Object.assign(error, { status: 401 });
+    throw error;
   }
-
-  return null;
+  return identity;
 }
 
-/**
- * Extract username from JWT cookie (server-side)
- */
-export function getUsernameFromCookie(request: NextRequest): string | null {
-  const tokenNames = ["tms_id_token", "tms_access_token"];
+export async function getUserIdFromCookie(request: NextRequest): Promise<string> {
+  return (await getVerifiedIdentity(request)).sub;
+}
 
-  for (const name of tokenNames) {
-    const token = request.cookies.get(name)?.value;
-    if (!token) continue;
-
-    try {
-      const parts = token.split(".");
-      if (parts.length >= 2) {
-        const base64 = parts[1]!.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(Buffer.from(base64, "base64").toString());
-        return payload.preferred_username || payload.name || null;
-      }
-    } catch {
-      // ignore parse errors
-    }
-  }
-
-  return null;
+export async function getUsernameFromCookie(request: NextRequest): Promise<string> {
+  return (await getVerifiedIdentity(request)).name;
 }
 
 /**

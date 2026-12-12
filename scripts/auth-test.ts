@@ -2,7 +2,8 @@ import { createServer, type Server } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { exportJWK, SignJWT } from 'jose';
 import { NextRequest } from 'next/server';
-import { verifyIdentitySignature } from '../lib/auth-utils';
+import { verifyIdentitySignature, signIdentity } from '../lib/auth-utils';
+import { getUserIdFromCookie as getLegacyHelperUserId } from '../app/api/lib/proxyUtils';
 
 const issuer = 'http://127.0.0.1:0/realms/mock';
 const signatureSecret = 'local-test-hmac-secret';
@@ -113,6 +114,29 @@ async function run(): Promise<void> {
       check(!response4.headers.has(`x-middleware-request-${name}`), `untrusted ${name} was forwarded`);
     }
     console.log('PASS 4: token vắng + header identity giả -> 401, không header nào được chuyển tiếp');
+
+    const userA = await makeToken(Date.now() / 1000 + 300);
+    const userBIdToken = await new SignJWT({ azp: 'tms-client', preferred_username: 'user-b' })
+      .setProtectedHeader({ alg: 'RS256', typ: 'Bearer', kid: 'local-test-key' })
+      .setIssuer(actualIssuer).setSubject('user-b-id').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+    const response5 = await middleware(new NextRequest('http://local.test/api/auth-test', {
+      headers: { cookie: `tms_access_token=${userA}; tms_id_token=${userBIdToken}` },
+    }));
+    const signedSub5 = response5.headers.get('x-middleware-request-x-verified-sub') || '';
+    const signedSig5 = response5.headers.get('x-middleware-request-x-verified-sig') || '';
+    const request5ToRoute = new NextRequest('http://local.test/api/groups/test/join', {
+      headers: {
+        'x-verified-sub': signedSub5,
+        'x-verified-name': response5.headers.get('x-middleware-request-x-verified-name') || '',
+        'x-verified-sig': signedSig5,
+        cookie: `tms_access_token=${userA}; tms_id_token=${userBIdToken}`,
+      },
+    });
+    const routeUserId5 = await getLegacyHelperUserId(request5ToRoute);
+    check(response5.status === 200 && signedSub5 === 'mock-user-id', 'middleware did not sign access-token user A');
+    check(routeUserId5 === 'mock-user-id', `legacy proxy helper returned ${routeUserId5}, expected access-token user A`);
+    check(routeUserId5 !== 'user-b-id', 'id_token user B was accepted by the route helper');
+    console.log('PASS 5: access token user A + id_token user B -> proxy helper dùng signed subject A');
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
