@@ -1,22 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getUserIdFromCookie, fetchWithTimeout } from '@/lib/proxyUtils';
+import { buildUpstreamHeaders } from '@/lib/api-utils';
 
 const TASK_SERVICE_URL = process.env.TASK_SERVICE_URL || 'http://localhost:3010';
 
 // POST /api/tasks/proposals - Create a proposal
 export async function POST(request: NextRequest) {
   try {
-    const userId = request.headers.get('x-user-id');
+    const userId = getUserIdFromCookie(request);
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
-    const response = await fetch(`${TASK_SERVICE_URL}/tasks/proposals`, {
+    const response = await fetchWithTimeout(`${TASK_SERVICE_URL}/tasks/proposals`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': userId,
-      },
+      headers: buildUpstreamHeaders(request),
       body: JSON.stringify(body),
     });
 

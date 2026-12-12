@@ -1,83 +1,35 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest } from 'next/server';
 
-/**
- * Decode JWT payload from a token string.
- * Returns null if the token is invalid.
- */
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length >= 2 && parts[1]) {
-      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-      return JSON.parse(Buffer.from(base64, 'base64').toString('utf-8'));
-    }
-  } catch {
-    // Invalid JWT
-  }
-  return null;
+function verifiedIdentity(request: NextRequest): { sub: string; name: string } | null {
+  const sub = request.headers.get('x-verified-sub') || '';
+  const signature = request.headers.get('x-verified-sig') || '';
+  const secret = process.env.BFF_INTERNAL_HMAC_SECRET || '';
+  if (!sub || !signature || !secret || !/^[a-f0-9]{64}$/i.test(signature)) return null;
+  const expected = createHmac('sha256', secret).update(sub).digest();
+  const supplied = Buffer.from(signature, 'hex');
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  return { sub, name: request.headers.get('x-verified-name') || 'unknown' };
 }
 
-/**
- * Get the decoded JWT payload from tms cookies.
- */
-function getJwtPayload(request: NextRequest): Record<string, unknown> | null {
-  // Try id_token and access_token first; fall back to refresh_token
-  // (Keycloak refresh tokens also contain the 'sub' claim for user ID)
-  const tokenNames = ['tms_id_token', 'tms_access_token', 'tms_refresh_token'];
-  for (const name of tokenNames) {
-    const token = request.cookies.get(name)?.value;
-    if (!token) continue;
-    const payload = decodeJwtPayload(token);
-    if (payload) return payload;
-  }
-  return null;
-}
-
-/**
- * Extract user ID (sub claim) from the tms_access_token JWT cookie.
- * Falls back to x-user-id header for backwards compatibility.
- * Returns empty string if no user ID found.
- */
+/** Read identity exclusively from middleware-signed headers. */
 export function getUserId(request: NextRequest): string {
-  const payload = getJwtPayload(request);
-  if (payload) {
-    const userId = (payload.sub || payload.user_id) as string;
-    if (userId) return userId;
-  }
-
-  // Fallback to x-user-id header (service-to-service calls)
-  return request.headers.get('x-user-id') || '';
+  return verifiedIdentity(request)?.sub || '';
 }
 
-/**
- * Extract user name from the JWT cookie.
- * Tries preferred_username, name, given_name, email in order.
- * Falls back to x-user-name header for backwards compatibility.
- * Returns 'unknown' if no user name found.
- */
+/** Read username only after the signed identity has been verified. */
 export function getUserName(request: NextRequest): string {
-  const payload = getJwtPayload(request);
-  if (payload) {
-    const name = (payload.preferred_username ||
-      payload.name ||
-      payload.given_name ||
-      payload.email) as string;
-    if (name) return name;
-  }
-
-  // Fallback to x-user-name header (service-to-service calls)
-  return request.headers.get('x-user-name') || 'unknown';
+  return verifiedIdentity(request)?.name || 'unknown';
 }
 
-/**
- * Build standard headers for upstream backend requests.
- * Includes x-user-id, x-user-name, and Content-Type.
- */
+/** Standard upstream headers, including the current verified access token. */
 export function buildUpstreamHeaders(request: NextRequest): Record<string, string> {
+  const identity = verifiedIdentity(request);
+  const token = request.cookies.get('tms_access_token')?.value;
   return {
     'Content-Type': 'application/json',
-    'x-user-id': getUserId(request),
-    'x-user-name': getUserName(request),
+    ...(identity ? { 'x-user-id': identity.sub, 'x-user-name': identity.name } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
 

@@ -1,50 +1,24 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest } from 'next/server';
-import { cookies } from 'next/headers';
 
-/**
- * Extract user ID from cookie (from Keycloak JWT)
- */
-export function getUserIdFromCookie(request: NextRequest): string | null {
-  const cookieStore = cookies();
-  // Try access_token and id_token first; fall back to refresh_token
-  // (Keycloak refresh tokens also contain the 'sub' claim for user ID)
-  const tokenNames = ['tms_access_token', 'tms_id_token', 'tms_refresh_token'];
-
-  for (const name of tokenNames) {
-    const token = cookieStore.get(name)?.value;
-    if (!token) continue;
-    try {
-      const parts = token.split('.');
-      if (parts.length < 2 || !parts[1]) continue;
-      const decoded = JSON.parse(Buffer.from(parts[1], 'base64').toString());
-      if (decoded.sub) return decoded.sub;
-    } catch {
-      // Invalid JWT, try next
-    }
-  }
-  return null;
+function verifiedIdentity(request: NextRequest): { sub: string; name: string } | null {
+  const sub = request.headers.get('x-verified-sub') || '';
+  const signature = request.headers.get('x-verified-sig') || '';
+  const secret = process.env.BFF_INTERNAL_HMAC_SECRET || '';
+  if (!sub || !signature || !secret || !/^[a-f0-9]{64}$/i.test(signature)) return null;
+  const expected = createHmac('sha256', secret).update(sub).digest();
+  const supplied = Buffer.from(signature, 'hex');
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  return { sub, name: request.headers.get('x-verified-name') || 'unknown' };
 }
 
-/**
- * Extract username from cookie (from Keycloak JWT)
- */
-export function getUsernameFromCookie(request: NextRequest): string | null {
-  const cookieStore = cookies();
-  const accessToken = cookieStore.get('tms_access_token')?.value;
-  
-  if (!accessToken) {
-    return null;
-  }
+/** Synchronous signed identity helpers retained for existing route handlers. */
+export function getUserIdFromCookie(request: NextRequest): string | null {
+  return verifiedIdentity(request)?.sub || null;
+}
 
-  try {
-    const parts = accessToken.split('.');
-    if (parts.length !== 3 || !parts[1]) return null;
-    const decoded = JSON.parse(Buffer.from(parts[1], 'base64').toString());
-    return decoded.preferred_username || decoded.name || null;
-  } catch (error) {
-    console.error('Failed to decode JWT:', error);
-    return null;
-  }
+export function getUsernameFromCookie(request: NextRequest): string | null {
+  return verifiedIdentity(request)?.name || null;
 }
 
 /**

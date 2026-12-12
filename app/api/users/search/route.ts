@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { getUserIdFromCookie } from '@/lib/proxyUtils';
 
 /**
  * GET /api/users/search?q=username
@@ -107,9 +107,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json([], { status: 200 });
   }
 
-  // ── Strategy 1: use the caller's own access token ──────────────────────────
-  const cookieStore = await cookies();
-  const userToken = cookieStore.get('tms_access_token')?.value;
+  // ── Strategy 1: use the caller's own access token after middleware auth ────
+  const userId = getUserIdFromCookie(request);
+  const userToken = userId ? request.cookies.get('tms_access_token')?.value : undefined;
 
   if (userToken) {
     const { users, status } = await searchKeycloakUsers(userToken, query);
