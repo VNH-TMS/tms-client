@@ -3,35 +3,31 @@
  * - Signed identity extraction from middleware-verified headers
  * - Fetch with timeout to prevent hanging requests
  */
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest } from "next/server";
-import { verifyIdentitySignature } from "../../../lib/auth-utils";
 
 /** Default timeout for backend API calls (ms) */
 const PROXY_TIMEOUT_MS = 5000;
 
-/**
- * Verify middleware-signed identity headers; retain the legacy function signature.
- * Missing or invalid identity is an authentication failure, never a cookie fallback.
- */
-async function getVerifiedIdentity(request: NextRequest) {
+/** Verify middleware-signed identity headers synchronously; never fall back to cookies. */
+function getVerifiedIdentity(request: NextRequest): { sub: string; name: string } | null {
   const sub = request.headers.get("x-verified-sub") || "";
   const name = request.headers.get("x-verified-name") || "";
   const signature = request.headers.get("x-verified-sig") || "";
-  const identity = await verifyIdentitySignature(sub, name, signature);
-  if (!identity) {
-    const error = new Error("Unauthorized: missing or invalid verified identity");
-    Object.assign(error, { status: 401 });
-    throw error;
-  }
-  return identity;
+  const secret = process.env.BFF_INTERNAL_HMAC_SECRET || "";
+  if (!sub || !signature || !secret || !/^[a-f0-9]{64}$/i.test(signature)) return null;
+  const expected = createHmac("sha256", secret).update(sub).digest();
+  const supplied = Buffer.from(signature, "hex");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  return { sub, name: name || "unknown" };
 }
 
-export async function getUserIdFromCookie(request: NextRequest): Promise<string> {
-  return (await getVerifiedIdentity(request)).sub;
+export function getUserIdFromCookie(request: NextRequest): string {
+  return getVerifiedIdentity(request)?.sub || "";
 }
 
-export async function getUsernameFromCookie(request: NextRequest): Promise<string> {
-  return (await getVerifiedIdentity(request)).name;
+export function getUsernameFromCookie(request: NextRequest): string {
+  return getVerifiedIdentity(request)?.name || "";
 }
 
 /**
