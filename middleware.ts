@@ -20,14 +20,22 @@ async function refreshAccessToken(token: string) {
   if (clientSecret) form.set("client_secret", clientSecret);
   try {
     const response = await fetch(tokenUrl, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form });
-    if (!response.ok) return null;
+    if (!response.ok) { console.error(JSON.stringify({ where: "refresh", status: response.status })); return null; }
     const tokens = await response.json();
     return typeof tokens.access_token === "string" ? tokens as { access_token: string; refresh_token?: string; expires_in?: number } : null;
-  } catch { return null; }
+  } catch (error) { console.error(JSON.stringify({ where: "refresh", errName: error instanceof Error ? error.name : "Unknown" })); return null; }
 }
 
 async function verifiedResponse(request: NextRequest, token: string, refreshed?: { access_token: string; refresh_token?: string; expires_in?: number }) {
-  const identity = await verifyAccessToken(token);
+  let identity;
+  try { identity = await verifyAccessToken(token); }
+  catch (error) {
+    const e = error as { name?: string; code?: string; claim?: string; payload?: Record<string, unknown> };
+    let payload: Record<string, unknown> = {};
+    try { const encoded = (token.split(".")[1] || "").replace(/-/g, "+").replace(/_/g, "/"); payload = JSON.parse(atob(encoded)); } catch {}
+    console.error(JSON.stringify({ where: "jwtVerify", errName: e.name || "Unknown", errCode: e.code || "", claim: e.name === "JWTClaimValidationFailed" ? e.claim || "" : "", azpSeen: typeof payload.azp === "string" ? payload.azp : "", expDelta: typeof payload.exp === "number" ? payload.exp - Math.floor(Date.now() / 1000) : null }));
+    throw error;
+  }
   const signatureHex = await signIdentity(identity.sub);
   const headers = new Headers(request.headers);
   for (const name of ["x-user-id", "x-user-name", "x-verified-sub", "x-verified-name", "x-verified-sig"]) headers.delete(name);
@@ -70,6 +78,7 @@ export async function middleware(request: NextRequest) {
       }
     }
     const refresh = request.cookies.get("tms_refresh_token")?.value;
+    if (!access) console.error(JSON.stringify({ where: "auth", reason: "no_cookie" }));
     if (refresh) {
       const tokens = await refreshAccessToken(refresh);
       if (tokens) { try { return await verifiedResponse(request, tokens.access_token, tokens); } catch { /* Return 401. */ } }
