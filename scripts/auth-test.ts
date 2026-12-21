@@ -35,10 +35,11 @@ server = createServer(async (request, response) => {
 });
 
 async function makeToken(exp: number, key = privateKey): Promise<string> {
-  return new SignJWT({ azp: 'tms-client', preferred_username: 'mock-user' })
-    .setProtectedHeader({ alg: 'RS256', typ: 'Bearer', kid: 'local-test-key' })
+  return new SignJWT({ azp: 'tms-client', typ: 'Bearer', aud: 'account', preferred_username: 'mock-user', name: 'Mock User', realm_access: { roles: ['user'] }, resource_access: { account: { roles: ['view-profile'] } }, jti: 'mock-jti', sid: 'mock-sid', scope: 'openid profile email' })
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid: 'local-test-key' })
     .setIssuer(actualIssuer)
-    .setSubject('mock-user-id')
+    .setAudience('account')
+    .setSubject('00000000-0000-4000-8000-000000000001')
     .setIssuedAt()
     .setExpirationTime(Math.floor(exp))
     .sign(key);
@@ -66,6 +67,7 @@ async function run(): Promise<void> {
 
   // Dynamic import ensures the middleware reads the local mock environment, not external settings.
   const { middleware } = await import('../middleware');
+  const validSub = '00000000-0000-4000-8000-000000000001';
   const valid = await makeToken(Date.now() / 1000 + 300);
 
   try {
@@ -75,9 +77,16 @@ async function run(): Promise<void> {
     const forwarded1 = response1.headers.get('x-middleware-request-x-verified-sub');
     const sig1 = response1.headers.get('x-middleware-request-x-verified-sig') || '';
     check(response1.status === 200 && response1.headers.get('x-middleware-next') === '1', 'valid token did not pass');
-    check(forwarded1 === 'mock-user-id', 'verified subject was not forwarded');
-    check((await verifyIdentitySignature(forwarded1 || '', 'mock-user', sig1, signatureSecret))?.sub === 'mock-user-id', 'forwarded identity signature did not verify');
+    check(forwarded1 === validSub, 'verified subject was not forwarded');
+    check((await verifyIdentitySignature(forwarded1 || '', 'mock-user', sig1, signatureSecret))?.sub === validSub, 'forwarded identity signature did not verify');
     console.log('PASS 1: JWT RS256 mock hợp lệ -> request đi tiếp, x-verified-sub và HMAC hợp lệ');
+
+    const wrongPayloadTyp = await new SignJWT({ azp: 'tms-client', typ: 'ID', preferred_username: 'mock-user' })
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid: 'local-test-key' })
+      .setIssuer(actualIssuer).setAudience('account').setSubject('00000000-0000-4000-8000-000000000001').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+    const responseTyp = await middleware(new NextRequest('http://local.test/api/auth-test', { headers: { cookie: `tms_access_token=${wrongPayloadTyp}` } }));
+    check(responseTyp.status === 401, `payload typ ID status was ${responseTyp.status}, expected 401`);
+    console.log('PASS 1b: header typ JWT + payload typ ID -> 401');
 
     const expired = await makeToken(Date.now() / 1000 - 60);
     const beforeRefresh = refreshCalls;
@@ -133,8 +142,8 @@ async function run(): Promise<void> {
       },
     });
     const routeUserId5 = await getLegacyHelperUserId(request5ToRoute);
-    check(response5.status === 200 && signedSub5 === 'mock-user-id', 'middleware did not sign access-token user A');
-    check(routeUserId5 === 'mock-user-id', `legacy proxy helper returned ${routeUserId5}, expected access-token user A`);
+    check(response5.status === 200 && signedSub5 === validSub, 'middleware did not sign access-token user A');
+    check(routeUserId5 === validSub, `legacy proxy helper returned ${routeUserId5}, expected access-token user A`);
     check(routeUserId5 !== 'user-b-id', 'id_token user B was accepted by the route helper');
     console.log('PASS 5: access token user A + id_token user B -> proxy helper dùng signed subject A');
   } finally {

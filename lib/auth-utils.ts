@@ -21,7 +21,7 @@ export async function verifyAccessToken(token: string): Promise<VerifiedIdentity
     issuer,
     algorithms: ['RS256'],
   });
-  if (payload.azp !== 'tms-client' || protectedHeader.typ !== 'Bearer' || typeof payload.sub !== 'string') {
+  if (payload.azp !== 'tms-client' || payload.typ !== 'Bearer' || typeof payload.sub !== 'string') {
     throw new Error('Invalid access-token claims');
   }
   return {
