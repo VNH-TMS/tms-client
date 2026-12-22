@@ -54,7 +54,7 @@ export default function CreateProposalModal({
         targetParentId: proposalType === "new_individual" ? targetParentId : projectId,
       };
 
-      const res = await fetch("/api/task-proposals", {
+      const res = await fetch("/api/tasks/proposals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

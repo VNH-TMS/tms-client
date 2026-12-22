@@ -8,24 +8,39 @@ import { getUserIdFromCookie, fetchWithTimeout } from "../../lib/proxyUtils";
  * Returns: Record<string, { id, username, displayName }>
  */
 
-const KEYCLOAK_URL = process.env.NEXT_PUBLIC_KEYCLOAK_URL || "https://auth.clound.io.vn/auth";
-const KEYCLOAK_REALM = process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "tms";
-const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME || "admin";
-const KEYCLOAK_ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD || "admin";
+const KEYCLOAK_URL =
+  process.env.KEYCLOAK_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_URL ||
+  "https://auth.clound.io.vn/auth";
+const KEYCLOAK_REALM =
+  process.env.KEYCLOAK_REALM ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_REALM ||
+  "tms";
+const KEYCLOAK_SERVICE_CLIENT_ID =
+  process.env.KEYCLOAK_ADMIN_CLIENT_ID ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID ||
+  "tms-client";
+const KEYCLOAK_SERVICE_CLIENT_SECRET =
+  process.env.KEYCLOAK_ADMIN_CLIENT_SECRET ||
+  process.env.KEYCLOAK_CLIENT_SECRET ||
+  "";
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
 async function getAdminToken(): Promise<string> {
+  if (!KEYCLOAK_SERVICE_CLIENT_SECRET) {
+    throw new Error("Keycloak service client secret is not configured");
+  }
+
   if (cachedToken && Date.now() < cachedToken.expiresAt - 10000) {
     return cachedToken.token;
   }
 
-  const tokenUrl = `${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token`;
+  const tokenUrl = `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`;
   const params = new URLSearchParams({
-    grant_type: "password",
-    client_id: "admin-cli",
-    username: KEYCLOAK_ADMIN_USERNAME,
-    password: KEYCLOAK_ADMIN_PASSWORD,
+    grant_type: "client_credentials",
+    client_id: KEYCLOAK_SERVICE_CLIENT_ID,
+    client_secret: KEYCLOAK_SERVICE_CLIENT_SECRET,
   });
 
   const res = await fetchWithTimeout(tokenUrl, {
@@ -35,7 +50,7 @@ async function getAdminToken(): Promise<string> {
   }, 8000);
 
   if (!res.ok) {
-    throw new Error(`Keycloak admin token failed: ${res.status}`);
+    throw new Error(`Keycloak service-account token failed: ${res.status}`);
   }
 
   const data = await res.json();
