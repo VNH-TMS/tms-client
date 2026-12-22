@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { GroupInvitation } from '@/lib/types/invitation';
 import type { TaskNotification } from '@/lib/types/notification';
@@ -40,9 +40,18 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'invitations' | 'tasks'>('invitations');
+  const hasAutoSelectedTab = useRef(false);
 
   // Get auth info from cookie/session
   useEffect(() => {
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then(async (res) => {
+        if (res.ok) {
+          const me = await res.json();
+          if (me?.id) setUserId(me.id);
+        }
+      })
+      .catch((error) => console.error('Failed to fetch current user:', error));
     try {
       const cookies: Record<string, string> = {};
       document.cookie.split(';').forEach((c) => {
@@ -77,7 +86,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
       const res = await fetch('/api/notifications/list');
       if (res.ok) {
         const data = await res.json();
-        setTaskNotifications(data.data || []);
+        const list = Array.isArray(data) ? data : (data.data || []);
+        setTaskNotifications(list);
       }
     } catch (error) {
       console.error('Failed to fetch task notifications:', error);
@@ -89,7 +99,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
       const res = await fetch('/api/notifications/unread-count');
       if (res.ok) {
         const data = await res.json();
-        setUnreadTaskCount(data.count || 0);
+        const cnt = typeof data === 'number' ? data : (data.count ?? 0);
+        setUnreadTaskCount(cnt);
       }
     } catch (error) {
       console.error('Failed to fetch unread count:', error);
@@ -118,7 +129,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     userId,
     token,
     onNotification: handleRealtimeNotification,
-    enabled: !!userId && !!token,
+    enabled: !!userId,
   });
 
   useEffect(() => {
@@ -138,6 +149,13 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
 
   const pendingInvitationCount = invitations.filter((inv) => inv.status === 'pending').length;
   const totalBadgeCount = pendingInvitationCount + unreadTaskCount;
+
+  useEffect(() => {
+    if (!hasAutoSelectedTab.current && pendingInvitationCount === 0 && unreadTaskCount > 0) {
+      setActiveTab('tasks');
+      hasAutoSelectedTab.current = true;
+    }
+  }, [pendingInvitationCount, unreadTaskCount]);
 
   const handleAccept = async (id: string) => {
     setLoading(true);
@@ -175,14 +193,31 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
 
   const handleMarkTaskAsRead = async (notificationId: string) => {
     try {
-      await fetch(`/api/notifications/${notificationId}/read`, {
+      const res = await fetch('/api/notifications/mark-read', {
         method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: notificationId }),
       });
-      // Refresh task notifications and unread count
-      fetchTaskNotifications();
-      fetchUnreadCount();
+      if (res.ok) {
+        fetchTaskNotifications();
+        fetchUnreadCount();
+      }
     } catch (error) {
       console.error('Failed to mark notification as read:', error);
+    }
+  };
+
+  const handleMarkAllTasksAsRead = async () => {
+    try {
+      const res = await fetch('/api/notifications/mark-all-read', {
+        method: 'PATCH',
+      });
+      if (res.ok) {
+        fetchTaskNotifications();
+        fetchUnreadCount();
+      }
+    } catch (error) {
+      console.error('Failed to mark all notifications as read:', error);
     }
   };
 
@@ -191,9 +226,10 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     const m = Math.floor(diff / 60000);
     const h = Math.floor(diff / 3600000);
     const d = Math.floor(diff / 86400000);
-    if (m < 60) return `${m}m ago`;
-    if (h < 24) return `${h}h ago`;
-    return `${d}d ago`;
+    if (m < 1) return 'Vừa xong';
+    if (m < 60) return `${m} phút trước`;
+    if (h < 24) return `${h} giờ trước`;
+    return `${d} ngày trước`;
   };
 
   const handleToggle = () => {
@@ -201,6 +237,9 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     if (!fullPage && window.matchMedia("(max-width: 768px)").matches) {
       router.push("/notifications");
       return;
+    }
+    if (!isOpen && pendingInvitationCount === 0 && (unreadTaskCount > 0 || taskNotifications.length > 0)) {
+      setActiveTab('tasks');
     }
     setIsOpen(!isOpen);
   };
@@ -215,6 +254,12 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
         return '👍';
       case 'task_rejected':
         return '❌';
+      case 'task_completed':
+        return '🎉';
+      case 'subtask_member_added':
+        return '👥';
+      case 'assignment_failed':
+        return '⚠️';
       case 'INVITATION_ACCEPTED':
         return '✅';
       case 'INVITATION_REJECTED':
@@ -718,6 +763,16 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
             {/* Tasks Tab Content */}
             {activeTab === 'tasks' && (
               <>
+                {unreadTaskCount > 0 && taskNotifications.length > 0 && (
+                  <div style={{ padding: '8px 20px', textAlign: 'right', borderBottom: '1px solid #E2E8F0' }}>
+                    <button
+                      onClick={handleMarkAllTasksAsRead}
+                      style={{ border: 'none', background: 'transparent', color: '#6366F1', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+                    >
+                      ✓ Đánh dấu tất cả đã đọc
+                    </button>
+                  </div>
+                )}
                 {taskNotifications.length === 0 ? (
                   <div
                     style={{

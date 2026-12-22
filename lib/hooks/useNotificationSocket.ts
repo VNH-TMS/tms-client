@@ -15,7 +15,7 @@ export interface RealtimeNotification {
 
 interface UseNotificationSocketOptions {
   userId: string | null;
-  token: string | null;
+  token?: string | null;
   onNotification?: (notification: RealtimeNotification) => void;
   enabled?: boolean;
 }
@@ -27,25 +27,26 @@ export function useNotificationSocket({
   enabled = true,
 }: UseNotificationSocketOptions) {
   const socketRef = useRef<Socket | null>(null);
+  const onNotificationRef = useRef(onNotification);
   const [isConnected, setIsConnected] = useState(false);
 
-  const connect = useCallback(() => {
-    if (!userId || !token || !enabled) return;
+  useEffect(() => {
+    onNotificationRef.current = onNotification;
+  }, [onNotification]);
 
-    // Determine WebSocket URL - connect directly to notification service
-    // In production through Kong, or direct in dev
+  const connect = useCallback(() => {
+    if (!userId || !enabled) return;
+
     const wsUrl =
       process.env.NEXT_PUBLIC_NOTIFICATION_WS_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      '';
+      (typeof window !== 'undefined' ? window.location.origin : '');
 
-    // Use custom path '/notification-ws' to avoid conflict with chat socket
-    // Nginx config: location ^~ /notification-ws/socket.io proxies to tms-notification
     const socket = io(`${wsUrl}/notifications`, {
       path: '/notification-ws/socket.io',
-      auth: { token },
+      withCredentials: true,
+      ...(token ? { auth: { token } } : {}),
       query: { userId },
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
@@ -70,14 +71,24 @@ export function useNotificationSocket({
       setIsConnected(false);
     });
 
-    // Listen for new notifications
-    socket.on('notification:new', (notification: RealtimeNotification) => {
-      console.log('[NotificationSocket] New notification:', notification);
-      onNotification?.(notification);
-    });
+    const handleIncoming = (raw: Record<string, unknown>) => {
+      const normalized: RealtimeNotification = {
+        id: String(raw.id || ''),
+        type: String(raw.type || raw.triggerType || 'unknown'),
+        title: String(raw.title || ''),
+        message: String(raw.message || ''),
+        data: (raw.data as Record<string, unknown> | undefined) ?? raw,
+        isRead: Boolean(raw.isRead ?? false),
+        createdAt: String(raw.createdAt || new Date().toISOString()),
+      };
+      onNotificationRef.current?.(normalized);
+    };
+
+    socket.on('notification', handleIncoming);
+    socket.on('notification:new', handleIncoming);
 
     socketRef.current = socket;
-  }, [userId, token, enabled, onNotification]);
+  }, [userId, token, enabled]);
 
   const disconnect = useCallback(() => {
     if (socketRef.current) {
