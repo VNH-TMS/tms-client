@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 
 function verifiedIdentity(request: NextRequest): { sub: string; name: string } | null {
@@ -32,9 +33,20 @@ export async function fetchWithTimeout(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+  const headers = new Headers(options.headers);
+  if (!headers.has('Authorization')) {
+    try {
+      const token = cookies().get('tms_access_token')?.value;
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+    } catch {
+      // Called outside Next.js request context
+    }
+  }
+
   try {
     const response = await fetch(url, {
       ...options,
+      headers,
       signal: controller.signal,
     });
     return response;
