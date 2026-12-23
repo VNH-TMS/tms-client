@@ -379,8 +379,8 @@ export function ChatPanel({
         <section id="chat-panel" className={styles.panel} aria-label="Realtime chat">
           <header className={styles.panelHeader}>
             <div>
-              <strong>Messages</strong>
-              <p>{isConnected ? "Online" : connectionError ? "Realtime unavailable" : "Connecting…"}</p>
+              <strong>Trò chuyện nhóm</strong>
+              <p>{isConnected ? "Đang kết nối trực tuyến" : connectionError ? "Mất kết nối tức thì" : "Đang kết nối…"}</p>
             </div>
             {!fullPage && (
               <button type="button" onClick={() => setIsOpen(false)} aria-label="Thu gọn chat">
@@ -390,21 +390,21 @@ export function ChatPanel({
           </header>
 
           {error && <p className={styles.error}>{error}</p>}
-          {connectionError && <p className={styles.error}>Realtime chat unavailable: {connectionError}</p>}
+          {connectionError && <p className={styles.error}>Kết nối trò chuyện tạm gián đoạn: {connectionError}</p>}
 
           <div className={styles.content}>
             <nav
               className={`${styles.roomList} ${fullPage && !showMobileRooms ? styles.mobileHidden : ""}`}
-              aria-label="Chat rooms"
+              aria-label="Danh sách nhóm chat"
             >
               {rooms.length === 0 ? (
-                <p className={styles.empty}>No conversations yet.</p>
+                <p className={styles.empty}>Chưa có cuộc trò chuyện nào.</p>
               ) : (
                 rooms.map((room) => {
                   const roomUnread = unreadCounts[room.id] || 0;
                   const preview = room.lastMessage
-                    ? `${room.lastMessage.senderName || "Member"}: ${room.lastMessage.content}`
-                    : `${room.memberCount} members`;
+                    ? `${room.lastMessage.senderName || "Thành viên"}: ${room.lastMessage.content}`
+                    : `${room.memberCount} thành viên`;
                   return (
                     <button
                       type="button"
@@ -444,13 +444,13 @@ export function ChatPanel({
                       </button>
                     )}
                     <strong>{selectedRoom.name}</strong>
-                    <span>{selectedRoom.memberCount} members</span>
+                    <span>{selectedRoom.memberCount} thành viên</span>
                   </div>
                   <div className={styles.messages}>
                     {isLoading ? (
-                      <p className={styles.empty}>Loading messages…</p>
+                      <p className={styles.empty}>Đang tải tin nhắn…</p>
                     ) : messages.length === 0 ? (
-                      <p className={styles.empty}>Start the conversation.</p>
+                      <p className={styles.empty}>Hãy bắt đầu cuộc trò chuyện.</p>
                     ) : (
                       (() => {
                         // Compute "đã xem" label only for the LAST message in the room.
@@ -492,7 +492,7 @@ export function ChatPanel({
                         });
                       })()
                     )}
-                    {typingLabel && <p className={styles.typing}>{typingLabel} is typing…</p>}
+                    {typingLabel && <p className={styles.typing}>{typingLabel} đang nhập…</p>}
                     <div ref={bottomRef} />
                   </div>
                   <form className={styles.composer} onSubmit={handleSend}>
@@ -500,17 +500,17 @@ export function ChatPanel({
                       value={draft}
                       onChange={(event) => handleDraftChange(event.target.value)}
                       onBlur={stopTyping}
-                      placeholder="Write a message…"
+                      placeholder="Nhập tin nhắn…"
                       maxLength={4000}
                       disabled={isSending}
                     />
                     <button type="submit" disabled={!draft.trim() || isSending}>
-                      Send
+                      Gửi
                     </button>
                   </form>
                 </>
               ) : (
-                <p className={styles.empty}>Select a conversation.</p>
+                <p className={styles.empty}>Chọn một nhóm để trò chuyện.</p>
               )}
             </div>
           </div>

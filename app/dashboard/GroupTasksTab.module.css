@@ -1,4 +1,4 @@
-.container {
+﻿.container {
   padding: 1rem;
   max-width: 1200px;
   margin: 0 auto;
@@ -20,7 +20,7 @@
 .backButton {
   background: none;
   border: none;
-  color: #990FFA;
+  color: #0D9488;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -31,16 +31,16 @@
 }
 
 .backButton:hover {
-  background: rgba(153, 15, 250, 0.08);
+  background: rgba(13, 148, 136, 0.08);
 }
 
 .createToggleBtn {
   width: 100%;
   padding: 14px;
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.06), rgba(230, 0, 118, 0.06));
-  border: 2px dashed rgba(153, 15, 250, 0.3);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.06), rgba(13, 148, 136, 0.06));
+  border: 2px dashed rgba(13, 148, 136, 0.3);
   border-radius: 10px;
-  color: #990FFA;
+  color: #0D9488;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -49,14 +49,14 @@
 }
 
 .createToggleBtn:hover {
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.1), rgba(230, 0, 118, 0.1));
-  border-color: rgba(153, 15, 250, 0.5);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.1), rgba(13, 148, 136, 0.1));
+  border-color: rgba(13, 148, 136, 0.5);
   transform: translateY(-1px);
 }
 
 .createForm {
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.04), rgba(230, 0, 118, 0.04));
-  border: 1px solid rgba(153, 15, 250, 0.15);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.04), rgba(13, 148, 136, 0.04));
+  border: 1px solid rgba(13, 148, 136, 0.15);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 24px;
@@ -81,8 +81,8 @@
 
 .createInput:focus {
   outline: none;
-  border-color: #990FFA;
-  box-shadow: 0 0 0 3px rgba(153, 15, 250, 0.1);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
 }
 
 .createTextarea {
@@ -99,8 +99,8 @@
 
 .createTextarea:focus {
   outline: none;
-  border-color: #990FFA;
-  box-shadow: 0 0 0 3px rgba(153, 15, 250, 0.1);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
 }
 
 .createActions {
@@ -125,7 +125,7 @@
 
 .createButton {
   padding: 8px 20px;
-  background: linear-gradient(135deg, #990FFA, #E60076);
+  background: #0D9488;
   color: white;
   border: none;
   border-radius: 8px;
@@ -137,7 +137,7 @@
 
 .createButton:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(153, 15, 250, 0.4);
+  box-shadow: 0 4px 16px rgba(13, 148, 136, 0.4);
 }
 
 .createButton:disabled {
@@ -169,8 +169,8 @@
 }
 
 .projectCard:hover {
-  border-color: rgba(153, 15, 250, 0.4);
-  box-shadow: 0 4px 20px rgba(153, 15, 250, 0.12);
+  border-color: rgba(13, 148, 136, 0.4);
+  box-shadow: 0 4px 20px rgba(13, 148, 136, 0.12);
   transform: translateY(-2px);
 }
 
@@ -240,7 +240,7 @@
 
 .projectArrow {
   font-size: 13px;
-  color: #990FFA;
+  color: #0D9488;
   font-weight: 500;
 }
 

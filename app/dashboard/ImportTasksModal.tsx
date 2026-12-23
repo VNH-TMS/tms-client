@@ -16,14 +16,14 @@ interface ImportTasksModalProps {
 }
 
 const T = {
-  bg: "#F8FAFC", surface: "#FFFFFF", primary: "#6366F1",
-  primaryLight: "#EEF2FF", primaryDark: "#4F46E5",
-  success: "#10B981", successLight: "#ECFDF5",
-  warning: "#F59E0B", warningLight: "#FFFBEB",
-  danger: "#EF4444", dangerLight: "#FEF2F2",
-  text: "#1E293B", textSecondary: "#64748B", textMuted: "#94A3B8",
+  bg: "#F8FAFC", surface: "#FFFFFF", primary: "#0D9488",
+  primaryLight: "#F0FDFA", primaryDark: "#0F766E",
+  success: "#059669", successLight: "#ECFDF5",
+  warning: "#D97706", warningLight: "#FFFBEB",
+  danger: "#DC2626", dangerLight: "#FEF2F2",
+  text: "#0F172A", textSecondary: "#475569", textMuted: "#94A3B8",
   border: "#E2E8F0", borderLight: "#F1F5F9",
-  shadowLg: "0 12px 40px rgba(0,0,0,0.12)",
+  shadowLg: "0 20px 48px rgba(15,23,42,0.16)",
   radius: 12, radiusSm: 8,
 };
 
@@ -159,8 +159,8 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
           background: T.bg, flexShrink: 0,
         }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: T.text }}>
-              {"📥 Import Tasks từ Excel"}
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>
+              {"Nhập công việc từ Excel"}
             </h2>
             <p style={{ margin: "4px 0 0", fontSize: 12, color: T.textSecondary }}>
               {"Tạo hàng loạt Task chung & Task cá nhân từ file Excel"}

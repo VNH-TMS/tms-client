@@ -9,7 +9,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(680px, 48vw);
+  width: min(640px, 52vw);
 }
 
 .fullPage {
@@ -25,15 +25,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   padding: 0;
-  border: 1px solid rgba(153, 15, 250, 0.2);
-  border-radius: 10px;
-  color: #990ffa;
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.08), rgba(230, 0, 118, 0.06));
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #475569;
+  background: #ffffff;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .toggle svg {
@@ -64,10 +64,9 @@
 }
 
 .toggle:hover {
-  color: #990ffa;
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.12), rgba(230, 0, 118, 0.09));
-  border-color: rgba(153, 15, 250, 0.3);
-  transform: translateY(-1px);
+  color: #0d9488;
+  background: #f0fdfa;
+  border-color: #99f6e4;
 }
 
 .toggleBadge,
@@ -142,7 +141,8 @@
   flex-shrink: 0;
   padding: 14px 18px;
   color: #fff;
-  background: linear-gradient(135deg, #990ffa, #e60076);
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
 }
 
 .panelHeader p,
@@ -171,8 +171,8 @@
 
 .roomList {
   overflow-y: auto;
-  border-right: 1px solid #e5e7eb;
-  background: #faf9f8;
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
 }
 
 .room,
@@ -190,7 +190,8 @@
 .room { background: transparent; }
 
 .roomActive {
-  background: linear-gradient(135deg, rgba(153, 15, 250, 0.1), rgba(230, 0, 118, 0.07));
+  background: #f0fdfa;
+  border-left: 3px solid #0d9488;
 }
 
 .room strong, .roomActive strong,
@@ -292,12 +293,12 @@
 }
 
 .message {
-  background: #f3f4f6;
-  color: #111827;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .messageOwn {
-  background: linear-gradient(135deg, #80a1c1, #6b8fb5);
+  background: #0d9488;
   color: #fff;
 }
 
@@ -308,8 +309,8 @@
   margin-bottom: 2px;
 }
 
-.message .senderName { color: #80a1c1; }
-.messageOwn .senderName { color: rgb(255 255 255 / 82%); }
+.message .senderName { color: #0f766e; }
+.messageOwn .senderName { color: rgb(255 255 255 / 86%); }
 
 .message p, .messageOwn p {
   margin: 0;
@@ -352,22 +353,22 @@
   transition: border-color 0.2s;
 }
 
-.composer input:focus { border-color: #80a1c1; }
+.composer input:focus { border-color: #0d9488; }
 
 .composer button {
   border: 0;
   border-radius: 8px;
-  padding: 0 14px;
+  padding: 0 16px;
   color: #fff;
-  background: linear-gradient(135deg, #80a1c1, #6b8fb5);
-  font-weight: 700;
+  background: #0d9488;
+  font-weight: 600;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 150ms ease;
 }
 
 .composer button:hover:not(:disabled) {
-  background: linear-gradient(135deg, #6b8fb5, #5a7ea4);
+  background: #0f766e;
 }
 
 .composer button:disabled {

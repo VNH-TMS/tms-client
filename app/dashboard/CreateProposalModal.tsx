@@ -82,8 +82,8 @@ export default function CreateProposalModal({
         style={{ maxWidth: "540px" }}
       >
         <div className={styles.modalHeader}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1E293B" }}>
-            📝 Đề xuất Task mới
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#0F172A" }}>
+            Đề xuất công việc mới
           </h2>
           <button onClick={onClose} className={styles.closeBtn}>
             ✕
@@ -117,8 +117,8 @@ export default function CreateProposalModal({
 
               <label style={{
                 flex: 1, display: "flex", alignItems: "center", gap: 8, padding: "12px 14px",
-                border: proposalType === "new_individual" ? "2px solid #6366F1" : "1px solid #E2E8F0",
-                borderRadius: 8, background: proposalType === "new_individual" ? "#EEF2FF" : "#fff",
+                border: proposalType === "new_individual" ? "2px solid #0D9488" : "1px solid #E2E8F0",
+                borderRadius: 8, background: proposalType === "new_individual" ? "#F0FDFA" : "#fff",
                 cursor: "pointer", transition: "all 0.15s",
               }}>
                 <input type="radio" name="proposalType" value="new_individual"
@@ -196,12 +196,12 @@ export default function CreateProposalModal({
             </button>
             <button type="submit" disabled={!title.trim() || loading}
               style={{ padding: "10px 24px", border: "none", borderRadius: "8px",
-                background: !title.trim() || loading ? "#E2E8F0" : "linear-gradient(135deg, #F59E0B, #D97706)",
+                background: !title.trim() || loading ? "#E2E8F0" : "#0D9488",
                 color: !title.trim() || loading ? "#94A3B8" : "#fff",
-                fontSize: "14px", fontWeight: 700,
+                fontSize: "14px", fontWeight: 600,
                 cursor: !title.trim() || loading ? "not-allowed" : "pointer",
                 minHeight: "44px" }}>
-              {loading ? "Đang gửi..." : "📤 Gửi đề xuất"}
+              {loading ? "Đang gửi..." : "Gửi đề xuất"}
             </button>
           </div>
         </form>

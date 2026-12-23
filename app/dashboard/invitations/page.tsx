@@ -40,13 +40,12 @@ export default function InvitationsPage() {
       });
       if (res.ok) {
         await fetchInvitations();
-        alert('Invitation accepted! Redirecting to group...');
       } else {
         const error = await res.json();
-        alert(`Failed: ${error.error}`);
+        alert(`Không thể chấp nhận lời mời: ${error.error || 'Lỗi không xác định'}`);
       }
-    } catch (error) {
-      alert('Failed to accept invitation');
+    } catch {
+      alert('Không thể chấp nhận lời mời');
     }
   };
 
@@ -59,140 +58,146 @@ export default function InvitationsPage() {
         await fetchInvitations();
       } else {
         const error = await res.json();
-        alert(`Failed: ${error.error}`);
+        alert(`Không thể từ chối lời mời: ${error.error || 'Lỗi không xác định'}`);
       }
-    } catch (error) {
-      alert('Failed to reject invitation');
+    } catch {
+      alert('Không thể từ chối lời mời');
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+        return { label: 'Chờ phản hồi', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A' };
       case 'accepted':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+        return { label: 'Đã tham gia', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' };
       case 'rejected':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+        return { label: 'Đã từ chối', bg: '#FEF2F2', color: '#B91C1C', border: '#FECACA' };
       case 'expired':
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
+        return { label: 'Hết hạn', bg: '#F1F5F9', color: '#64748B', border: '#E2E8F0' };
       default:
-        return 'bg-gray-100 text-gray-800';
+        return { label: status, bg: '#F1F5F9', color: '#475569', border: '#E2E8F0' };
     }
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Group Invitations
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Manage your group invitation requests
-        </p>
-      </div>
-
-      {/* Filter tabs */}
-      <div className="mb-6 border-b border-gray-200 dark:border-gray-700">
-        <nav className="flex space-x-8">
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', fontFamily: 'var(--tms-font-sans)', padding: '24px 16px' }}>
+      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#0F172A' }}>Lời mời tham gia nhóm</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#64748B' }}>Quản lý các lời mời cộng tác gửi đến tài khoản của bạn</p>
+          </div>
           <button
+            type="button"
+            onClick={() => router.push('/dashboard?view=groups')}
+            style={{ padding: '8px 14px', background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: 8, color: '#334155', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: 38 }}
+          >
+            ← Quay lại Nhóm
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, marginBottom: 18, borderBottom: '1px solid #E2E8F0' }}>
+          <button
+            type="button"
             onClick={() => setFilter('pending')}
-            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-              filter === 'pending'
-                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400'
-            }`}
+            style={{
+              padding: '10px 14px',
+              background: 'none',
+              border: 'none',
+              borderBottom: filter === 'pending' ? '2px solid #0D9488' : '2px solid transparent',
+              color: filter === 'pending' ? '#0F766E' : '#64748B',
+              fontWeight: 600,
+              fontSize: 13.5,
+              cursor: 'pointer',
+            }}
           >
-            Pending
+            Đang chờ phản hồi
           </button>
           <button
+            type="button"
             onClick={() => setFilter('all')}
-            className={`py-4 px-1 border-b-2 font-medium text-sm ${
-              filter === 'all'
-                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400'
-            }`}
+            style={{
+              padding: '10px 14px',
+              background: 'none',
+              border: 'none',
+              borderBottom: filter === 'all' ? '2px solid #0D9488' : '2px solid transparent',
+              color: filter === 'all' ? '#0F766E' : '#64748B',
+              fontWeight: 600,
+              fontSize: 13.5,
+              cursor: 'pointer',
+            }}
           >
-            All
+            Tất cả lịch sử
           </button>
-        </nav>
-      </div>
+        </div>
 
-      {/* Invitations list */}
-      {loading ? (
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading...</p>
-        </div>
-      ) : invitations.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-500 dark:text-gray-400">
-            No invitations found
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {invitations.map((invitation) => (
-            <div
-              key={invitation.id}
-              className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm"
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                    {invitation.groupName}
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Invited by{' '}
-                    <span className="font-medium">{invitation.inviterName}</span>
-                  </p>
-                </div>
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(invitation.status)}`}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '48px 16px', color: '#64748B', fontSize: 14 }}>
+            Đang tải danh sách lời mời...
+          </div>
+        ) : invitations.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '48px 20px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, color: '#64748B', fontSize: 14 }}>
+            Hiện không có lời mời nào trong mục này.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {invitations.map((invitation) => {
+              const badge = getStatusBadge(invitation.status);
+              return (
+                <div
+                  key={invitation.id}
+                  style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: 18, boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}
                 >
-                  {invitation.status.toUpperCase()}
-                </span>
-              </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0F172A' }}>{invitation.groupName}</h3>
+                      <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748B' }}>
+                        Người mời: <strong style={{ color: '#0F766E' }}>{invitation.inviterName}</strong>
+                      </p>
+                    </div>
+                    <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 600, background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
+                      {badge.label}
+                    </span>
+                  </div>
 
-              {invitation.message && (
-                <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-750 rounded">
-                  <p className="text-sm text-gray-700 dark:text-gray-300">
-                    &ldquo;{invitation.message}&rdquo;
-                  </p>
+                  {invitation.message && (
+                    <div style={{ marginBottom: 12, padding: '10px 12px', background: '#F8FAFC', borderLeft: '3px solid #0D9488', borderRadius: '0 8px 8px 0', fontSize: 13, color: '#334155' }}>
+                      &ldquo;{invitation.message}&rdquo;
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12, color: '#94A3B8' }}>
+                    <span>Gửi lúc: {new Date(invitation.createdAt).toLocaleString('vi-VN')}</span>
+                    {invitation.status === 'pending' && invitation.expiresAt && (
+                      <span>Hết hạn: {new Date(invitation.expiresAt).toLocaleString('vi-VN')}</span>
+                    )}
+                  </div>
+
+                  {invitation.status === 'pending' && (
+                    <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+                      <button
+                        type="button"
+                        onClick={() => handleAccept(invitation.id)}
+                        style={{ flex: 1, padding: '10px 16px', background: '#0D9488', color: '#FFFFFF', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: 13.5, cursor: 'pointer', minHeight: 42 }}
+                      >
+                        Chấp nhận tham gia
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReject(invitation.id)}
+                        style={{ flex: 1, padding: '10px 16px', background: '#FFFFFF', color: '#DC2626', border: '1px solid #FECACA', borderRadius: 8, fontWeight: 600, fontSize: 13.5, cursor: 'pointer', minHeight: 42 }}
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
-
-              <div className="flex justify-between items-center text-sm text-gray-500 dark:text-gray-400">
-                <span>
-                  Created: {new Date(invitation.createdAt).toLocaleString()}
-                </span>
-                {invitation.status === 'pending' && (
-                  <span>
-                    Expires: {new Date(invitation.expiresAt).toLocaleString()}
-                  </span>
-                )}
-              </div>
-
-              {invitation.status === 'pending' && (
-                <div className="flex gap-3 mt-4">
-                  <button
-                    onClick={() => handleAccept(invitation.id)}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-                  >
-                    Accept Invitation
-                  </button>
-                  <button
-                    onClick={() => handleReject(invitation.id)}
-                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-                  >
-                    Reject
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

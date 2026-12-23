@@ -55,10 +55,11 @@ export default function GroupHierarchyPage() {
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <i className="fas fa-spinner fa-spin text-4xl text-indigo-600 mb-4"></i>
-          <p className="text-slate-600">Đang tải nhóm...</p>
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC', fontFamily: 'var(--tms-font-sans)' }}>
+        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 36, height: 36, border: '3px solid #E2E8F0', borderTopColor: '#0D9488', borderRadius: '50%', animation: 'tmsSpin 0.8s linear infinite' }} />
+          <style>{`@keyframes tmsSpin { to { transform: rotate(360deg); } }`}</style>
+          <p style={{ color: '#475569', fontSize: 14, fontWeight: 500, margin: 0 }}>Đang tải không gian nhóm...</p>
         </div>
       </div>
     );
@@ -66,15 +67,15 @@ export default function GroupHierarchyPage() {
 
   if (error || !groupDetails || !currentUserId) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <i className="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
-          <p className="text-slate-600 mb-4">{error || 'Không thể tải thông tin nhóm'}</p>
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC', padding: 16, fontFamily: 'var(--tms-font-sans)' }}>
+        <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '24px 28px', maxWidth: 400, width: '100%', textAlign: 'center', boxShadow: '0 4px 16px rgba(15,23,42,0.06)' }}>
+          <p style={{ color: '#0F172A', fontSize: 16, fontWeight: 600, margin: '0 0 8px' }}>Không thể tải thông tin nhóm</p>
+          <p style={{ color: '#64748B', fontSize: 13.5, margin: '0 0 18px' }}>{error || 'Bạn chưa đăng nhập hoặc không có quyền truy cập nhóm này.'}</p>
           <a
-            href="/dashboard"
-            className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 inline-block"
+            href="/dashboard?view=groups"
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#0D9488', color: '#FFFFFF', padding: '10px 18px', borderRadius: 8, fontSize: 13.5, fontWeight: 600, minHeight: 40 }}
           >
-            Quay lại Dashboard
+            Quay lại Nhóm làm việc
           </a>
         </div>
       </div>

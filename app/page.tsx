@@ -13,24 +13,23 @@ type LoginMode = "oauth" | "register";
 
 const features = [
   {
-    title: "Keycloak-powered auth",
-    description:
-      "Secure authentication through Keycloak's OAuth 2.0 Authorization Code Flow with PKCE.",
+    title: "Bảng Kanban trực quan",
+    description: "Theo dõi tiến độ từng đầu việc theo trạng thái, kéo thả linh hoạt giữa các cột.",
   },
   {
-    title: "Seamless redirect",
-    description: "You'll be redirected to Keycloak for secure login or registration.",
+    title: "Quy trình duyệt & minh chứng",
+    description: "Nộp kết quả kèm minh chứng, trưởng nhóm phê duyệt hoặc yêu cầu chỉnh sửa rõ ràng.",
   },
   {
-    title: "Session management",
-    description: "Tokens are securely stored in httpOnly cookies after authentication.",
+    title: "Nhập liệu Excel hàng loạt",
+    description: "Tạo nhanh hàng loạt công việc từ tệp Excel, tiết kiệm thời gian lập kế hoạch.",
   },
 ];
 
 const stats = [
-  { value: "01", label: "Secure OAuth 2.0" },
-  { value: "02", label: "Authorization Code Flow" },
-  { value: "03", label: "PKCE protection" },
+  { value: "3 tầng", label: "Phân cấp dự án rõ ràng" },
+  { value: "Realtime", label: "Thông báo & trò chuyện tức thì" },
+  { value: "SSO", label: "Đăng nhập bảo mật tập trung" },
 ];
 
 async function startAuthFlow(action: "login" | "register") {
@@ -59,7 +58,7 @@ async function startAuthFlow(action: "login" | "register") {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Authentication error";
     console.error("Auth flow error:", error);
-    alert(`Error: ${message}`);
+    alert(`Lỗi: ${message}`);
   }
 }
 
@@ -102,48 +101,57 @@ function LoginPage() {
 
   return (
     <main className={styles.shell}>
-      <div className={styles.ambientOne} aria-hidden="true" />
-      <div className={styles.ambientTwo} aria-hidden="true" />
-
       <section className={styles.heroPanel}>
-        <div className={styles.brandRow}>
-          <div className={styles.brandMark}>TMS</div>
-          <div>
-            <p className={styles.eyebrow}>Client access</p>
-            <h1 className={styles.heroTitle}>Secure access to TMS through Keycloak</h1>
+        <div className={styles.heroTop}>
+          <div className={styles.brandRow}>
+            <div className={styles.brandMark}>VNH</div>
+            <span className={styles.brandName}>VNH-TMS</span>
           </div>
-        </div>
 
-        <p className={styles.heroCopy}>
-          Sign in to your account or create a new one. Your session will be secured with httpOnly
-          cookies after authentication.
-        </p>
+          <div className={styles.heroIntro}>
+            <p className={styles.eyebrow}>NỀN TẢNG QUẢN TRỊ CÔNG VIỆC</p>
+            <h1 className={styles.heroTitle}>
+              Điều phối dự án &amp; cộng tác đội nhóm chuẩn doanh nghiệp
+            </h1>
+            <p className={styles.heroCopy}>
+              Lập kế hoạch, phân công và theo dõi tiến độ công việc trên một không gian làm việc
+              thống nhất — minh bạch cho lãnh đạo, gọn gàng cho từng thành viên.
+            </p>
+          </div>
 
-        <div className={styles.statGrid}>
-          {stats.map((stat) => (
-            <article className={styles.statCard} key={stat.label}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </article>
-          ))}
+          <div className={styles.statGrid}>
+            {stats.map((stat) => (
+              <article className={styles.statCard} key={stat.label}>
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+              </article>
+            ))}
+          </div>
         </div>
 
         <div className={styles.featureList}>
           {features.map((feature) => (
             <article className={styles.featureCard} key={feature.title}>
-              <h2>{feature.title}</h2>
-              <p>{feature.description}</p>
+              <span className={styles.featureIcon} aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+              <div>
+                <h2>{feature.title}</h2>
+                <p>{feature.description}</p>
+              </div>
             </article>
           ))}
-        </div>
-
-        <div className={styles.noteCard}>
-          <p className={styles.noteLabel}>Authentication flow</p>
-          <p>
-            This app uses OAuth 2.0 Authorization Code Flow with PKCE. When you sign in or register,
-            you&apos;ll be redirected to Keycloak for secure authentication, then back to this app
-            with session tokens.
-          </p>
         </div>
       </section>
 
@@ -158,50 +166,40 @@ function LoginPage() {
           {mode === "oauth" ? (
             <>
               <div className={styles.formHeader}>
-                <p className={styles.formKicker}>Secure access</p>
-                <h2>Sign in or create account</h2>
-                <p>Choose to sign in or create a new account using Keycloak.</p>
+                <p className={styles.formKicker}>TRUY CẬP HỆ THỐNG</p>
+                <h2>Đăng nhập tài khoản</h2>
+                <p>Sử dụng tài khoản doanh nghiệp để truy cập không gian làm việc của bạn.</p>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  gap: "1rem",
-                  justifyContent: "center",
-                  flexDirection: "column",
-                  margin: "2rem 0",
-                }}
-              >
+              <div className={styles.actionStack}>
                 <button
+                  type="button"
                   onClick={() => {
                     setIsLoading(true);
                     startAuthFlow("login");
                   }}
                   className={styles.primaryButton}
                   disabled={isLoading}
-                  style={{
-                    cursor: isLoading ? "not-allowed" : "pointer",
-                    opacity: isLoading ? 0.6 : 1,
-                  }}
                 >
-                  {isLoading ? "Redirecting..." : "Sign in with Keycloak"}
+                  {isLoading ? "Đang chuyển hướng..." : "Đăng nhập qua SSO"}
                 </button>
 
+                <div className={styles.divider} aria-hidden="true">
+                  <span>hoặc</span>
+                </div>
+
                 <button
+                  type="button"
                   onClick={() => setMode("register")}
                   className={styles.secondaryButton}
                   disabled={isLoading}
-                  style={{
-                    cursor: isLoading ? "not-allowed" : "pointer",
-                    opacity: isLoading ? 0.6 : 1,
-                  }}
                 >
-                  Create new account
+                  Tạo tài khoản mới
                 </button>
               </div>
 
               <p className={styles.formHint}>
-                Your session will be secured with httpOnly cookies after authentication.
+                Cần hỗ trợ truy cập? Vui lòng liên hệ quản trị viên hệ thống của đơn vị.
               </p>
             </>
           ) : (
@@ -227,59 +225,85 @@ function LoginPage() {
 /* ── Welcome Loading Screen ── */
 function WelcomeScreen({ userName }: { userName: string }) {
   return (
-    <div style={{
-      position: "fixed", inset: 0, zIndex: 9999,
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-      background: "linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)",
-      color: "#ffffff", fontFamily: "'Plus Jakarta Sans', 'Outfit', sans-serif",
-    }}>
-      <div style={{
-        width: 80, height: 80, borderRadius: 20,
-        background: "linear-gradient(135deg, #990ffa 0%, #e60076 100%)",
-        display: "grid", placeItems: "center",
-        fontSize: "1.5rem", fontWeight: 900, color: "#fff",
-        boxShadow: "0 20px 60px rgba(153, 15, 250, 0.4)",
-        marginBottom: "2rem",
-        animation: "welcomePulse 1.5s ease infinite",
-      }}>TMS</div>
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#0F172A",
+        color: "#FFFFFF",
+        fontFamily: "var(--tms-font-sans)",
+      }}
+    >
+      <div
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 14,
+          background: "#0D9488",
+          display: "grid",
+          placeItems: "center",
+          fontSize: "1.1rem",
+          fontWeight: 700,
+          color: "#FFFFFF",
+          letterSpacing: "0.04em",
+          marginBottom: "1.75rem",
+          animation: "welcomePulse 1.6s ease infinite",
+        }}
+      >
+        TMS
+      </div>
 
-      <h1 style={{
-        fontSize: "clamp(1.5rem, 4vw, 2.5rem)", fontWeight: 800,
-        background: "linear-gradient(135deg, #c7d2fe, #e0e7ff, #f0abfc)",
-        WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-        marginBottom: "0.5rem", textAlign: "center",
-      }}>
-        Xin chào, {userName}! 👋
+      <h1
+        style={{
+          fontSize: "clamp(1.4rem, 3.5vw, 2rem)",
+          fontWeight: 700,
+          color: "#F8FAFC",
+          marginBottom: "0.5rem",
+          textAlign: "center",
+          letterSpacing: "-0.01em",
+        }}
+      >
+        Xin chào, {userName}
       </h1>
 
-      <p style={{
-        fontSize: "1rem", color: "rgba(255,255,255,0.6)",
-        marginBottom: "2.5rem", textAlign: "center",
-      }}>
-        Đang chuẩn bị bảng điều khiển của bạn...
+      <p style={{ fontSize: "0.95rem", color: "#94A3B8", marginBottom: "2rem", textAlign: "center" }}>
+        Đang chuẩn bị không gian làm việc của bạn...
       </p>
 
-      <div style={{
-        width: 200, height: 4, borderRadius: 4,
-        background: "rgba(255,255,255,0.1)", overflow: "hidden",
-      }}>
-        <div style={{
-          width: "60%", height: "100%", borderRadius: 4,
-          background: "linear-gradient(90deg, #6366f1, #d946ef, #6366f1)",
-          backgroundSize: "200% 100%",
-          animation: "welcomeBar 1.2s ease infinite",
-        }} />
+      <div
+        style={{
+          width: 200,
+          height: 4,
+          borderRadius: 4,
+          background: "rgba(255,255,255,0.08)",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            width: "60%",
+            height: "100%",
+            borderRadius: 4,
+            background: "#0D9488",
+            animation: "welcomeBar 1.2s ease infinite",
+          }}
+        />
       </div>
 
       <style>{`
         @keyframes welcomePulse {
           0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.05); }
+          50% { transform: scale(1.04); }
         }
         @keyframes welcomeBar {
-          0% { background-position: 200% 0; width: 30%; }
-          50% { width: 70%; }
-          100% { background-position: -200% 0; width: 30%; }
+          0% { width: 25%; }
+          50% { width: 75%; }
+          100% { width: 25%; }
         }
       `}</style>
     </div>

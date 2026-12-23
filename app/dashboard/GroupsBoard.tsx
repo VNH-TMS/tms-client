@@ -40,12 +40,10 @@ export default function GroupsBoard() {
     loadGroups();
   }, [loadGroups]);
 
-  // Navigate to group hierarchy page
   const openHierarchyView = (groupId: string) => {
     router.push(`/dashboard/groups/${groupId}`);
   };
 
-  // Create group
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -67,7 +65,6 @@ export default function GroupsBoard() {
     }
   };
 
-  // Separate groups by role
   const ownedGroups = groups.filter((g) => g.myRole === "owner");
   const joinedGroups = groups.filter((g) => g.myRole === "staff");
 
@@ -87,31 +84,39 @@ export default function GroupsBoard() {
       onClick={() => openHierarchyView(group.id)}
     >
       <div className={styles.cardHeader}>
-        <h3 className={styles.groupName}>{group.name}</h3>
+        <div className={styles.groupTitleRow}>
+          <span className={styles.groupAvatar} aria-hidden="true">
+            {(group.name.trim().charAt(0) || "N").toUpperCase()}
+          </span>
+          <h3 className={styles.groupName}>{group.name}</h3>
+        </div>
         <span
-          className={`${styles.roleBadge} ${group.myRole === "owner" ? styles.roleOwner : styles.roleStaff
-            }`}
+          className={`${styles.roleBadge} ${
+            group.myRole === "owner" ? styles.roleOwner : styles.roleStaff
+          }`}
         >
-          {group.myRole === "owner" ? "👑 Owner" : "👤 Staff"}
+          {group.myRole === "owner" ? "Trưởng nhóm" : "Thành viên"}
         </span>
       </div>
 
-      {group.description && (
+      {group.description ? (
         <p className={styles.groupDesc}>{group.description}</p>
+      ) : (
+        <p className={styles.groupDescPlaceholder}>Không gian phối hợp dự án & phân công công việc</p>
       )}
 
       <div className={styles.cardFooter}>
         <div className={styles.memberInfo}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
-          {group.memberCount} thành viên
+          <span>{group.memberCount} thành viên</span>
         </div>
         <span className={styles.dateInfo}>
-          Tạo: {formatDate(group.createdAt)}
+          Tạo {formatDate(group.createdAt)}
         </span>
       </div>
     </div>
@@ -119,17 +124,20 @@ export default function GroupsBoard() {
 
   return (
     <div className={styles.board}>
-      {/* Header */}
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <h1>My Groups</h1>
-          <p>Quản lý các nhóm bạn sở hữu hoặc tham gia</p>
+          <h1>Nhóm làm việc</h1>
+          <p>Quản lý không gian dự án đội nhóm bạn điều hành hoặc tham gia</p>
         </div>
         <div className={styles.headerActions}>
-          <button onClick={loadGroups} className={styles.refreshBtn} title="Làm mới">
-            ↻
+          <button type="button" onClick={loadGroups} className={styles.refreshBtn} title="Làm mới danh sách" aria-label="Làm mới danh sách">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
           </button>
           <button
+            type="button"
             onClick={() => setShowCreateForm(!showCreateForm)}
             className={styles.createBtn}
           >
@@ -138,17 +146,15 @@ export default function GroupsBoard() {
         </div>
       </div>
 
-      {/* Error */}
       {error && (
         <div className={styles.errorAlert}>
           <span>{error}</span>
-          <button onClick={() => setError(null)} className={styles.dismissBtn}>
+          <button type="button" onClick={() => setError(null)} className={styles.dismissBtn}>
             ✕
           </button>
         </div>
       )}
 
-      {/* Create form modal */}
       {showCreateForm && (
         <div
           className={styles.createFormOverlay}
@@ -159,10 +165,10 @@ export default function GroupsBoard() {
             onSubmit={handleCreate}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3>Tạo nhóm mới</h3>
+            <h3>Tạo nhóm làm việc mới</h3>
             <input
               type="text"
-              placeholder="Tên nhóm *"
+              placeholder="Tên nhóm (VD: Đội Phát triển Sản phẩm) *"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className={styles.input}
@@ -171,7 +177,7 @@ export default function GroupsBoard() {
               maxLength={255}
             />
             <textarea
-              placeholder="Mô tả nhóm (tùy chọn)"
+              placeholder="Mô tả mục tiêu hoặc phạm vi công việc của nhóm (tùy chọn)"
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
               className={styles.textarea}
@@ -197,64 +203,79 @@ export default function GroupsBoard() {
         </div>
       )}
 
-      {/* Content */}
-      {loading ? (
-        <div className={styles.loadingContainer}>
-          <div className={styles.spinner} />
-          <p>Đang tải danh sách nhóm...</p>
-        </div>
-      ) : groups.length === 0 ? (
-        <div className={styles.emptyState}>
-          <span className={styles.emptyIcon}>👥</span>
-          <p>Bạn chưa tham gia nhóm nào</p>
-          <button
-            className={styles.emptyAction}
-            onClick={() => setShowCreateForm(true)}
-          >
-            + Tạo nhóm đầu tiên
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* Owned groups */}
-          {ownedGroups.length > 0 && (
-            <>
-              <div className={styles.sectionTitle}>
-                <span>👑</span> Nhóm tôi quản lý
-                <span className={styles.sectionBadge}>{ownedGroups.length}</span>
-              </div>
-              <div className={styles.groupsGrid}>
-                {ownedGroups.map(renderGroupCard)}
-              </div>
-            </>
-          )}
-
-          {/* Joined groups */}
-          {joinedGroups.length > 0 && (
-            <>
-              <div className={styles.sectionTitle}>
-                <span>👤</span> Nhóm tôi tham gia
-                <span className={styles.sectionBadge}>{joinedGroups.length}</span>
-              </div>
-              <div className={styles.groupsGrid}>
-                {joinedGroups.map(renderGroupCard)}
-              </div>
-            </>
-          )}
-
-          {/* Stats */}
-          <div className={styles.statsBar}>
-            <span>
-              Tổng nhóm: <strong>{groups.length}</strong>
-            </span>
-            <span>
-              Quản lý: <strong>{ownedGroups.length}</strong>
-            </span>
-            <span>
-              Tham gia: <strong>{joinedGroups.length}</strong>
-            </span>
+      <div className={styles.boardBody}>
+        {loading ? (
+          <div className={styles.loadingContainer}>
+            <div className={styles.spinner} />
+            <p>Đang tải danh sách nhóm...</p>
           </div>
-        </>
+        ) : groups.length === 0 ? (
+          <div className={styles.emptyState}>
+            <span className={styles.emptyIcon} aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <p>Bạn chưa tham gia nhóm làm việc nào</p>
+            <button
+              type="button"
+              className={styles.emptyAction}
+              onClick={() => setShowCreateForm(true)}
+            >
+              + Tạo nhóm đầu tiên
+            </button>
+          </div>
+        ) : (
+          <>
+            {ownedGroups.length > 0 && (
+              <section className={styles.sectionBlock}>
+                <div className={styles.sectionTitle}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                  <span>Nhóm tôi quản lý</span>
+                  <span className={styles.sectionBadge}>{ownedGroups.length}</span>
+                </div>
+                <div className={styles.groupsGrid}>
+                  {ownedGroups.map(renderGroupCard)}
+                </div>
+              </section>
+            )}
+
+            {joinedGroups.length > 0 && (
+              <section className={styles.sectionBlock}>
+                <div className={styles.sectionTitle}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                  </svg>
+                  <span>Nhóm tôi tham gia</span>
+                  <span className={styles.sectionBadgeMuted}>{joinedGroups.length}</span>
+                </div>
+                <div className={styles.groupsGrid}>
+                  {joinedGroups.map(renderGroupCard)}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+
+      {!loading && groups.length > 0 && (
+        <div className={styles.statsBar}>
+          <span>
+            Tổng số nhóm: <strong>{groups.length}</strong>
+          </span>
+          <span>
+            Đang quản lý: <strong>{ownedGroups.length}</strong>
+          </span>
+          <span>
+            Đang tham gia: <strong>{joinedGroups.length}</strong>
+          </span>
+        </div>
       )}
     </div>
   );

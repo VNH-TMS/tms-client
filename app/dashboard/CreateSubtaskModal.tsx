@@ -23,7 +23,10 @@ export default function CreateSubtaskModal({
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -42,20 +45,23 @@ export default function CreateSubtaskModal({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create subtask");
+      setError(err.message || "Không thể tạo Task chung");
     } finally {
       setLoading(false);
     }
   }
 
-  // Mobile-aware input styles (font ≥ 16px prevents iOS zoom)
   const inputStyle: React.CSSProperties = {
     width: "100%",
-    padding: isMobile ? "12px" : "10px",
-    border: "1px solid #ddd",
-    borderRadius: "6px",
+    padding: isMobile ? "12px" : "10px 12px",
+    border: "1px solid #cbd5e1",
+    borderRadius: "8px",
     fontSize: isMobile ? "16px" : "14px",
     boxSizing: "border-box",
+    color: "#0f172a",
+    background: "#ffffff",
+    outline: "none",
+    fontFamily: "inherit",
   };
 
   return (
@@ -63,33 +69,38 @@ export default function CreateSubtaskModal({
       <div
         className={styles.modal}
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "500px" }}
+        style={{ maxWidth: "480px" }}
       >
         <div className={styles.modalHeader}>
-          <h2>Create Subtask</h2>
-          <button onClick={onClose} className={styles.closeBtn}>
+          <div className={styles.modalTitle}>
+            <h2>Tạo Task chung mới</h2>
+            <p>Phân chia giai đoạn hoặc hạng mục lớn cho dự án</p>
+          </div>
+          <button type="button" onClick={onClose} className={styles.closeBtn} aria-label="Đóng">
             ✕
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className={styles.modalBody}>
-          {error && <div className={styles.errorAlert}>⚠️ {error}</div>}
+          {error && <div className={styles.errorAlert}>{error}</div>}
 
           <div style={{ marginBottom: "16px" }}>
             <label
               style={{
                 display: "block",
-                marginBottom: "8px",
-                fontWeight: "500",
+                marginBottom: "6px",
+                fontWeight: 600,
+                fontSize: "13px",
+                color: "#334155",
               }}
             >
-              Title *
+              Tiêu đề hạng mục *
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Design Homepage"
+              placeholder="VD: Thiết kế giao diện trang chủ"
               required
               maxLength={255}
               autoFocus
@@ -101,16 +112,18 @@ export default function CreateSubtaskModal({
             <label
               style={{
                 display: "block",
-                marginBottom: "8px",
-                fontWeight: "500",
+                marginBottom: "6px",
+                fontWeight: 600,
+                fontSize: "13px",
+                color: "#334155",
               }}
             >
-              Description
+              Mô tả chi tiết
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional details about this phase..."
+              placeholder="Ghi chú yêu cầu, phạm vi hoặc tiêu chí nghiệm thu..."
               rows={3}
               style={{
                 ...inputStyle,
@@ -119,12 +132,12 @@ export default function CreateSubtaskModal({
             />
           </div>
 
-          <div style={{ marginBottom: "24px" }}>
+          <div style={{ marginBottom: "22px" }}>
             <label
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: isMobile ? "12px" : "8px",
+                gap: isMobile ? "12px" : "10px",
                 cursor: "pointer",
                 minHeight: isMobile ? "44px" : "auto",
               }}
@@ -134,29 +147,30 @@ export default function CreateSubtaskModal({
                 checked={requiresEvidence}
                 onChange={(e) => setRequiresEvidence(e.target.checked)}
                 style={{
-                  width: isMobile ? "24px" : "18px",
-                  height: isMobile ? "24px" : "18px",
+                  width: isMobile ? "22px" : "17px",
+                  height: isMobile ? "22px" : "17px",
                   cursor: "pointer",
                   flexShrink: 0,
+                  accentColor: "#0d9488",
                 }}
               />
-              <span style={{ fontSize: isMobile ? "15px" : "14px" }}>
-                Require evidence for individual tasks
+              <span style={{ fontSize: isMobile ? "15px" : "13.5px", fontWeight: 500, color: "#0f172a" }}>
+                Yêu cầu nộp minh chứng cho các công việc con
               </span>
             </label>
             <p
               style={{
-                fontSize: isMobile ? "13px" : "12px",
+                fontSize: "12px",
                 color: "#64748b",
                 marginTop: "4px",
-                marginLeft: isMobile ? "36px" : "26px",
+                marginLeft: isMobile ? "34px" : "27px",
               }}
             >
-              If enabled, staff must upload proof when completing tasks
+              Thành viên cần đính kèm hình ảnh kết quả trước khi gửi duyệt hoàn thành.
             </p>
           </div>
 
-          <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
+          <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
             <button
               type="button"
               onClick={onClose}
@@ -164,14 +178,14 @@ export default function CreateSubtaskModal({
               className={styles.editBtn}
               style={{ flex: "unset" }}
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
               disabled={loading || !title.trim()}
               className={styles.addMemberBtn}
             >
-              {loading ? "Creating..." : "Create Subtask"}
+              {loading ? "Đang tạo..." : "Tạo Task chung"}
             </button>
           </div>
         </form>

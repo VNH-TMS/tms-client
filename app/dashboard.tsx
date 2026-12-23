@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { logout } from "../lib/auth";
@@ -18,14 +18,14 @@ const DIVISIONS: Division[] = [
     name: "Gateway & Routing",
     description: "API gateway, request routing, load balancing",
     icon: "🛣️",
-    color: "#990ffa",
+    color: "#0D9488",
   },
   {
     id: "user",
     name: "User Management",
     description: "User accounts, authentication, permissions",
     icon: "👥",
-    color: "#e60076",
+    color: "#0F766E",
   },
   {
     id: "task",
@@ -97,7 +97,7 @@ export default function Dashboard() {
           <div>
             <p className={styles.eyebrow}>Welcome</p>
             <h1 className={styles.heroTitle}>
-              Hello, <span style={{ color: "#e60076" }}>{userName}</span>
+              Hello, <span style={{ color: "#0F766E" }}>{userName}</span>
             </h1>
           </div>
         </div>
@@ -189,7 +189,7 @@ export default function Dashboard() {
               className={styles.primaryButton}
               style={{
                 width: "100%",
-                background: "linear-gradient(135deg, #e60076, #990ffa)",
+                background: "#0D9488",
               }}
             >
               Sign Out

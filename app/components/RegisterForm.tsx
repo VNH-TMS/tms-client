@@ -41,7 +41,7 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
       const data = await response.json();
 
       if (!response.ok) {
-        const errorMessage = data.message || "Registration failed";
+        const errorMessage = data.message || "Đăng ký không thành công";
         setError(errorMessage);
         if (onError) onError(errorMessage);
         return;
@@ -55,10 +55,10 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
       } else {
         // User needs to log in manually
         if (onSwitchToLogin) onSwitchToLogin();
-        if (onError) onError("Registration successful! Please log in with your credentials.");
+        if (onError) onError("Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.");
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Network error";
+      const errorMessage = err instanceof Error ? err.message : "Lỗi kết nối mạng";
       setError(errorMessage);
       if (onError) onError(errorMessage);
     } finally {
@@ -68,20 +68,20 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
   return (
     <form onSubmit={handleSubmit} className={styles.registerForm}>
-      <h2 className={styles.formTitle}>Create Account</h2>
+      <h2 className={styles.formTitle}>Tạo tài khoản mới</h2>
 
       {error && <div className={styles.formError}>{error}</div>}
 
       <div className={styles.formGroup}>
         <label htmlFor="fullName" className={styles.formLabel}>
-          Full Name
+          Họ và tên
         </label>
         <input
           id="fullName"
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="John Doe"
+          placeholder="Nguyễn Văn An"
           className={styles.formInput}
           required
           disabled={loading}
@@ -90,14 +90,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="username" className={styles.formLabel}>
-          Username
+          Tên đăng nhập
         </label>
         <input
           id="username"
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="johndoe"
+          placeholder="nguyenvanan"
           className={styles.formInput}
           required
           disabled={loading}
@@ -106,14 +106,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="email" className={styles.formLabel}>
-          Email
+          Email công việc
         </label>
         <input
           id="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="john@example.com"
+          placeholder="ten@congty.vn"
           className={styles.formInput}
           required
           disabled={loading}
@@ -122,14 +122,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="password" className={styles.formLabel}>
-          Password
+          Mật khẩu (tối thiểu 8 ký tự)
         </label>
         <input
           id="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Min 8 characters"
+          placeholder="Tối thiểu 8 ký tự"
           className={styles.formInput}
           required
           disabled={loading}
@@ -139,14 +139,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="passwordConfirm" className={styles.formLabel}>
-          Confirm Password
+          Xác nhận mật khẩu
         </label>
         <input
           id="passwordConfirm"
           type="password"
           value={passwordConfirm}
           onChange={(e) => setPasswordConfirm(e.target.value)}
-          placeholder="Re-enter password"
+          placeholder="Nhập lại mật khẩu"
           className={styles.formInput}
           required
           disabled={loading}
@@ -155,7 +155,7 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
       </div>
 
       <button type="submit" className={styles.primaryButton} disabled={loading}>
-        {loading ? "Creating account..." : "Create Account"}
+        {loading ? "Đang xử lý..." : "Tạo tài khoản"}
       </button>
 
       <button
@@ -165,7 +165,7 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
         disabled={loading}
         style={{ marginTop: "0.5rem" }}
       >
-        Already have an account? Sign in
+        Đã có tài khoản? Quay lại đăng nhập
       </button>
     </form>
   );

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState, useEffect, useCallback } from 'react';
 
 /* ───────── types ───────── */
@@ -9,7 +9,7 @@ interface TreeData { groupTask: GroupTask; }
 
 /* ───────── constants ───────── */
 const C = {
-  primary: '#6366F1', // indigo-500
+  primary: '#0D9488', // indigo-500
   primaryDark: '#4F46E5', // indigo-600
   primaryLight: '#EEF2FF', // indigo-50
   secondary: '#818CF8', // indigo-400
@@ -261,7 +261,7 @@ export default function HierarchyView({ groupId, groupName, isOwner, currentUser
   const getTaskCount = (userId: string) => tasks.filter(t => t.assignedToId === userId).length;
 
   // Staff avatar colors
-  const avatarColors = ['#6366F1', '#10B981', '#EC4899', '#F59E0B', '#3B82F6', '#8B5CF6', '#EF4444', '#14B8A6'];
+  const avatarColors = ['#0D9488', '#10B981', '#EC4899', '#F59E0B', '#3B82F6', '#0F766E', '#EF4444', '#14B8A6'];
   const getAvatarColor = (idx: number) => avatarColors[idx % avatarColors.length];
   const getInitial = (name: string) => (name || '?').charAt(0).toUpperCase();
 
@@ -468,7 +468,7 @@ export default function HierarchyView({ groupId, groupName, isOwner, currentUser
                       >
                         {/* Pending badge */}
                         {hasPending && (
-                          <span style={{ position: 'absolute', top: -6, right: -6, background: '#7C3AED', color: '#fff', fontSize: 10, fontWeight: 700, minWidth: 18, height: 18, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', boxShadow: '0 2px 4px rgba(124,58,237,0.3)' }}>
+                          <span style={{ position: 'absolute', top: -6, right: -6, background: '#0F766E', color: '#fff', fontSize: 10, fontWeight: 700, minWidth: 18, height: 18, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', boxShadow: '0 2px 4px rgba(124,58,237,0.3)' }}>
                           {pending}
                           </span>
                         )}
@@ -478,7 +478,7 @@ export default function HierarchyView({ groupId, groupName, isOwner, currentUser
                         </div>
                         <div>
                           <p style={{ fontSize: 13, fontWeight: hasPending ? 700 : 600, color: hasPending ? '#312E81' : '#334155', margin: 0, lineHeight: 1.2 }}>{name}</p>
-                          <p style={{ fontSize: 11, color: hasPending ? '#6366F1' : C.textMuted, margin: 0 }}>{taskCount} Task{taskCount !== 1 ? 's' : ''}</p>
+                          <p style={{ fontSize: 11, color: hasPending ? '#0D9488' : C.textMuted, margin: 0 }}>{taskCount} Task{taskCount !== 1 ? 's' : ''}</p>
                         </div>
                       </div>
                     );

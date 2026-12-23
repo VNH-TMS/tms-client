@@ -24,9 +24,8 @@ export default function JoinGroupPage() {
         // First check if user is logged in
         const authRes = await fetch('/api/auth/me');
         if (!authRes.ok) {
-          // Not logged in, redirect to login with return URL
-          const returnUrl = encodeURIComponent(window.location.pathname);
-          router.push(`/login?redirect=${returnUrl}`);
+          // Not logged in, redirect to root login page
+          router.push('/');
           return;
         }
 
@@ -74,13 +73,13 @@ export default function JoinGroupPage() {
         alignItems: 'center', justifyContent: 'center', background: '#F8FAFC'
       }}>
         <div style={{
-          width: 48, height: 48, border: '4px solid #E2E8F0',
-          borderTop: '4px solid #6366F1', borderRadius: '50%',
+          width: 40, height: 40, border: '3px solid #E2E8F0',
+          borderTop: '3px solid #0D9488', borderRadius: '50%',
           animation: 'spin 0.8s linear infinite'
         }} />
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-        <p style={{ color: '#64748B', marginTop: 16, fontSize: 15 }}>
-          {groupName ? `Đang tham gia nhóm "${groupName}"...` : 'Đang xử lý...'}
+        <p style={{ color: '#475569', marginTop: 14, fontSize: 14, fontWeight: 500 }}>
+          {groupName ? `Đang tham gia nhóm "${groupName}"...` : 'Đang xử lý lời mời...'}
         </p>
       </div>
     );
@@ -93,20 +92,21 @@ export default function JoinGroupPage() {
         alignItems: 'center', justifyContent: 'center', background: '#F8FAFC'
       }}>
         <div style={{
-          background: '#FEE2E2', color: '#DC2626',
-          padding: '16px 24px', borderRadius: 12,
-          border: '1px solid #FCA5A5', maxWidth: 400, textAlign: 'center'
+          background: '#FFFFFF', color: '#0F172A',
+          padding: '22px 26px', borderRadius: 12,
+          border: '1px solid #FECACA', maxWidth: 400, textAlign: 'center',
+          boxShadow: '0 4px 16px rgba(15,23,42,0.06)'
         }}>
-          <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>❌ {error}</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: '#DC2626', marginBottom: 8 }}>{error}</div>
           <button
-            onClick={() => router.push('/dashboard')}
+            onClick={() => router.push('/dashboard?view=groups')}
             style={{
-              background: '#DC2626', color: '#fff', border: 'none',
-              borderRadius: 8, padding: '8px 16px', cursor: 'pointer',
-              fontSize: 14, fontWeight: 500, marginTop: 12
+              background: '#0D9488', color: '#fff', border: 'none',
+              borderRadius: 8, padding: '10px 18px', cursor: 'pointer',
+              fontSize: 13.5, fontWeight: 600, marginTop: 12, minHeight: 42
             }}
           >
-            Quay về Dashboard
+            Quay về Nhóm làm việc
           </button>
         </div>
       </div>

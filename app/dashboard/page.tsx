@@ -37,7 +37,7 @@ function getUserName(): string {
 
 export default function Dashboard() {
   return (
-    <Suspense fallback={<div className={styles.wrapper}><div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh"}}>Loading...</div></div>}>
+    <Suspense fallback={<div className={styles.wrapper}><div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",color:"#475569"}}>Đang tải...</div></div>}>
       <DashboardInner />
     </Suspense>
   );
@@ -260,67 +260,123 @@ function DashboardInner() {
       window.location.href = "/";
     } catch (error) {
       console.error("Logout failed:", error);
-      alert("Failed to logout");
+      alert("Đăng xuất không thành công");
       setIsLoggingOut(false);
     }
   };
 
+  const viewTitle = activeView === "tasks" ? "Công việc cá nhân" : "Nhóm làm việc";
+  const userInitial = (userName.trim().charAt(0) || "U").toUpperCase();
+
   return (
     <div className={styles.wrapper}>
-      {/* Header - Hidden on mobile, shown on desktop */}
+      {/* Header - Desktop / Tablet */}
       <header className={styles.header}>
         <div className={styles.headerContent}>
           <div className={styles.headerLeft}>
-            <div className={styles.logo}>TMS</div>
-            <div>
-              <h1>Welcome, {userName}</h1>
-              <p className={styles.subtitle}>Manage your tasks & groups</p>
+            <div className={styles.brand}>
+              <div className={styles.logo}>TMS</div>
+              <span className={styles.brandTitle}>VNH-TMS</span>
             </div>
+
+            <span className={styles.headerDivider} aria-hidden="true" />
+
+            {/* Navigation Tabs */}
+            <nav className={styles.navTabs} aria-label="Điều hướng chính">
+              <button
+                type="button"
+                className={`${styles.navTab} ${activeView === "tasks" ? styles.navTabActive : ""}`}
+                onClick={() => setActiveView("tasks")}
+                aria-current={activeView === "tasks" ? "page" : undefined}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>Công việc cá nhân</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.navTab} ${activeView === "groups" ? styles.navTabActive : ""}`}
+                onClick={() => setActiveView("groups")}
+                aria-current={activeView === "groups" ? "page" : undefined}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>Nhóm làm việc</span>
+              </button>
+            </nav>
           </div>
 
-          {/* Navigation Tabs - Desktop only */}
-          <nav className={styles.navTabs}>
-            <button
-              className={`${styles.navTab} ${activeView === "tasks" ? styles.navTabActive : ""}`}
-              onClick={() => setActiveView("tasks")}
-            >
-              📋 Tasks
-            </button>
-            <button
-              className={`${styles.navTab} ${activeView === "groups" ? styles.navTabActive : ""}`}
-              onClick={() => setActiveView("groups")}
-            >
-              👥 Groups
-            </button>
-          </nav>
-
-          {/* Realtime actions - Desktop only */}
+          {/* Right actions */}
           <div className={styles.desktopActions}>
+            <span className={styles.userPill} title={userName}>
+              <span className={styles.userAvatar} aria-hidden="true">
+                {userInitial}
+              </span>
+              <span className={styles.userGreeting}>Xin chào, {userName}</span>
+            </span>
             <NotificationBell />
             <ChatPanel userName={userName} />
-          </div>
-
-          <button
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className={styles.logoutBtn}
-            title="Sign Out"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className={styles.logoutBtn}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
             >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-          </button>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
+
+      {/* Mobile Top Bar */}
+      <div className={styles.mobileTopBar}>
+        <div className={styles.logo}>TMS</div>
+        <span className={styles.mobileTitle}>{viewTitle}</span>
+        <span className={styles.mobileAvatar} title={userName} aria-label={userName}>
+          {userInitial}
+        </span>
+      </div>
 
       {/* Join message */}
       {joinMessage && (
@@ -343,24 +399,6 @@ function DashboardInner() {
       <main className={styles.body}>
         {activeView === "tasks" ? <TasksBoard /> : <GroupsBoard />}
       </main>
-
-      {/* Footer - Desktop only */}
-      <footer className={styles.footer}>
-        <div className={styles.footerContent}>
-          <p>© 2026 Task Management System. All rights reserved.</p>
-          <div className={styles.footerLinks}>
-            <a href="#" target="_blank" rel="noopener noreferrer">
-              Documentation
-            </a>
-            <a href="#" target="_blank" rel="noopener noreferrer">
-              Support
-            </a>
-            <a href="#" target="_blank" rel="noopener noreferrer">
-              Settings
-            </a>
-          </div>
-        </div>
-      </footer>
 
       {/* Bottom Navigation - Mobile only */}
       <BottomNav

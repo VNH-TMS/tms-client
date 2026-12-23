@@ -1,4 +1,4 @@
-/* ===========================
+﻿/* ===========================
    HIERARCHY VIEW - MOCKUP DESIGN
    Full-page hierarchy management UI matching mockup
    =========================== */
@@ -16,13 +16,13 @@
    HEADER - Indigo gradient
    =========================== */
 .header {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #0D9488 0%, #4f46e5 100%);
   color: white;
   padding: 0.75rem 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
   flex-shrink: 0;
 }
 
@@ -85,7 +85,7 @@
 
 .headerBtnSecondary {
   background: white;
-  color: #6366f1;
+  color: #0D9488;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -132,7 +132,7 @@
 }
 
 .sidebarAddBtn {
-  color: #6366f1;
+  color: #0D9488;
   background: transparent;
   border: none;
   padding: 0.375rem;
@@ -223,8 +223,8 @@
 
 .subtaskItem.active {
   background: #eef2ff;
-  border-left-color: #6366f1;
-  color: #6366f1;
+  border-left-color: #0D9488;
+  color: #0D9488;
 }
 
 .subtaskName {
@@ -253,7 +253,7 @@
 
 .subtaskItem.active .staffBadge {
   background: #e0e7ff;
-  color: #6366f1;
+  color: #0D9488;
 }
 
 .addSubtaskBtn {
@@ -261,7 +261,7 @@
   margin-top: 0.5rem;
   padding: 0.375rem;
   font-size: 0.75rem;
-  color: #6366f1;
+  color: #0D9488;
   text-align: center;
   border: 1px dashed #c7d2fe;
   border-radius: 0.25rem;
@@ -367,7 +367,7 @@
 .staffCard.active {
   background: #eef2ff;
   border-color: #c7d2fe;
-  box-shadow: 0 2px 4px rgba(99, 102, 241, 0.1);
+  box-shadow: 0 2px 4px rgba(13, 148, 136, 0.1);
 }
 
 .staffCard.pending {
@@ -411,7 +411,7 @@
 }
 
 .staffCard.active .staffTasks {
-  color: #6366f1;
+  color: #0D9488;
 }
 
 .pendingBadge {
@@ -522,8 +522,8 @@
 
 .addTaskBtn:hover {
   background: #f8fafc;
-  color: #6366f1;
-  border-color: #6366f1;
+  color: #0D9488;
+  border-color: #0D9488;
 }
 
 .tasksList {
@@ -711,7 +711,7 @@
   width: 2.5rem;
   height: 2.5rem;
   border: 3px solid #e2e8f0;
-  border-top-color: #6366f1;
+  border-top-color: #0D9488;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

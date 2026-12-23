@@ -324,7 +324,7 @@ export default function InviteMemberModal({
       case 'expired':
         return { label: 'Hết hạn', bg: '#F1F5F9', color: '#64748B' };
       case 'pending_approval':
-        return { label: 'Chờ duyệt', bg: '#EDE9FE', color: '#7C3AED' };
+        return { label: 'Chờ duyệt', bg: '#F0FDFA', color: '#0F766E' };
       default:
         return { label: status, bg: '#F1F5F9', color: '#64748B' };
     }
@@ -349,12 +349,13 @@ export default function InviteMemberModal({
         style={{
           background: T.surface,
           borderRadius: T.radiusLg,
-          padding: 24,
+          padding: isMobile ? 16 : 24,
           boxShadow: T.shadowLg,
-          minWidth: 500,
-          maxWidth: 600,
-          maxHeight: '80vh',
+          width: '92%',
+          maxWidth: 560,
+          maxHeight: '85vh',
           overflow: 'auto',
+          boxSizing: 'border-box',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -488,7 +489,7 @@ export default function InviteMemberModal({
               ⏳ Chờ duyệt
               {pendingApprovals.length > 0 && (
                 <span style={{
-                  background: '#8B5CF6',
+                  background: '#0D9488',
                   color: '#fff',
                   fontSize: 10,
                   fontWeight: 700,

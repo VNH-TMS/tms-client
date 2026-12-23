@@ -356,31 +356,33 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
         aria-label="Notifications"
         style={{
           position: 'relative',
-          width: 44,
-          height: 44,
-          minWidth: 44,
-          minHeight: 44,
+          width: 38,
+          height: 38,
+          minWidth: 38,
+          minHeight: 38,
           padding: 0,
-          background: 'transparent',
-          border: 'none',
-          color: isOpen ? '#6366F1' : totalBadgeCount > 0 ? '#8B5CF6' : '#64748B',
+          background: isOpen ? '#F0FDFA' : '#FFFFFF',
+          border: `1px solid ${isOpen ? '#99F6E4' : '#E2E8F0'}`,
+          borderRadius: 8,
+          color: isOpen ? '#0F766E' : totalBadgeCount > 0 ? '#0D9488' : '#475569',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'all 0.25s ease',
-          transform: isOpen ? 'scale(1.05)' : 'scale(1)',
+          transition: 'all 0.15s ease',
         }}
         onMouseEnter={(e) => {
           if (!isOpen && !isMobile) {
-            (e.currentTarget as HTMLButtonElement).style.color = '#6366F1';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.1)';
+            (e.currentTarget as HTMLButtonElement).style.color = '#0D9488';
+            (e.currentTarget as HTMLButtonElement).style.borderColor = '#99F6E4';
+            (e.currentTarget as HTMLButtonElement).style.background = '#F0FDFA';
           }
         }}
         onMouseLeave={(e) => {
           if (!isOpen && !isMobile) {
-            (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? '#8B5CF6' : '#64748B';
-            (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
+            (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? '#0D9488' : '#475569';
+            (e.currentTarget as HTMLButtonElement).style.borderColor = '#E2E8F0';
+            (e.currentTarget as HTMLButtonElement).style.background = '#FFFFFF';
           }
         }}
       >
@@ -453,8 +455,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
               animation: 'slideDown 0.2s ease-out',
             }),
             background: '#ffffff',
-            boxShadow: fullPage ? 'none' : '0 20px 60px rgba(99,102,241,0.15), 0 4px 16px rgba(0,0,0,0.08)',
-            border: fullPage ? 'none' : '1px solid rgba(226,232,240,0.8)',
+            boxShadow: fullPage ? 'none' : '0 16px 40px rgba(15,23,42,0.12), 0 4px 12px rgba(15,23,42,0.06)',
+            border: fullPage ? 'none' : '1px solid #E2E8F0',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -463,8 +465,9 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
           {/* Header with Tabs */}
           <div
             style={{
-              padding: fullPage ? '16px 16px 0' : '16px 20px 0',
-              background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+              padding: fullPage ? '14px 16px 0' : '14px 18px 0',
+              background: '#0F172A',
+              borderBottom: '1px solid #1E293B',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -551,8 +554,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 style={{
                   flex: 1,
                   padding: '10px 16px',
-                  background: activeTab === 'invitations' ? '#ffffff' : 'rgba(255,255,255,0.2)',
-                  color: activeTab === 'invitations' ? '#6366F1' : '#ffffff',
+                  background: activeTab === 'invitations' ? '#ffffff' : 'rgba(255,255,255,0.12)',
+                  color: activeTab === 'invitations' ? '#0F172A' : '#CBD5E1',
                   border: 'none',
                   borderRadius: '8px 8px 0 0',
                   fontSize: 13,
@@ -565,11 +568,11 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   gap: 6,
                 }}
               >
-                👥 Lời mời
+                Lời mời
                 {pendingInvitationCount > 0 && (
                   <span
                     style={{
-                      background: activeTab === 'invitations' ? '#6366F1' : 'rgba(255,255,255,0.3)',
+                      background: activeTab === 'invitations' ? '#0D9488' : 'rgba(255,255,255,0.22)',
                       color: '#ffffff',
                       fontSize: 10,
                       fontWeight: 700,
@@ -586,8 +589,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 style={{
                   flex: 1,
                   padding: '10px 16px',
-                  background: activeTab === 'tasks' ? '#ffffff' : 'rgba(255,255,255,0.2)',
-                  color: activeTab === 'tasks' ? '#6366F1' : '#ffffff',
+                  background: activeTab === 'tasks' ? '#ffffff' : 'rgba(255,255,255,0.12)',
+                  color: activeTab === 'tasks' ? '#0F172A' : '#CBD5E1',
                   border: 'none',
                   borderRadius: '8px 8px 0 0',
                   fontSize: 13,
@@ -600,11 +603,11 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   gap: 6,
                 }}
               >
-                🔔 Thông báo
+                Công việc
                 {unreadTaskCount > 0 && (
                   <span
                     style={{
-                      background: activeTab === 'tasks' ? '#6366F1' : 'rgba(255,255,255,0.3)',
+                      background: activeTab === 'tasks' ? '#0D9488' : 'rgba(255,255,255,0.22)',
                       color: '#ffffff',
                       fontSize: 10,
                       fontWeight: 700,
@@ -656,7 +659,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         : 'none',
                     background:
                       invitation.status === 'pending' 
-                        ? 'linear-gradient(to right, #F5F3FF, #EEF2FF)' 
+                        ? '#F0FDFA' 
                         : '#ffffff',
                     transition: 'background 0.15s',
                   }}
@@ -692,7 +695,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         }}
                       >
                         từ{' '}
-                        <strong style={{ color: '#6366F1', fontWeight: 600 }}>
+                        <strong style={{ color: '#0F766E', fontWeight: 600 }}>
                           {invitation.inviterName}
                         </strong>
                       </p>
@@ -717,8 +720,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         margin: '8px 0',
                         fontSize: 12,
                         color: '#475569',
-                        background: 'rgba(99,102,241,0.08)',
-                        borderLeft: '3px solid #6366F1',
+                        background: 'rgba(13,148,136,0.08)',
+                        borderLeft: '3px solid #0D9488',
                         padding: '8px 12px',
                         borderRadius: '0 8px 8px 0',
                         fontStyle: 'italic',
@@ -831,7 +834,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   <div style={{ padding: '8px 20px', textAlign: 'right', borderBottom: '1px solid #E2E8F0' }}>
                     <button
                       onClick={handleMarkAllTasksAsRead}
-                      style={{ border: 'none', background: 'transparent', color: '#6366F1', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+                      style={{ border: 'none', background: 'transparent', color: '#0D9488', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
                     >
                       ✓ Đánh dấu tất cả đã đọc
                     </button>
@@ -866,7 +869,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                             ? '1px solid #E2E8F0'
                             : 'none',
                         background: !notification.isRead
-                          ? 'linear-gradient(to right, #F0F9FF, #F5F3FF)'
+                          ? '#F0FDFA'
                           : '#ffffff',
                         cursor: 'pointer',
                         transition: 'background 0.15s',
@@ -876,7 +879,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                       }}
                       onMouseLeave={(e) => {
                         (e.currentTarget as HTMLDivElement).style.background = !notification.isRead
-                          ? 'linear-gradient(to right, #F0F9FF, #F5F3FF)'
+                          ? '#F0FDFA'
                           : '#ffffff';
                       }}
                     >

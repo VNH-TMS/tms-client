@@ -20,10 +20,10 @@ const VALID_TRANSITIONS: Record<StatusType, StatusType[]> = {
   done: ["processing"],
 };
 
-const TAB_CONFIG: { status: StatusType; label: string; icon: string }[] = [
-  { status: "todo", label: "Cần làm", icon: "📋" },
-  { status: "processing", label: "Đang làm", icon: "⚙️" },
-  { status: "done", label: "Hoàn thành", icon: "✅" },
+const TAB_CONFIG: { status: StatusType; label: string; dotColor: string }[] = [
+  { status: "todo", label: "Cần làm", dotColor: "#64748b" },
+  { status: "processing", label: "Đang thực hiện", dotColor: "#0284c7" },
+  { status: "done", label: "Hoàn thành", dotColor: "#059669" },
 ];
 
 export default function TasksBoard() {
@@ -65,9 +65,9 @@ export default function TasksBoard() {
   const [newDescription, setNewDescription] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
-  // Detect mobile
+  // Detect mobile (aligned with 768px BottomNav & App Shell breakpoint)
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth <= 640);
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
@@ -331,10 +331,10 @@ export default function TasksBoard() {
     done: doneTasks,
   };
 
-  const columns: { status: StatusType; label: string; icon: string; tasks: Task[] }[] = [
-    { status: "todo", label: "Cần làm", icon: "📋", tasks: todoTasks },
-    { status: "processing", label: "Đang làm", icon: "⚙️", tasks: processingTasks },
-    { status: "done", label: "Hoàn thành", icon: "✅", tasks: doneTasks },
+  const columns: { status: StatusType; label: string; dotColor: string; tasks: Task[] }[] = [
+    { status: "todo", label: "Cần làm", dotColor: "#64748b", tasks: todoTasks },
+    { status: "processing", label: "Đang thực hiện", dotColor: "#0284c7", tasks: processingTasks },
+    { status: "done", label: "Hoàn thành", dotColor: "#059669", tasks: doneTasks },
   ];
 
   const renderTaskCard = (task: Task) => (
@@ -360,19 +360,36 @@ export default function TasksBoard() {
 
   const renderEmptyState = (status: StatusType) => (
     <div className={styles.emptyState}>
-      <span className={styles.emptyIcon}>
-        {status === "todo" ? "📝" : status === "processing" ? "🚀" : "🎯"}
+      <span className={styles.emptyIcon} aria-hidden="true">
+        {status === "todo" ? (
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <line x1="8" y1="8" x2="16" y2="8" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+            <line x1="8" y1="16" x2="12" y2="16" />
+          </svg>
+        ) : status === "processing" ? (
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 15" />
+          </svg>
+        ) : (
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        )}
       </span>
       <p>
         {status === "todo"
-          ? "Chưa có task nào"
+          ? "Chưa có công việc cần làm"
           : status === "processing"
-          ? "Chưa có task đang xử lý"
-          : "Chưa có task hoàn thành"}
+          ? "Chưa có công việc đang thực hiện"
+          : "Chưa có công việc hoàn thành"}
       </p>
       {status === "todo" && (
-        <button className={styles.emptyAction} onClick={() => setShowCreateForm(true)}>
-          + Tạo task đầu tiên
+        <button type="button" className={styles.emptyAction} onClick={() => setShowCreateForm(true)}>
+          + Tạo công việc đầu tiên
         </button>
       )}
     </div>
@@ -383,14 +400,19 @@ export default function TasksBoard() {
       {/* Header */}
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <h1>My Tasks</h1>
-          <p>Kéo thả task giữa các cột để thay đổi trạng thái</p>
+          <h1>Công việc cá nhân</h1>
+          <p>Kéo thả thẻ giữa các cột hoặc bấm chuyển nhanh trạng thái</p>
         </div>
-        {/* Desktop only: header buttons */}
+        {/* Desktop & Tablet: header buttons */}
         <div className={styles.headerActions}>
-          <button onClick={loadTasks} className={styles.refreshBtn} title="Làm mới">↻</button>
-          <button onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
-            + Tạo task mới
+          <button type="button" onClick={loadTasks} className={styles.refreshBtn} title="Làm mới danh sách" aria-label="Làm mới danh sách">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+          <button type="button" onClick={() => setShowCreateForm(!showCreateForm)} className={styles.createBtn}>
+            + Tạo công việc
           </button>
         </div>
       </div>
@@ -407,21 +429,21 @@ export default function TasksBoard() {
       {showCreateForm && (
         <div className={styles.createFormOverlay} onClick={() => setShowCreateForm(false)}>
           <form className={styles.createForm} onSubmit={handleCreateTask} onClick={(e) => e.stopPropagation()}>
-            <h3>Tạo task mới</h3>
+            <h3>Tạo công việc cá nhân</h3>
             <input
-              type="text" placeholder="Tiêu đề task *" value={newTitle}
+              type="text" placeholder="Tiêu đề công việc *" value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               className={styles.input} autoFocus required maxLength={255}
             />
             <textarea
-              placeholder="Mô tả (tùy chọn)" value={newDescription}
+              placeholder="Mô tả chi tiết (tùy chọn)" value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
               className={styles.textarea} rows={3}
             />
             <div className={styles.formActions}>
               <button type="button" onClick={() => setShowCreateForm(false)} className={styles.cancelBtn}>Hủy</button>
               <button type="submit" disabled={isCreating || !newTitle.trim()} className={styles.submitBtn}>
-                {isCreating ? "Đang tạo..." : "Tạo task"}
+                {isCreating ? "Đang tạo..." : "Tạo công việc"}
               </button>
             </div>
           </form>
@@ -432,7 +454,7 @@ export default function TasksBoard() {
       {loading ? (
         <div className={styles.loadingContainer}>
           <div className={styles.spinner} />
-          <p>Đang tải tasks...</p>
+          <p>Đang tải danh sách công việc...</p>
         </div>
       ) : isMobile ? (
         /* ═══ MOBILE: Tab Layout ═══ */
@@ -460,10 +482,10 @@ export default function TasksBoard() {
                         : styles.dropZoneDisabled
                     }`}
                   >
-                    <span className={styles.dropZoneIcon}>{tab.icon}</span>
+                    <span className={styles.dropZoneDot} style={{ backgroundColor: tab.dotColor }} />
                     <span className={styles.dropZoneLabel}>{tab.label}</span>
                     {isCurrentStatus && <span className={styles.dropZoneHint}>Hiện tại</span>}
-                    {isHovered && isValid && <span className={styles.dropZoneHint}>Thả vào đây!</span>}
+                    {isHovered && isValid && <span className={styles.dropZoneHint}>Thả vào đây</span>}
                   </div>
                 );
               })}
@@ -475,10 +497,11 @@ export default function TasksBoard() {
             {TAB_CONFIG.map((tab) => (
               <button
                 key={tab.status}
+                type="button"
                 className={`${styles.tab} ${activeTab === tab.status ? styles.tabActive : ""}`}
                 onClick={() => setActiveTab(tab.status)}
               >
-                <span className={styles.tabIcon}>{tab.icon}</span>
+                <span className={styles.tabDot} style={{ backgroundColor: activeTab === tab.status ? "#ffffff" : tab.dotColor }} />
                 <span className={styles.tabLabel}>{tab.label}</span>
                 <span className={styles.tabBadge}>{tasksByStatus[tab.status].length}</span>
               </button>
@@ -522,7 +545,10 @@ export default function TasksBoard() {
               onDrop={(e) => handleDrop(e, col.status)}
             >
               <div className={`${styles.columnHeader} ${styles[`column_${col.status}`]}`}>
-                <h2>{col.icon} {col.label}</h2>
+                <h2>
+                  <span className={styles.columnDot} style={{ backgroundColor: col.dotColor }} />
+                  {col.label}
+                </h2>
                 <span className={styles.count}>{col.tasks.length}</span>
               </div>
               <div className={styles.cardsList}>
@@ -544,9 +570,9 @@ export default function TasksBoard() {
       {/* Desktop stats footer */}
       {!loading && !isMobile && (
         <div className={styles.statsBar}>
-          <span>Tổng: <strong>{tasks.length}</strong></span>
+          <span>Tổng cộng: <strong>{tasks.length}</strong></span>
           <span>Cần làm: <strong>{todoTasks.length}</strong></span>
-          <span>Đang làm: <strong>{processingTasks.length}</strong></span>
+          <span>Đang thực hiện: <strong>{processingTasks.length}</strong></span>
           <span>Hoàn thành: <strong>{doneTasks.length}</strong></span>
         </div>
       )}
@@ -557,7 +583,7 @@ export default function TasksBoard() {
 function getStatusLabel(status: string): string {
   switch (status) {
     case "todo": return "Cần làm";
-    case "processing": return "Đang làm";
+    case "processing": return "Đang thực hiện";
     case "done": return "Hoàn thành";
     default: return status;
   }

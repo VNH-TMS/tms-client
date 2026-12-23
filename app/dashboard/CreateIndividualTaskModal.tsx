@@ -80,8 +80,10 @@ export default function CreateIndividualTaskModal({
         style={{ maxWidth: "500px" }}
       >
         <div className={styles.modalHeader}>
-          <h2>Create Individual Task</h2>
-          <button onClick={onClose} className={styles.closeBtn}>
+          <div className={styles.modalTitle}>
+            <h2>Tạo công việc cá nhân</h2>
+          </div>
+          <button type="button" onClick={onClose} className={styles.closeBtn}>
             ✕
           </button>
         </div>
@@ -97,13 +99,13 @@ export default function CreateIndividualTaskModal({
                 fontWeight: "500",
               }}
             >
-              Title *
+              Tiêu đề công việc *
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Create header component"
+              placeholder="VD: Thiết kế thanh điều hướng"
               required
               maxLength={255}
               autoFocus
@@ -119,12 +121,12 @@ export default function CreateIndividualTaskModal({
                 fontWeight: "500",
               }}
             >
-              Description
+              Mô tả
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional task details..."
+              placeholder="Chi tiết công việc (tùy chọn)..."
               rows={3}
               style={{
                 ...inputStyle,
@@ -141,7 +143,7 @@ export default function CreateIndividualTaskModal({
                 fontWeight: "500",
               }}
             >
-              Assign to *
+              Giao cho *
             </label>
             <select
               value={assignedTo}
@@ -153,7 +155,7 @@ export default function CreateIndividualTaskModal({
                 minHeight: isMobile ? "44px" : "auto",
               }}
             >
-              <option value="">-- Select a member --</option>
+              <option value="">-- Chọn thành viên --</option>
               {members
                 .filter((m) => m.role === "staff")
                 .map((member) => (
@@ -170,7 +172,7 @@ export default function CreateIndividualTaskModal({
                   marginTop: "4px",
                 }}
               >
-                No staff members available. Add members to the group first.
+                Chưa có thành viên trong nhóm. Vui lòng mời thành viên trước.
               </p>
             )}
           </div>
@@ -221,14 +223,14 @@ export default function CreateIndividualTaskModal({
               className={styles.editBtn}
               style={{ flex: "unset" }}
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
               disabled={loading || !title.trim() || !assignedTo}
               className={styles.addMemberBtn}
             >
-              {loading ? "Creating..." : "Create Task"}
+              {loading ? "Đang tạo..." : "Tạo công việc"}
             </button>
           </div>
         </form>

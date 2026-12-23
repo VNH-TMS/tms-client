@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -160,7 +160,7 @@ export default function GroupTasksTab({
                   viewEvidenceTask.evidenceUrl.match(/\.(jpeg|jpg|gif|png)$/i) ? (
                     <img src={viewEvidenceTask.evidenceUrl} alt="Evidence" style={{ maxWidth: "100%" }} />
                   ) : (
-                    <a href={viewEvidenceTask.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#990FFA" }}>
+                    <a href={viewEvidenceTask.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#0D9488" }}>
                       Xem Evidence
                     </a>
                   )

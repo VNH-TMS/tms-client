@@ -99,41 +99,41 @@ const T = {
   bg: "#F8FAFC",
   surface: "#FFFFFF",
   surfaceHover: "#F1F5F9",
-  primary: "#6366F1",
-  primaryLight: "#EEF2FF",
-  primaryDark: "#4F46E5",
-  accent: "#8B5CF6",
-  success: "#10B981",
+  primary: "#0D9488",
+  primaryLight: "#F0FDFA",
+  primaryDark: "#0F766E",
+  accent: "#0F766E",
+  success: "#059669",
   successLight: "#ECFDF5",
-  warning: "#F59E0B",
+  warning: "#D97706",
   warningLight: "#FFFBEB",
-  danger: "#EF4444",
+  danger: "#DC2626",
   dangerLight: "#FEF2F2",
-  info: "#3B82F6",
-  infoLight: "#EFF6FF",
-  text: "#1E293B",
-  textSecondary: "#64748B",
+  info: "#0284C7",
+  infoLight: "#F0F9FF",
+  text: "#0F172A",
+  textSecondary: "#475569",
   textMuted: "#94A3B8",
   border: "#E2E8F0",
-  borderLight: "#F1F5F9",
-  shadow: "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
-  shadowMd: "0 4px 12px rgba(0,0,0,0.08)",
-  shadowLg: "0 12px 40px rgba(0,0,0,0.12)",
-  radius: 12,
+  borderLight: "#E2E8F0",
+  shadow: "0 1px 2px rgba(15,23,42,0.04)",
+  shadowMd: "0 4px 12px rgba(15,23,42,0.06)",
+  shadowLg: "0 16px 40px rgba(15,23,42,0.12)",
+  radius: 10,
   radiusSm: 8,
-  radiusLg: 16,
-  transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+  radiusLg: 12,
+  transition: "all 150ms cubic-bezier(0.4, 0, 0.2, 1)",
 };
 
 const STATUS_COLS: string[] = ["todo", "processing", "review", "done"];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-  todo: { label: "Chờ xử lý", color: "#F59E0B", bg: "#FFFBEB", icon: "⏳" },
-  processing: { label: "Đang thực hiện", color: "#3B82F6", bg: "#EFF6FF", icon: "🔄" },
-  review: { label: "Chờ duyệt", color: "#8B5CF6", bg: "#F5F3FF", icon: "👁" },
-  done: { label: "Hoàn thành", color: "#10B981", bg: "#ECFDF5", icon: "✅" },
-  rejected: { label: "Từ chối", color: "#EF4444", bg: "#FEF2F2", icon: "❌" },
-  CANCELLED: { label: "Đã hủy", color: "#6B7280", bg: "#F3F4F6", icon: "🚫" },
+  todo: { label: "Chờ xử lý", color: "#475569", bg: "#F1F5F9", icon: "○" },
+  processing: { label: "Đang thực hiện", color: "#0284C7", bg: "#F0F9FF", icon: "◐" },
+  review: { label: "Chờ duyệt", color: "#B45309", bg: "#FFFBEB", icon: "◉" },
+  done: { label: "Hoàn thành", color: "#047857", bg: "#ECFDF5", icon: "✓" },
+  rejected: { label: "Từ chối", color: "#B91C1C", bg: "#FEF2F2", icon: "✕" },
+  CANCELLED: { label: "Đã hủy", color: "#64748B", bg: "#F1F5F9", icon: "—" },
 };
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
@@ -250,6 +250,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [filterSubtaskId, setFilterSubtaskId] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
 
   // ── Detail panel (slide-in from right) ───────────────
   const [selectedIndividualTask, setSelectedIndividualTask] = useState<IndividualTask | null>(null);
@@ -293,9 +294,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   const toastTimeout = useRef<NodeJS.Timeout>();
 
-  /* ── Detect mobile ────────────────────────────────────*/
+  /* ── Detect mobile & tablet (iPad Portrait/Landscape) ──*/
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    let prevCompact: boolean | null = null;
+    const check = () => {
+      const w = window.innerWidth;
+      const mobile = w <= 768;
+      const tablet = w > 768 && w <= 1024;
+      setIsMobile(mobile);
+      setIsTablet(tablet);
+      const isCompact = mobile || tablet;
+      if (prevCompact === null) {
+        setShowSidebar(!isCompact);
+      } else if (isCompact && !prevCompact) {
+        setShowSidebar(false);
+      } else if (!isCompact && prevCompact) {
+        setShowSidebar(true);
+      }
+      prevCompact = isCompact;
+    };
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -966,8 +983,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <PriorityBadge priority={task.priority} />
             {task.requiresEvidence && (
-              <span style={{ fontSize: 10, color: T.accent, background: "#F5F3FF", padding: "2px 6px", borderRadius: 8, fontWeight: 500 }}>
-                📎 MC
+              <span style={{ fontSize: 10, color: T.primaryDark, background: T.primaryLight, border: "1px solid #99F6E4", padding: "2px 6px", borderRadius: 6, fontWeight: 600 }}>
+                Minh chứng
               </span>
             )}
           </div>
@@ -1003,9 +1020,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         className={isDragOver ? "pbv-drag-over" : ""}
         style={{
           flex: 1,
-          background: isDragOver ? T.primaryLight : "#F8FAFC",
+          background: isDragOver ? T.primaryLight : "#F1F5F9",
           borderRadius: T.radiusLg, padding: 10,
-          border: `2px dashed ${isDragOver ? T.primary : "transparent"}`,
+          border: isDragOver ? `1.5px dashed ${T.primary}` : `1px solid ${T.border}`,
           transition: T.transition,
           display: "flex",
           flexDirection: "column",
@@ -1016,15 +1033,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         {/* Column header */}
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          marginBottom: 10, padding: "6px 10px", borderRadius: T.radiusSm, background: info.bg,
+          marginBottom: 10, padding: "8px 10px", borderRadius: T.radiusSm,
+          background: "#FFFFFF", border: `1px solid ${T.border}`,
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 14 }}>{info.icon}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: info.color }}>{info.label}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: info.color, flexShrink: 0 }} />
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{info.label}</span>
           </div>
           <span style={{
-            background: info.color, color: "#fff", fontSize: 10, fontWeight: 700,
-            padding: "2px 7px", borderRadius: 10,
+            background: info.bg, color: info.color, fontSize: 11, fontWeight: 700,
+            padding: "2px 8px", borderRadius: 999, border: `1px solid ${T.border}`,
           }}>{tasks.length}</span>
         </div>
 
@@ -1079,7 +1097,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      └──────────┴───────────────────────────────────────────┘
      ================================================================ */
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", background: T.bg, fontFamily: "'Inter', -apple-system, system-ui, sans-serif" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", background: T.bg, fontFamily: "var(--tms-font-sans, 'Be Vietnam Pro', -apple-system, system-ui, sans-serif)" }}>
 
       {/* ═══════ HEADER ═══════ */}
       <div style={{
@@ -1106,12 +1124,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           </button>
           
           <div style={{
-            width: isMobile ? 32 : 36, 
-            height: isMobile ? 32 : 36, 
+            width: isMobile ? 32 : 34, 
+            height: isMobile ? 32 : 34, 
             borderRadius: T.radiusSm,
-            background: `linear-gradient(135deg, ${T.primary}, ${T.accent})`,
+            background: T.primary,
             display: "flex", alignItems: "center", justifyContent: "center", 
-            color: "#fff", fontWeight: 800, fontSize: isMobile ? 14 : 16,
+            color: "#fff", fontWeight: 700, fontSize: isMobile ? 14 : 15,
             flexShrink: 0,
           }}>
             {groupName.charAt(0).toUpperCase()}
@@ -1137,8 +1155,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           {!isMobile && (
             <div style={{ display: "flex", marginRight: 4 }}>
               {members.slice(0, 5).map((m, i) => (
-                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i }}>
-                  <Avatar name={m.username} size={28} color={["#6366F1", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981"][i % 5]} />
+                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i, border: "2px solid #fff", borderRadius: "50%" }}>
+                  <Avatar name={m.username} size={26} color={["#0D9488", "#0284C7", "#475569", "#059669", "#D97706"][i % 5]} />
                 </div>
               ))}
               {members.length > 5 && (
@@ -1151,7 +1169,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           )}
 
           <NotificationBell />
-          <ChatPanel userName="User" />
+          <ChatPanel userName={members.find((m) => m.userId === currentUserId)?.username || "Thành viên"} />
 
           {isOwner && (
             <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
@@ -1213,14 +1231,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {/* ═══════ BODY: Sidebar + Main ═══════ */}
       <div style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative", minHeight: 0 }}>
 
+        {/* ─── Backdrop for mobile/tablet overlay sidebar ─── */}
+        {showSidebar && (isMobile || isTablet) && (
+          <div
+            onClick={() => setShowSidebar(false)}
+            style={{
+              position: "absolute", inset: 0, background: "rgba(15, 23, 42, 0.3)",
+              zIndex: 790,
+            }}
+          />
+        )}
+
         {/* ─── LEFT SIDEBAR: Projects ─── */}
         {showSidebar && (
           <div style={{
-            width: 220, minWidth: 220, background: T.surface, borderRight: `1px solid ${T.border}`,
+            width: 232, minWidth: 232, background: T.surface, borderRight: `1px solid ${T.border}`,
             display: "flex", flexDirection: "column", overflow: "hidden",
-            position: isMobile ? "absolute" : "relative",
+            position: (isMobile || isTablet) ? "absolute" : "relative",
             left: 0, top: 0, bottom: 0, zIndex: 800,
-            boxShadow: isMobile ? T.shadowLg : "none",
+            boxShadow: (isMobile || isTablet) ? T.shadowLg : "none",
           }}>
             <div style={{
               padding: "12px 14px", borderBottom: `1px solid ${T.borderLight}`,
@@ -1250,7 +1279,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     <div
                       key={p.id}
                       className="pbv-project-item"
-                      onClick={() => { setSelectedProject(p); setFilterSubtaskId(null); }}
+                      onClick={() => { setSelectedProject(p); setFilterSubtaskId(null); if (isMobile || isTablet) setShowSidebar(false); }}
                       style={{
                         padding: "10px 12px", borderRadius: T.radiusSm, marginBottom: 2,
                         background: isActive ? T.primaryLight : "transparent",
@@ -1303,17 +1332,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           </div>
         )}
 
-        {/* Toggle sidebar button (mobile) */}
+        {/* Toggle sidebar button */}
         <button
           className="pbv-btn"
           onClick={() => setShowSidebar(!showSidebar)}
+          title={showSidebar ? "Thu gọn danh sách dự án" : "Mở danh sách dự án"}
           style={{
-            position: "absolute", left: showSidebar ? 228 : 8, top: 8, zIndex: 850,
-            width: isMobile ? 44 : 32, height: isMobile ? 44 : 32, borderRadius: isMobile ? 10 : 8,
+            position: "absolute", left: showSidebar ? 240 : 10, top: 10, zIndex: 850,
+            width: (isMobile || isTablet) ? 38 : 30, height: (isMobile || isTablet) ? 38 : 30, borderRadius: 8,
             background: T.surface, boxShadow: T.shadowMd,
             border: `1px solid ${T.border}`,
             display: "flex", alignItems: "center", justifyContent: "center",
-            color: T.primary,
+            color: T.textSecondary,
           }}
         >
           {showSidebar ? <Icons.ChevronLeft /> : <Icons.ChevronRight />}
@@ -1326,7 +1356,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <>
               {/* ── Toolbar: subtask filters + actions ── */}
               <div style={{
-                padding: "10px 16px", borderBottom: `1px solid ${T.borderLight}`,
+                padding: isMobile ? "10px 12px 10px 54px" : !showSidebar ? "10px 16px 10px 50px" : "10px 16px",
+                borderBottom: `1px solid ${T.border}`,
                 display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8,
                 background: T.surface,
               }}>
@@ -1465,6 +1496,21 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     )}
                   </div>
                 </>
+              ) : isTablet ? (
+                /* ── Tablet / iPad (769px – 1024px): 2x2 Grid so all 4 Drag & Drop columns are spacious & simultaneously visible ── */
+                <div style={{
+                  flex: 1, height: "100%", display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  gridAutoRows: "minmax(260px, 1fr)",
+                  gap: 12, padding: 14, boxSizing: "border-box",
+                  overflowY: "auto", overflowX: "hidden", minHeight: 0,
+                }}>
+                  {STATUS_COLS.map((status) => (
+                    <div key={status} ref={(el) => { if (el) columnRefs.current.set(status, el); }} style={{ minWidth: 0, minHeight: 260, display: "flex", flexDirection: "column" as const }}>
+                      {renderKanbanColumn(status, getTasksByStatus(status))}
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div style={{
                   flex: 1, height: "100%", display: "flex", gap: 12, padding: 16, boxSizing: "border-box",

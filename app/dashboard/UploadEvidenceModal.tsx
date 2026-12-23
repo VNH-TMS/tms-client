@@ -65,8 +65,10 @@ export default function UploadEvidenceModal({
         style={{ maxWidth: "500px" }}
       >
         <div className={styles.modalHeader}>
-          <h2>Upload Evidence</h2>
-          <button onClick={onClose} className={styles.closeBtn}>
+          <div className={styles.modalTitle}>
+            <h2>Nộp minh chứng hoàn thành</h2>
+          </div>
+          <button type="button" onClick={onClose} className={styles.closeBtn}>
             ✕
           </button>
         </div>
@@ -99,13 +101,13 @@ export default function UploadEvidenceModal({
                 fontWeight: "500",
               }}
             >
-              Evidence URL *
+              Đường dẫn minh chứng *
             </label>
             <input
               type="url"
               value={evidenceUrl}
               onChange={(e) => setEvidenceUrl(e.target.value)}
-              placeholder="https://drive.google.com/file/... or https://imgur.com/..."
+              placeholder="https://drive.google.com/file/... hoặc https://imgur.com/..."
               required
               autoFocus
               style={inputStyle}
@@ -117,7 +119,7 @@ export default function UploadEvidenceModal({
                 marginTop: "4px",
               }}
             >
-              Provide a link to your screenshot, document, or proof of completion
+              Đính kèm liên kết ảnh chụp màn hình, tài liệu hoặc kết quả bàn giao
             </p>
           </div>
 
@@ -129,12 +131,12 @@ export default function UploadEvidenceModal({
                 fontWeight: "500",
               }}
             >
-              Notes (optional)
+              Ghi chú (tùy chọn)
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add any additional context or explanation..."
+              placeholder="Mô tả ngắn gọn kết quả thực hiện..."
               rows={3}
               style={{
                 ...inputStyle,
@@ -151,14 +153,14 @@ export default function UploadEvidenceModal({
               className={styles.editBtn}
               style={{ flex: "unset" }}
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
               disabled={loading || !evidenceUrl.trim()}
               className={styles.addMemberBtn}
             >
-              {loading ? "Uploading..." : "Upload Evidence"}
+              {loading ? "Đang gửi..." : "Gửi minh chứng"}
             </button>
           </div>
         </form>

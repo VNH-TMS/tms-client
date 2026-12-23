@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -284,7 +284,7 @@ export default function ProposalsTab({
                     background: "#1a1a2e",
                     fontSize: "13px",
                     color: "#aaa",
-                    borderLeft: "3px solid #990FFA",
+                    borderLeft: "3px solid #0D9488",
                   }}
                 >
                   <strong>Phản hồi:</strong> {proposal.feedback}
@@ -372,9 +372,9 @@ export default function ProposalsTab({
                       style={{
                         padding: "6px 16px",
                         borderRadius: "6px",
-                        border: "1px solid #990FFA",
+                        border: "1px solid #0D9488",
                         background: "transparent",
-                        color: "#990FFA",
+                        color: "#0D9488",
                         cursor: "pointer",
                         fontSize: "13px",
                       }}
