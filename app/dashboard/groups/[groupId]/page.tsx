@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import ProjectBoardView from '../../ProjectBoardView';
 
@@ -84,11 +84,13 @@ export default function GroupHierarchyPage() {
   const isOwner = groupDetails.ownerId === currentUserId;
 
   return (
-    <ProjectBoardView
-      groupId={groupId}
-      groupName={groupDetails.name}
-      isOwner={isOwner}
-      currentUserId={currentUserId}
-    />
+    <Suspense fallback={null}>
+      <ProjectBoardView
+        groupId={groupId}
+        groupName={groupDetails.name}
+        isOwner={isOwner}
+        currentUserId={currentUserId}
+      />
+    </Suspense>
   );
 }

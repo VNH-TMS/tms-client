@@ -15,8 +15,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const token = request.cookies.get("tms_access_token")?.value;
     const res = await fetch(`${TASK_API}/tasks/groups/import/template`, {
-      headers: { "x-user-id": userId },
+      headers: {
+        "x-user-id": userId,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     });
 
     if (!res.ok) {

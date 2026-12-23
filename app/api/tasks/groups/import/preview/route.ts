@@ -38,15 +38,20 @@ export async function POST(request: NextRequest) {
     // Forward multipart to backend — do NOT set Content-Type manually
     // (let fetch auto-set it with correct boundary)
     const upstreamForm = new FormData();
-    upstreamForm.append("file", file);
+    const fileName = (file as File).name || "import.xlsx";
+    upstreamForm.append("file", file, fileName);
 
     // Pass currentGroupId query param to backend
     const currentGroupId = request.nextUrl.searchParams.get("currentGroupId");
     const qs = currentGroupId ? `?currentGroupId=${encodeURIComponent(currentGroupId)}` : "";
+    const token = request.cookies.get("tms_access_token")?.value;
 
     const res = await fetch(`${TASK_API}/tasks/groups/import/preview${qs}`, {
       method: "POST",
-      headers: { "x-user-id": userId },
+      headers: {
+        "x-user-id": userId,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: upstreamForm,
       signal: AbortSignal.timeout(30_000), // 30s timeout for file upload
     });

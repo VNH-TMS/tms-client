@@ -490,11 +490,18 @@ export async function previewImportGroupTasks(file: File, currentGroupId?: strin
 /**
  * Confirm import: upload Excel file and actually create tasks
  */
-export async function importGroupTasks(file: File, currentGroupId?: string): Promise<BulkImportResult> {
+export async function importGroupTasks(
+  file: File,
+  currentGroupId?: string,
+  allowCrossGroup: boolean = false,
+): Promise<BulkImportResult> {
   const formData = new FormData();
   formData.append('file', file);
 
-  const qs = currentGroupId ? `?currentGroupId=${encodeURIComponent(currentGroupId)}` : "";
+  const params = new URLSearchParams();
+  if (currentGroupId) params.set('currentGroupId', currentGroupId);
+  if (allowCrossGroup) params.set('allowCrossGroup', 'true');
+  const qs = params.toString() ? `?${params.toString()}` : '';
 
   const res = await fetch(`${IMPORT_BASE}${qs}`, {
     method: 'POST',

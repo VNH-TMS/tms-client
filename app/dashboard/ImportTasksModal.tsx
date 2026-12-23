@@ -117,7 +117,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
       setLoading(true);
       setError(null);
       setStep("importing");
-      const result = await importGroupTasks(file, currentGroupId);
+      const result = await importGroupTasks(file, currentGroupId, allowCrossGroup);
       setImportResult(result);
       setStep("result");
       onSuccess();
@@ -190,7 +190,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 <tbody>
                   <tr><td style={cell}><strong>A</strong></td><td style={cell}>{"Tên dự án"}</td>
                     <td style={{ ...cell, textAlign: "center" }}>{"✅ Có"}</td>
-                    <td style={cell}>{"Tên dự án đã tồn tại trong nhóm. Hỗ trợ \"TênNhóm::TênDựÁn\" nếu tên trùng"}</td></tr>
+                    <td style={cell}>{"Tên dự án đã có hoặc dự án mới (tự động tạo mới nếu chưa có). Hỗ trợ \"TênNhóm::TênDựÁn\" nếu trùng tên"}</td></tr>
                   <tr><td style={cell}><strong>B</strong></td><td style={cell}>{"Task chung"}</td>
                     <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
                     <td style={cell}>{"Tiêu đề Task chung (Subtask) - sẽ là cha của các Task cá nhân bên dưới"}</td></tr>
@@ -214,7 +214,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               <strong>{"⚠️ Quy tắc quan trọng:"}</strong>
               <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                 <li>{"Mỗi dòng chỉ điền "}<strong>{"1 trong 2"}</strong>{" cột B hoặc C"}</li>
-                <li>{"Dự án (cột A) "}<strong>{"phải tồn tại sẵn"}</strong>{" trong hệ thống"}</li>
+                <li>{"Dự án (cột A): nếu chưa tồn tại sẽ "}<strong>{"tự động tạo dự án mới"}</strong>{" trong nhóm hiện tại"}</li>
                 <li>{"Task cá nhân (cột C) thuộc về "}<strong>{"Task chung gần nhất phía trên"}</strong>{" cùng dự án"}</li>
                 <li>{"Cột D (Staff) "}<strong>{"bắt buộc"}</strong>{" khi điền cột C"}</li>
                 <li>{"Tối đa "}<strong>{"100 dòng"}</strong>{" dữ liệu, file ≤ "}<strong>{"5MB"}</strong></li>
@@ -251,8 +251,8 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 </tbody>
               </table>
             </div>
-            <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: T.danger }}>
-              {"⚠️ Lưu ý: Thay [Tên dự án của bạn] bằng tên THẬT của dự án đã tồn tại trong hệ thống"}
+            <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: T.primaryDark }}>
+              {"💡 Lưu ý: Thay [Tên dự án của bạn] và [username staff] bằng dữ liệu thật (dự án chưa có sẽ tự động tạo mới)"}
             </p>
             <p style={{ margin: 0, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>
               {"→ Kết quả: tạo 1 Task chung + 2 Task cá nhân bên dưới (cấu trúc 3 tầng: Dự án → Task chung → Task cá nhân)"}

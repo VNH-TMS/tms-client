@@ -9,6 +9,31 @@ import {
   type RealtimeNotification,
 } from '@/lib/hooks/useNotificationSocket';
 
+function localizeNotification(n: TaskNotification): { title: string; message: string } {
+  let title = n.title || 'Thông báo công việc';
+  let message = n.message || '';
+  const titleMap: Record<string, string> = {
+    'New Task Assigned': 'Bạn được giao công việc mới',
+    'Task Submitted for Approval': 'Có công việc chờ phê duyệt',
+    'Task Approved': 'Công việc đã được phê duyệt',
+    'Task Rejected': 'Công việc cần chỉnh sửa lại',
+    'Task Completed': 'Công việc đã hoàn tất',
+    'Added to Subtask': 'Được thêm vào hạng mục công việc',
+    'Task assignment thất bại': 'Giao công việc tự động thất bại',
+    'Được giao task mới từ import': 'Bạn được giao công việc mới từ Import Excel',
+  };
+  const mappedTitle = titleMap[title];
+  if (mappedTitle) title = mappedTitle;
+  message = message
+    .replace(/^You have been assigned a new task:\s*"(.+)"$/i, 'Bạn vừa được giao công việc: "$1"')
+    .replace(/^Task\s*"(.+)"\s*has been submitted for your approval$/i, 'Công việc "$1" đã hoàn thành và đang chờ bạn phê duyệt')
+    .replace(/^Your task\s*"(.+)"\s*has been approved$/i, 'Công việc "$1" của bạn đã được phê duyệt')
+    .replace(/^Your task\s*"(.+)"\s*was rejected\.\s*Feedback:\s*(.+)$/i, 'Công việc "$1" bị từ chối. Phản hồi: $2')
+    .replace(/^You have been added to subtask:\s*"(.+)"$/i, 'Bạn đã được thêm vào hạng mục: "$1"')
+    .replace(/^Task\s*"(.+)"\s*has been marked as completed by the owner$/i, 'Công việc "$1" đã được trưởng nhóm đánh dấu hoàn thành');
+  return { title, message };
+}
+
 const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -165,10 +190,10 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
         await fetchInvitations();
       } else {
         const err = await res.json();
-        alert(`Failed to accept: ${err.error || 'Unknown error'}`);
+        alert(`Không thể chấp nhận lời mời: ${err.error || 'Lỗi không xác định'}`);
       }
     } catch {
-      alert('Failed to accept invitation');
+      alert('Không thể chấp nhận lời mời');
     } finally {
       setLoading(false);
     }
@@ -182,12 +207,51 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
         await fetchInvitations();
       } else {
         const err = await res.json();
-        alert(`Failed to reject: ${err.error || 'Unknown error'}`);
+        alert(`Không thể từ chối lời mời: ${err.error || 'Lỗi không xác định'}`);
       }
     } catch {
-      alert('Failed to reject invitation');
+      alert('Không thể từ chối lời mời');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleNotificationClick = async (notification: TaskNotification) => {
+    if (!notification.isRead) void handleMarkTaskAsRead(notification.id);
+    let targetUrl = notification.link || '';
+    if (!targetUrl || targetUrl === '/dashboard') {
+      if (notification.entityType === 'group' && notification.entityId) {
+        targetUrl = `/dashboard/groups/${notification.entityId}`;
+      } else if (notification.entityType === 'task' && notification.entityId) {
+        try {
+          const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${notification.entityId}`);
+          if (res.ok) {
+            const t = await res.json();
+            if (t?.groupId) {
+              const params = new URLSearchParams();
+              if (t.projectId) params.set('projectId', t.projectId);
+              if (t.parentTaskId) params.set('subtaskId', t.parentTaskId);
+              params.set('taskId', t.id);
+              targetUrl = `/dashboard/groups/${t.groupId}?${params.toString()}`;
+            }
+          } else {
+            const stRes = await fetch(`/api/tasks/hierarchy/subtasks/${notification.entityId}`);
+            if (stRes.ok) {
+              const st = await stRes.json();
+              if (st?.groupId) {
+                const params = new URLSearchParams();
+                if (st.parentTaskId) params.set('projectId', st.parentTaskId);
+                params.set('subtaskId', st.id);
+                targetUrl = `/dashboard/groups/${st.groupId}?${params.toString()}`;
+              }
+            }
+          }
+        } catch { /* fallback to existing link */ }
+      }
+    }
+    if (targetUrl) {
+      setIsOpen(false);
+      router.push(targetUrl);
     }
   };
 
@@ -789,18 +853,12 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     </p>
                   </div>
                 ) : (
-                  taskNotifications.slice(0, 10).map((notification, idx) => (
+                  taskNotifications.slice(0, 10).map((notification, idx) => {
+                    const localized = localizeNotification(notification);
+                    return (
                     <div
                       key={notification.id}
-                      onClick={() => {
-                        if (!notification.isRead) {
-                          handleMarkTaskAsRead(notification.id);
-                        }
-                        if (notification.link) {
-                          router.push(notification.link);
-                          setIsOpen(false);
-                        }
-                      }}
+                      onClick={() => handleNotificationClick(notification)}
                       style={{
                         padding: '16px 20px',
                         borderBottom:
@@ -810,13 +868,11 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         background: !notification.isRead
                           ? 'linear-gradient(to right, #F0F9FF, #F5F3FF)'
                           : '#ffffff',
-                        cursor: notification.link ? 'pointer' : 'default',
+                        cursor: 'pointer',
                         transition: 'background 0.15s',
                       }}
                       onMouseEnter={(e) => {
-                        if (notification.link) {
-                          (e.currentTarget as HTMLDivElement).style.background = '#F8FAFC';
-                        }
+                        (e.currentTarget as HTMLDivElement).style.background = '#F8FAFC';
                       }}
                       onMouseLeave={(e) => {
                         (e.currentTarget as HTMLDivElement).style.background = !notification.isRead
@@ -856,10 +912,10 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                                 minWidth: 0,
                               }}
                             >
-                              {notification.title || 'Thông báo công việc'}
+                              {localized.title}
                             </p>
                           </div>
-                          {notification.message && (
+                          {localized.message && (
                             <p
                               style={{
                                 margin: '4px 0 0',
@@ -868,7 +924,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                                 lineHeight: 1.5,
                               }}
                             >
-                              {notification.message}
+                              {localized.message}
                             </p>
                           )}
                         </div>
@@ -885,7 +941,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         </span>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </>
             )}

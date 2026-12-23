@@ -224,6 +224,13 @@ function DashboardInner() {
     return () => window.removeEventListener("auth:unauthorized", handler);
   }, [autoLogout]);
 
+  // Support ?view=groups deep link
+  useEffect(() => {
+    if (searchParams.get("view") === "groups") {
+      setActiveView("groups");
+    }
+  }, [searchParams]);
+
   // Handle invite link: ?join=GROUP_ID
   useEffect(() => {
     const joinGroupId = searchParams.get("join");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
 import CreateProposalModal from "./CreateProposalModal";
 import { NotificationBell } from "../components/NotificationBell";
@@ -221,6 +221,12 @@ interface Props {
    ================================================================ */
 export default function ProjectBoardView({ groupId, groupName, isOwner = false, currentUserId }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const deepLinkProjectId = searchParams.get("projectId");
+  const deepLinkSubtaskId = searchParams.get("subtaskId");
+  const deepLinkTaskId = searchParams.get("taskId");
+  const handledDeepLinkRef = useRef<string | null>(null);
+  const loadedSubtasksProjectIdRef = useRef<string | null>(null);
 
   // ── Data ─────────────────────────────────────────────
   const [projects, setProjects] = useState<Project[]>([]);
@@ -324,13 +330,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         const data = await res.json();
         const list = Array.isArray(data) ? data : data.data || [];
         setProjects(list);
-        // Auto-select first project if none selected
-        if (list.length > 0 && !selectedProject) {
-          setSelectedProject(list[0]);
+        if (list.length > 0) {
+          const matched = deepLinkProjectId ? list.find((p: Project) => p.id === deepLinkProjectId) : null;
+          if (matched) setSelectedProject(matched);
+          else if (!selectedProject) setSelectedProject(list[0]);
         }
       }
     } catch { /* silent */ }
-  }, [groupId, selectedProject]);
+  }, [groupId, selectedProject, deepLinkProjectId]);
 
   const fetchSubtasks = useCallback(async (projectId: string) => {
     try {
@@ -394,6 +401,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           })
         );
         setSubtasks(enriched);
+        loadedSubtasksProjectIdRef.current = projectId;
       }
     } catch { /* silent */ }
   }, []);
@@ -424,10 +432,40 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   }, [fetchProjects, fetchMembers]);
 
   useEffect(() => {
-    if (selectedProject) {
-      fetchSubtasks(selectedProject.id);
-    }
+    if (selectedProject) fetchSubtasks(selectedProject.id);
   }, [selectedProject, fetchSubtasks]);
+
+  useEffect(() => {
+    if (deepLinkProjectId && projects.length > 0) {
+      const targetProj = projects.find((p) => p.id === deepLinkProjectId);
+      if (targetProj && selectedProject?.id !== targetProj.id) setSelectedProject(targetProj);
+    }
+  }, [deepLinkProjectId, projects]);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    if (deepLinkProjectId && selectedProject.id !== deepLinkProjectId) return;
+    if (loadedSubtasksProjectIdRef.current !== selectedProject.id) return;
+    if (!deepLinkSubtaskId && !deepLinkTaskId) return;
+    const deepLinkKey = `${deepLinkProjectId || ""}:${deepLinkSubtaskId || ""}:${deepLinkTaskId || ""}`;
+    if (handledDeepLinkRef.current === deepLinkKey) return;
+    if (deepLinkSubtaskId && subtasks.some((st) => st.id === deepLinkSubtaskId)) setFilterSubtaskId(deepLinkSubtaskId);
+    if (deepLinkTaskId) {
+      const allTasks = subtasks.flatMap((st) => (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })));
+      const found = allTasks.find((t) => t.id === deepLinkTaskId);
+      if (found) {
+        handledDeepLinkRef.current = deepLinkKey;
+        setSelectedIndividualTask(found);
+        setShowDetailPanel(true);
+        setActiveMobileTab(found.status);
+        setTimeout(() => document.querySelector(`[data-task-id="${found.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+        router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
+      }
+    } else if (deepLinkSubtaskId && subtasks.some((st) => st.id === deepLinkSubtaskId)) {
+      handledDeepLinkRef.current = deepLinkKey;
+      router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
+    }
+  }, [subtasks, selectedProject, deepLinkProjectId, deepLinkSubtaskId, deepLinkTaskId, groupId, router]);
 
   /* ── Real-time polling for live updates ──────────────*/
   useEffect(() => {
@@ -552,7 +590,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const handleSubmitTask = async (taskId: string) => {
     try {
       const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/submit`, { method: "POST" });
-      if (res.ok) { showToast("Đã nộp bài", "success"); if (selectedProject) await fetchSubtasks(selectedProject.id); }
+      if (res.ok) {
+        showToast("Đã nộp bài", "success");
+        if (selectedIndividualTask?.id === taskId) { setSelectedIndividualTask((prev) => prev ? { ...prev, status: "review" } : prev); setShowDetailPanel(false); }
+        if (selectedProject) await fetchSubtasks(selectedProject.id);
+      }
       else showToast("Không thể nộp", "error");
     } catch { showToast("Lỗi kết nối", "error"); }
   };
@@ -560,16 +602,40 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const handleApproveTask = async (taskId: string) => {
     try {
       const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/approve`, { method: "POST" });
-      if (res.ok) { showToast("Đã duyệt", "success"); if (selectedProject) await fetchSubtasks(selectedProject.id); }
+      if (res.ok) {
+        showToast("Đã duyệt", "success");
+        if (selectedIndividualTask?.id === taskId) { setSelectedIndividualTask((prev) => prev ? { ...prev, status: "done" } : prev); setShowDetailPanel(false); }
+        if (selectedProject) await fetchSubtasks(selectedProject.id);
+      }
       else showToast("Không thể duyệt", "error");
     } catch { showToast("Lỗi kết nối", "error"); }
   };
 
   const handleRejectTask = async (taskId: string) => {
+    const feedback = window.prompt(
+      "Nhập lý do từ chối / yêu cầu chỉnh sửa:",
+      "Cần kiểm tra và chỉnh sửa lại",
+    );
+    if (!feedback || !feedback.trim()) return;
     try {
-      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/reject`, { method: "POST" });
-      if (res.ok) { showToast("Đã từ chối", "success"); if (selectedProject) await fetchSubtasks(selectedProject.id); }
-      else showToast("Không thể từ chối", "error");
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feedback: feedback.trim() }),
+      });
+      if (res.ok) {
+        showToast("Đã từ chối công việc", "success");
+        if (selectedIndividualTask?.id === taskId) {
+          setSelectedIndividualTask((prev) =>
+            prev ? { ...prev, status: "processing", approvalStatus: "rejected" } : prev,
+          );
+          setShowDetailPanel(false);
+        }
+        if (selectedProject) await fetchSubtasks(selectedProject.id);
+      } else {
+        const errData = await res.json().catch(() => null);
+        showToast(errData?.message || "Không thể từ chối", "error");
+      }
     } catch { showToast("Lỗi kết nối", "error"); }
   };
 
