@@ -43,11 +43,22 @@ interface SentInvitation {
   respondedAt?: string;
 }
 
+interface GroupMemberItem {
+  id: string;
+  userId: string;
+  username?: string;
+  role?: string;
+  joinedAt?: string;
+}
+
 interface InviteMemberModalProps {
   groupId: string;
   isOwner: boolean;
   onClose: () => void;
   theme: any;
+  initialTab?: 'members' | 'username' | 'link' | 'sent' | 'approvals';
+  currentUserId?: string;
+  onMembersChanged?: () => void;
 }
 
 export default function InviteMemberModal({
@@ -55,8 +66,13 @@ export default function InviteMemberModal({
   isOwner,
   onClose,
   theme: T,
+  initialTab,
+  currentUserId,
+  onMembersChanged,
 }: InviteMemberModalProps) {
-  const [activeTab, setActiveTab] = useState<'username' | 'link' | 'sent' | 'approvals'>('username');
+  const [activeTab, setActiveTab] = useState<'members' | 'username' | 'link' | 'sent' | 'approvals'>(
+    initialTab || (isOwner ? 'username' : 'members'),
+  );
   
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
@@ -85,8 +101,66 @@ export default function InviteMemberModal({
   const [loadingApprovals, setLoadingApprovals] = useState(false);
   const [processingApproval, setProcessingApproval] = useState<string | null>(null);
 
+  // Active group members (view & remove/kick)
+  const [groupMembers, setGroupMembers] = useState<GroupMemberItem[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [confirmRemoveUserId, setConfirmRemoveUserId] = useState<string | null>(null);
+  const [removingUserId, setRemovingUserId] = useState<string | null>(null);
+
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const loadGroupMembers = async () => {
+    try {
+      setLoadingMembers(true);
+      const res = await fetch(`/api/groups/${groupId}/members`);
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : data.data || data.members || [];
+        setGroupMembers(list);
+      }
+    } catch (err) {
+      console.error('Failed to load group members:', err);
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
+  useEffect(() => {
+    loadGroupMembers();
+  }, [groupId]);
+
+  useEffect(() => {
+    if (activeTab === 'members') {
+      loadGroupMembers();
+    }
+  }, [activeTab]);
+
+  const handleRemoveMember = async (member: GroupMemberItem) => {
+    setRemovingUserId(member.userId);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch(`/api/groups/${groupId}/members/${member.userId}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Không thể xóa thành viên khỏi nhóm');
+      }
+      setConfirmRemoveUserId(null);
+      setGroupMembers((prev) => prev.filter((m) => m.userId !== member.userId));
+      setSuccess(
+        `Đã xóa ${member.username || 'thành viên'} khỏi nhóm. Các công việc chưa hoàn tất đã tự động thu hồi về cột "Chờ xử lý".`,
+      );
+      onMembersChanged?.();
+      setTimeout(() => setSuccess(null), 4500);
+    } catch (err: any) {
+      setError(err.message || 'Không thể xóa thành viên');
+    } finally {
+      setRemovingUserId(null);
+    }
+  };
 
   // Load invite link info
   useEffect(() => {
@@ -361,7 +435,9 @@ export default function InviteMemberModal({
       >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 16, fontWeight: 700, color: T.text }}>Mời thành viên</h3>
+          <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 16, fontWeight: 700, color: T.text }}>
+            {isOwner ? 'Thành viên & Lời mời' : 'Thành viên nhóm'}
+          </h3>
           <button
             onClick={onClose}
             style={{ 
@@ -396,6 +472,39 @@ export default function InviteMemberModal({
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: `2px solid ${T.border}`, overflowX: 'auto' }}>
           <button
+            onClick={() => setActiveTab('members')}
+            style={{
+              padding: isMobile ? '10px 14px' : '8px 13px',
+              minHeight: isMobile ? 44 : 'auto',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'members' ? `2px solid ${T.primary}` : 'none',
+              color: activeTab === 'members' ? T.primary : T.textSecondary,
+              fontWeight: activeTab === 'members' ? 600 : 500,
+              cursor: 'pointer',
+              marginBottom: -2,
+              fontSize: isMobile ? 15 : 13,
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            Thành viên
+            <span style={{
+              background: activeTab === 'members' ? T.primaryLight : '#F1F5F9',
+              color: activeTab === 'members' ? T.primary : '#475569',
+              border: `1px solid ${activeTab === 'members' ? '#99F6E4' : T.border}`,
+              fontSize: 10.5,
+              fontWeight: 700,
+              padding: '1px 6px',
+              borderRadius: 999,
+            }}>
+              {groupMembers.length}
+            </span>
+          </button>
+          {isOwner && (
+          <button
             onClick={() => setActiveTab('username')}
             style={{
               padding: isMobile ? '10px 16px' : '8px 14px',
@@ -407,12 +516,14 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'username' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: isMobile ? 16 : 13,
+              fontSize: isMobile ? 15 : 13,
               whiteSpace: 'nowrap',
             }}
           >
-            🔍 Tìm username
+            Tìm username
           </button>
+          )}
+          {isOwner && (
           <button
             onClick={() => setActiveTab('link')}
             style={{
@@ -425,12 +536,14 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'link' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: isMobile ? 16 : 13,
+              fontSize: isMobile ? 15 : 13,
               whiteSpace: 'nowrap',
             }}
           >
-            🔗 Link mời
+            Link mời
           </button>
+          )}
+          {isOwner && (
           <button
             onClick={() => setActiveTab('sent')}
             style={{
@@ -443,14 +556,14 @@ export default function InviteMemberModal({
               fontWeight: activeTab === 'sent' ? 600 : 400,
               cursor: 'pointer',
               marginBottom: -2,
-              fontSize: isMobile ? 16 : 13,
+              fontSize: isMobile ? 15 : 13,
               whiteSpace: 'nowrap',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
             }}
           >
-            📤 Đã gửi
+            Đã gửi
             {pendingSentCount > 0 && (
               <span style={{
                 background: '#F59E0B',
@@ -466,6 +579,7 @@ export default function InviteMemberModal({
               </span>
             )}
           </button>
+          )}
           {isOwner && (
             <button
               onClick={() => setActiveTab('approvals')}
@@ -504,6 +618,155 @@ export default function InviteMemberModal({
             </button>
           )}
         </div>
+
+        {/* Members Tab */}
+        {activeTab === 'members' && (
+          <div>
+            {loadingMembers ? (
+              <div style={{ textAlign: 'center', padding: 24, color: T.textSecondary, fontSize: 13 }}>
+                Đang tải danh sách thành viên...
+              </div>
+            ) : groupMembers.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 32, color: T.textSecondary, fontSize: 13 }}>
+                Chưa có thành viên nào trong nhóm
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 380, overflowY: 'auto' }}>
+                {groupMembers.map((member) => {
+                  const isLeader = member.role === 'owner';
+                  const isMe = Boolean(currentUserId && member.userId === currentUserId);
+                  const isConfirming = confirmRemoveUserId === member.userId;
+                  return (
+                    <div
+                      key={member.id || member.userId}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: T.radiusSm,
+                        border: `1px solid ${isConfirming ? '#FECACA' : T.border}`,
+                        background: isConfirming ? '#FEF2F2' : '#FFFFFF',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <div
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: '50%',
+                            background: isLeader ? T.primary : '#475569',
+                            color: '#FFFFFF',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {(member.username || 'U').charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span>{member.username || member.userId}</span>
+                            {isMe && (
+                              <span style={{ fontSize: 11, color: T.textMuted, fontWeight: 500 }}>(Bạn)</span>
+                            )}
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 600,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                background: isLeader ? T.primaryLight : '#F1F5F9',
+                                color: isLeader ? T.primary : '#475569',
+                                border: `1px solid ${isLeader ? '#99F6E4' : T.border}`,
+                              }}
+                            >
+                              {isLeader ? 'Trưởng nhóm' : 'Thành viên'}
+                            </span>
+                          </div>
+                          {isConfirming && (
+                            <div style={{ fontSize: 11.5, color: '#991B1B', marginTop: 3 }}>
+                              Công việc chưa xong của thành viên này sẽ chuyển về cột &ldquo;Chờ xử lý&rdquo; để bàn giao lại.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {isOwner && !isLeader && !isMe && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          {isConfirming ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRemoveUserId(null)}
+                                disabled={removingUserId === member.userId}
+                                style={{
+                                  padding: '6px 10px',
+                                  borderRadius: 6,
+                                  border: '1px solid #CBD5E1',
+                                  background: '#FFFFFF',
+                                  color: '#475569',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                }}
+                              >
+                                Hủy
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveMember(member)}
+                                disabled={removingUserId === member.userId}
+                                style={{
+                                  padding: '6px 11px',
+                                  borderRadius: 6,
+                                  border: '1px solid #DC2626',
+                                  background: '#DC2626',
+                                  color: '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                  opacity: removingUserId === member.userId ? 0.6 : 1,
+                                }}
+                              >
+                                {removingUserId === member.userId ? 'Đang xóa...' : 'Thu hồi việc & xóa'}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRemoveUserId(member.userId)}
+                              style={{
+                                padding: '5px 10px',
+                                borderRadius: 6,
+                                border: '1px solid #FECACA',
+                                background: '#FFFFFF',
+                                color: '#DC2626',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                minHeight: isMobile ? 38 : 30,
+                              }}
+                            >
+                              Xóa khỏi nhóm
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Username Search Tab */}
         {activeTab === 'username' && (

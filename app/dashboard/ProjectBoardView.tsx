@@ -78,6 +78,12 @@ interface IndividualTask {
     icon: string;
     tooltip: string;
   } | null;
+  unassignedEntries?: Array<{
+    id: string;
+    reason: string;
+    previousAssigneeId: string;
+    createdAt: string;
+  }>;
 }
 interface Member {
   id: string;
@@ -266,6 +272,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [submittingReject, setSubmittingReject] = useState(false);
+  const [showReassignBox, setShowReassignBox] = useState(false);
+  const [reassignTargetId, setReassignTargetId] = useState("");
+  const [submittingReassign, setSubmittingReassign] = useState(false);
 
   // ── Evidence ─────────────────────────────────────────
   const [showEvidenceModal, setShowEvidenceModal] = useState(false);
@@ -276,13 +285,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   // ── Invite ───────────────────────────────────────────
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteModalTab, setInviteModalTab] = useState<"members" | "username">("username");
   const [inviteLink, setInviteLink] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [userSearchResults, setUserSearchResults] = useState<UserSearchResult[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
-  // ── Delete ───────────────────────────────────────────
-  const [deleteConfirm, setDeleteConfirm] = useState<{ type: "group" | "project" | "task"; id?: string; title?: string } | null>(null);
+  // ── Delete / Leave ───────────────────────────────────
+  const [deleteConfirm, setDeleteConfirm] = useState<{ type: "group" | "project" | "task" | "leave"; id?: string; title?: string } | null>(null);
   const [editProject, setEditProject] = useState<{ id: string; title: string } | null>(null);
 
   // ── Toast ────────────────────────────────────────────
@@ -565,6 +575,60 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       else showToast("Không thể xóa nhóm", "error");
     } catch { showToast("Lỗi kết nối", "error"); }
     setDeleteConfirm(null);
+  };
+
+  const handleLeaveGroup = async () => {
+    if (!currentUserId) return;
+    try {
+      const res = await fetch(`/api/groups/${groupId}/members/${currentUserId}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Đã rời nhóm. Công việc chưa hoàn tất đã bàn giao lại cho nhóm.", "success");
+        router.push("/dashboard?view=groups");
+      } else {
+        const err = await res.json().catch(() => null);
+        showToast(err?.message || "Không thể rời nhóm", "error");
+      }
+    } catch { showToast("Lỗi kết nối", "error"); }
+    setDeleteConfirm(null);
+  };
+
+  const handleReassignTask = async (taskId: string, nextAssigneeId: string | null) => {
+    setSubmittingReassign(true);
+    try {
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignedTo: nextAssigneeId }),
+      });
+      if (res.ok) {
+        showToast(
+          nextAssigneeId
+            ? "Đã bàn giao công việc cho thành viên mới"
+            : "Đã thu hồi công việc về kho chờ phân công",
+          "success",
+        );
+        setShowReassignBox(false);
+        setReassignTargetId("");
+        if (selectedIndividualTask?.id === taskId) {
+          setSelectedIndividualTask((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  assigneeId: nextAssigneeId || undefined,
+                  assignedTo: nextAssigneeId || undefined,
+                  status: !prev.assigneeId && nextAssigneeId ? "todo" : prev.status,
+                  unassignedEntries: nextAssigneeId ? [] : prev.unassignedEntries,
+                }
+              : prev,
+          );
+        }
+        if (selectedProject) await fetchSubtasks(selectedProject.id);
+      } else {
+        const errData = await res.json().catch(() => null);
+        showToast(errData?.message || "Không thể bàn giao công việc", "error");
+      }
+    } catch { showToast("Lỗi kết nối", "error"); }
+    finally { setSubmittingReassign(false); }
   };
 
   const handleDeleteTask = async (taskId: string) => {
@@ -879,9 +943,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     return subtasks.flatMap((st) => (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })));
   };
 
+  const isTaskUnassigned = (t: IndividualTask): boolean =>
+    !t.assigneeId && t.executionStatus !== "pending_assignment";
+
+  const getUnassignedTasks = (): IndividualTask[] =>
+    getAllIndividualTasks().filter(isTaskUnassigned);
+
   const getFilteredTasks = (): IndividualTask[] => {
     const all = getAllIndividualTasks();
     if (!filterSubtaskId) return all;
+    if (filterSubtaskId === "__UNASSIGNED__") return all.filter(isTaskUnassigned);
     return all.filter((t) => t.subtaskId === filterSubtaskId);
   };
 
@@ -953,7 +1024,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         onTouchStart={(e) => isDraggable && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={() => { setSelectedIndividualTask(task); setShowRejectBox(false); setRejectReason(""); setShowDetailPanel(true); }}
+        onClick={() => { setSelectedIndividualTask(task); setShowRejectBox(false); setRejectReason(""); setShowReassignBox(false); setReassignTargetId(""); setShowDetailPanel(true); }}
         style={{
           background: T.surface, borderRadius: T.radius, padding: "12px 14px",
           marginBottom: 8, cursor: isDraggable ? "grab" : "pointer",
@@ -1004,12 +1075,34 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               </span>
             )}
           </div>
-          {assignee && (
+          {assignee ? (
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <Avatar name={assignee.username} size={20} color={T.accent} />
               <span style={{ fontSize: 11, color: T.textSecondary, fontWeight: 500 }}>{assignee.username}</span>
             </div>
-          )}
+          ) : !task.badge ? (
+            <span
+              title={
+                task.unassignedEntries && task.unassignedEntries.length > 0
+                  ? "Thành viên cũ đã rời nhóm — bấm mở để giao cho thành viên mới"
+                  : "Chưa phân công người thực hiện"
+              }
+              style={{
+                fontSize: 10.5,
+                fontWeight: 600,
+                padding: "2px 8px",
+                borderRadius: 999,
+                background: "#FFFBEB",
+                color: "#B45309",
+                border: "1px solid #FDE68A",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {task.unassignedEntries && task.unassignedEntries.length > 0
+                ? "Thu hồi · Chờ giao"
+                : "Chưa phân công"}
+            </span>
+          ) : null}
         </div>
 
         {task.evidenceUrl && (
@@ -1168,9 +1261,15 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 8, flexShrink: 0 }}>
-          {/* Member avatars - Hidden on mobile */}
+          {/* Member avatars - Clickable to inspect/manage members */}
           {!isMobile && (
-            <div style={{ display: "flex", marginRight: 4 }}>
+            <button
+              type="button"
+              className="pbv-btn"
+              title="Xem danh sách thành viên nhóm"
+              onClick={() => { setInviteModalTab("members"); setShowInviteModal(true); }}
+              style={{ display: "flex", alignItems: "center", marginRight: 4, background: "transparent", padding: "2px 4px", borderRadius: 999 }}
+            >
               {members.slice(0, 5).map((m, i) => (
                 <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i, border: "2px solid #fff", borderRadius: "50%" }}>
                   <Avatar name={m.username} size={26} color={["#0D9488", "#0284C7", "#475569", "#059669", "#D97706"][i % 5]} />
@@ -1182,21 +1281,40 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: T.textSecondary,
                 }}>+{members.length - 5}</div>
               )}
-            </div>
+            </button>
           )}
 
           <NotificationBell />
           <ChatPanel userName={members.find((m) => m.userId === currentUserId)?.username || "Thành viên"} />
 
-          {isOwner && (
-            <button className="pbv-btn" onClick={() => { setShowInviteModal(true); fetchInviteLink(); }} style={{
+          {isOwner ? (
+            <button className="pbv-btn" onClick={() => { setInviteModalTab("username"); setShowInviteModal(true); fetchInviteLink(); }} style={{
               padding: isMobile ? "6px 10px" : "6px 14px", 
               borderRadius: T.radiusSm, background: T.primaryLight,
               color: T.primary, fontSize: 12, fontWeight: 600, 
               display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
+              border: "1px solid #99F6E4",
               ...(isMobile ? { minWidth: 44, minHeight: 44 } : {}),
             }}>
-              <Icons.Users /> {!isMobile && "Mời"}
+              <Icons.Users /> {!isMobile && "Thành viên"}
+            </button>
+          ) : (
+            <button
+              className="pbv-btn pbv-outline-btn"
+              onClick={() => setDeleteConfirm({ type: "leave", title: groupName })}
+              title="Rời khỏi nhóm làm việc này"
+              style={{
+                padding: isMobile ? "6px 10px" : "6px 12px",
+                borderRadius: T.radiusSm,
+                background: "#FFFFFF",
+                color: T.textSecondary,
+                border: `1px solid ${T.border}`,
+                fontSize: 12,
+                fontWeight: 600,
+                ...(isMobile ? { minHeight: 40 } : {}),
+              }}
+            >
+              Rời nhóm
             </button>
           )}
 
@@ -1409,6 +1527,29 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   }}>
                     Tất cả · {getAllIndividualTasks().length}
                   </button>
+
+                  {getUnassignedTasks().length > 0 && (
+                    <button
+                      className="pbv-btn"
+                      onClick={() => setFilterSubtaskId(filterSubtaskId === "__UNASSIGNED__" ? null : "__UNASSIGNED__")}
+                      title="Các công việc chưa có người nhận hoặc vừa thu hồi từ thành viên rời nhóm"
+                      style={{
+                        padding: isMobile ? "7px 12px" : "5px 11px",
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        background: filterSubtaskId === "__UNASSIGNED__" ? "#B45309" : "#FFFBEB",
+                        color: filterSubtaskId === "__UNASSIGNED__" ? "#FFFFFF" : "#B45309",
+                        border: `1px solid ${filterSubtaskId === "__UNASSIGNED__" ? "#B45309" : "#FDE68A"}`,
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                        fontVariantNumeric: "tabular-nums",
+                        ...(isMobile ? { minHeight: 36 } : {}),
+                      }}
+                    >
+                      Chưa phân công · {getUnassignedTasks().length}
+                    </button>
+                  )}
 
                   {subtasks.map((st) => {
                     const active = filterSubtaskId === st.id;
@@ -1660,18 +1801,155 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               </div>
             )}
 
-            {/* Assignee */}
+            {/* Assignee & Reassignment Pool */}
             {(() => {
               const assignee = members.find((m) => m.userId === selectedIndividualTask.assigneeId);
-              return assignee ? (
+              const isReclaimed = Boolean(
+                !selectedIndividualTask.assigneeId &&
+                selectedIndividualTask.unassignedEntries &&
+                selectedIndividualTask.unassignedEntries.length > 0,
+              );
+              const isUnassigned = !selectedIndividualTask.assigneeId && selectedIndividualTask.executionStatus !== "pending_assignment";
+
+              return (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 6, textTransform: "uppercase" }}>Người thực hiện</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Avatar name={assignee.username} size={30} color={T.accent} />
-                    <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{assignee.username}</span>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, textTransform: "uppercase" }}>
+                      Người thực hiện
+                    </div>
+                    {isOwner && assignee && selectedIndividualTask.status !== "done" && !showReassignBox && (
+                      <button
+                        type="button"
+                        className="pbv-btn"
+                        onClick={() => { setReassignTargetId(assignee.userId); setShowReassignBox(true); }}
+                        style={{
+                          padding: "2px 8px", borderRadius: 6, background: "#F8FAFC",
+                          border: `1px solid ${T.border}`, color: T.primaryDark, fontSize: 11.5, fontWeight: 600,
+                        }}
+                      >
+                        Đổi người nhận
+                      </button>
+                    )}
                   </div>
+
+                  {assignee ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Avatar name={assignee.username} size={30} color={T.accent} />
+                      <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{assignee.username}</span>
+                    </div>
+                  ) : (
+                    <div style={{
+                      padding: "10px 12px",
+                      borderRadius: T.radiusSm,
+                      background: "#FFFBEB",
+                      border: "1px solid #FDE68A",
+                      color: "#92400E",
+                      fontSize: 12.5,
+                      lineHeight: 1.45,
+                    }}>
+                      <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                        {isReclaimed ? "Đã thu hồi · Chờ bàn giao cho người mới" : "Chưa có người thực hiện"}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: "#B45309" }}>
+                        {isReclaimed
+                          ? "Thành viên cũ đã rời nhóm. Công việc được giữ an toàn tại cột Chờ xử lý cho đến khi giao cho thành viên mới."
+                          : "Công việc này hiện chưa gắn với thành viên nào trong nhóm."}
+                      </div>
+                    </div>
+                  )}
+
+                  {isOwner && (isUnassigned || showReassignBox) && (
+                    <div style={{
+                      marginTop: 10,
+                      padding: 12,
+                      borderRadius: T.radiusSm,
+                      background: "#F8FAFC",
+                      border: `1px solid ${T.border}`,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                    }}>
+                      <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary }}>
+                        {isUnassigned ? "Giao công việc này cho:" : "Chuyển bàn giao công việc cho:"}
+                      </label>
+                      <select
+                        value={reassignTargetId}
+                        onChange={(e) => setReassignTargetId(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 10px",
+                          borderRadius: 6,
+                          border: "1px solid #CBD5E1",
+                          background: "#FFFFFF",
+                          color: T.text,
+                          fontSize: isMobile ? 16 : 13,
+                          outline: "none",
+                          minHeight: isMobile ? 42 : 36,
+                        }}
+                      >
+                        <option value="">-- Chọn thành viên trong nhóm --</option>
+                        {members.map((m) => (
+                          <option key={m.userId} value={m.userId}>
+                            {m.username || m.userId} {m.role === "owner" ? "(Trưởng nhóm)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+                        {showReassignBox && (
+                          <>
+                            <button
+                              type="button"
+                              className="pbv-btn"
+                              onClick={() => { setShowReassignBox(false); setReassignTargetId(""); }}
+                              style={{
+                                padding: "6px 11px", borderRadius: 6, background: "#FFFFFF",
+                                border: "1px solid #CBD5E1", color: T.textSecondary, fontSize: 12, fontWeight: 600, minHeight: 34,
+                              }}
+                            >
+                              Hủy
+                            </button>
+                            {selectedIndividualTask.assigneeId && (
+                              <button
+                                type="button"
+                                className="pbv-btn"
+                                disabled={submittingReassign}
+                                onClick={() => handleReassignTask(selectedIndividualTask.id, null)}
+                                style={{
+                                  padding: "6px 11px", borderRadius: 6, background: "#FFFBEB",
+                                  border: "1px solid #FDE68A", color: "#B45309", fontSize: 12, fontWeight: 600, minHeight: 34,
+                                }}
+                              >
+                                Thu hồi về kho chờ
+                              </button>
+                            )}
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          className="pbv-btn"
+                          disabled={submittingReassign || !reassignTargetId || reassignTargetId === selectedIndividualTask.assigneeId}
+                          onClick={() => handleReassignTask(selectedIndividualTask.id, reassignTargetId)}
+                          style={{
+                            padding: "6px 13px",
+                            borderRadius: 6,
+                            background: T.primary,
+                            color: "#FFFFFF",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            minHeight: 34,
+                            opacity:
+                              submittingReassign || !reassignTargetId || reassignTargetId === selectedIndividualTask.assigneeId
+                                ? 0.55
+                                : 1,
+                          }}
+                        >
+                          {submittingReassign ? "Đang lưu..." : isUnassigned ? "Giao việc" : "Lưu bàn giao"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : null;
+              );
             })()}
 
             {/* Priority */}
@@ -2009,17 +2287,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         </ModalBackdrop>
       )}
 
-      {/* Invite Modal */}
+      {/* Invite & Members Modal */}
       {showInviteModal && (
         <InviteMemberModal
           groupId={groupId}
           isOwner={isOwner}
+          initialTab={inviteModalTab}
+          currentUserId={currentUserId}
+          onMembersChanged={() => {
+            fetchMembers();
+            if (selectedProject) {
+              setTimeout(() => fetchSubtasks(selectedProject.id), 450);
+            }
+          }}
           onClose={() => setShowInviteModal(false)}
           theme={T}
         />
       )}
 
-      {/* Delete Confirmation */}
+      {/* Delete / Leave Confirmation */}
       {deleteConfirm && (
         <ModalBackdrop onClose={() => setDeleteConfirm(null)}>
           <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg, textAlign: "center" }}>
@@ -2030,9 +2316,19 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             }}>
               <Icons.AlertTriangle />
             </div>
-            <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, color: T.text }}>Xác nhận xóa</h3>
-            <p style={{ margin: "0 0 20px", fontSize: 13, color: T.textSecondary }}>
-              Bạn có chắc muốn xóa <strong>{deleteConfirm.title}</strong>? Hành động này không thể hoàn tác.
+            <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, color: T.text }}>
+              {deleteConfirm.type === "leave" ? "Rời khỏi nhóm" : "Xác nhận xóa"}
+            </h3>
+            <p style={{ margin: "0 0 20px", fontSize: 13, color: T.textSecondary, lineHeight: 1.5 }}>
+              {deleteConfirm.type === "leave" ? (
+                <>
+                  Bạn có chắc muốn rời khỏi nhóm <strong>{deleteConfirm.title}</strong>? Các công việc chưa hoàn tất của bạn sẽ tự động chuyển về cột <strong>Chờ xử lý</strong> để trưởng nhóm bàn giao cho người khác.
+                </>
+              ) : (
+                <>
+                  Bạn có chắc muốn xóa <strong>{deleteConfirm.title}</strong>? Hành động này không thể hoàn tác.
+                </>
+              )}
             </p>
             <div style={{ display: "flex", gap: 8 }}>
               <button className="pbv-btn" onClick={() => setDeleteConfirm(null)} style={{
@@ -2040,13 +2336,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 color: T.textSecondary, fontSize: 13, fontWeight: 600, minHeight: 44,
               }}>Hủy</button>
               <button className="pbv-btn" onClick={() => {
-                if (deleteConfirm.type === "group") handleDeleteGroup();
+                if (deleteConfirm.type === "leave") handleLeaveGroup();
+                else if (deleteConfirm.type === "group") handleDeleteGroup();
                 else if (deleteConfirm.type === "project" && deleteConfirm.id) handleDeleteProject(deleteConfirm.id);
                 else if (deleteConfirm.type === "task" && deleteConfirm.id) handleDeleteTask(deleteConfirm.id);
               }} style={{
                 flex: 1, padding: "10px", borderRadius: T.radiusSm, background: T.danger,
                 color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44,
-              }}>Xóa</button>
+              }}>{deleteConfirm.type === "leave" ? "Rời nhóm" : "Xóa"}</button>
             </div>
           </div>
         </ModalBackdrop>
