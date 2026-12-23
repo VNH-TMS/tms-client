@@ -445,18 +445,20 @@ export function ChatPanel({
               </div>
             </div>
 
-            <button
-              type="button"
-              className={styles.headerIconBtn}
-              onClick={fullPage ? handleExitFullPage : () => setIsOpen(false)}
-              aria-label="Đóng khung trò chuyện"
-              title="Đóng"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
+            {!fullPage && (
+              <button
+                type="button"
+                className={styles.headerIconBtn}
+                onClick={() => setIsOpen(false)}
+                aria-label="Đóng khung trò chuyện"
+                title="Đóng"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            )}
           </header>
 
           {error && <p className={styles.error}>{error}</p>}
