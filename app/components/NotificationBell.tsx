@@ -388,31 +388,32 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
       >
         <BellIcon hasNew={totalBadgeCount > 0} isOpen={isOpen} />
 
-        {/* Badge with animation */}
+        {/* Crisp SaaS unread count badge */}
         {totalBadgeCount > 0 && (
           <span
             style={{
               position: 'absolute',
-              top: 2,
-              right: 2,
-              minWidth: 20,
-              height: 20,
+              top: -5,
+              right: -5,
+              minWidth: 18,
+              height: 18,
               padding: '0 5px',
-              background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+              background: '#EF4444',
               color: '#ffffff',
-              fontSize: 11,
-              fontWeight: 800,
-              borderRadius: 12,
-              display: 'flex',
+              fontSize: 10.5,
+              fontWeight: 700,
+              fontVariantNumeric: 'tabular-nums',
+              borderRadius: 999,
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2.5px solid #ffffff',
-              boxShadow: '0 3px 8px rgba(239,68,68,0.5), 0 0 0 0 rgba(239,68,68,0.4)',
+              border: '2px solid #ffffff',
+              boxShadow: '0 1px 2px rgba(15,23,42,0.14)',
               lineHeight: 1,
-              animation: 'pulse-badge 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              pointerEvents: 'none',
             }}
           >
-            {totalBadgeCount > 9 ? '9+' : totalBadgeCount}
+            {totalBadgeCount > 99 ? '99+' : totalBadgeCount}
           </span>
         )}
       </button>
@@ -524,25 +525,29 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
               <div style={{ flex: 1 }} />
               {!fullPage && (
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
                   style={{
-                    background: 'rgba(255,255,255,0.15)',
-                    border: 'none',
-                    color: '#ffffff',
-                    width: 28,
-                    height: 28,
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(255,255,255,0.14)',
+                    color: '#f8fafc',
+                    width: 32,
+                    height: 32,
                     borderRadius: 8,
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    fontSize: 16,
-                    fontWeight: 700,
-                    transition: 'background 0.2s ease',
+                    padding: 0,
+                    transition: 'background 0.15s ease',
                   }}
                   aria-label="Đóng"
+                  title="Đóng"
                 >
-                  ×
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
                 </button>
               )}
             </div>
