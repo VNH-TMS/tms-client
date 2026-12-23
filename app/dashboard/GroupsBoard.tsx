@@ -126,8 +126,13 @@ export default function GroupsBoard() {
     <div className={styles.board}>
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <h1>Nhóm làm việc</h1>
-          <p>Quản lý không gian dự án đội nhóm bạn điều hành hoặc tham gia</p>
+          <div className={styles.titleRow}>
+            <h1>Nhóm làm việc</h1>
+            {!loading && groups.length > 0 && (
+              <span className={styles.headerCount}>{groups.length}</span>
+            )}
+          </div>
+          <p>Không gian dự án bạn điều hành hoặc tham gia cộng tác</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" onClick={loadGroups} className={styles.refreshBtn} title="Làm mới danh sách" aria-label="Làm mới danh sách">
@@ -263,20 +268,6 @@ export default function GroupsBoard() {
           </>
         )}
       </div>
-
-      {!loading && groups.length > 0 && (
-        <div className={styles.statsBar}>
-          <span>
-            Tổng số nhóm: <strong>{groups.length}</strong>
-          </span>
-          <span>
-            Đang quản lý: <strong>{ownedGroups.length}</strong>
-          </span>
-          <span>
-            Đang tham gia: <strong>{joinedGroups.length}</strong>
-          </span>
-        </div>
-      )}
     </div>
   );
 }

@@ -162,6 +162,11 @@ const Icons = {
   Search: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>,
   Settings: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" /></svg>,
   Image: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>,
+  Sidebar: () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" /></svg>,
+  Play: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polygon points="6 4 20 12 6 20 6 4" /></svg>,
+  Send: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13" /><path d="M22 2L15 22l-4-9-9-4 20-7z" /></svg>,
+  Paperclip: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" /></svg>,
+  AlertTriangle: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>,
 };
 
 /* ================================================================
@@ -179,14 +184,17 @@ const GLOBAL_CSS = `
 }
 
 .pbv-card { 
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+  transition: border-color 150ms ease, box-shadow 150ms ease; 
 }
-.pbv-card:hover { transform: translateY(-2px); box-shadow: ${T.shadowMd}; }
+.pbv-card:hover { border-color: #CBD5E1 !important; box-shadow: 0 3px 10px rgba(15,23,42,0.05) !important; }
 @media (hover: none) and (pointer: coarse) {
-  .pbv-card:hover { transform: none; box-shadow: ${T.shadow}; }
+  .pbv-card:hover { border-color: ${T.borderLight} !important; box-shadow: ${T.shadow} !important; }
   .pbv-project-item:hover { background: transparent; }
-  .pbv-btn:active { transform: scale(0.97); }
+  .pbv-btn:active { transform: scale(0.98); }
 }
+.pbv-filter-strip { scrollbar-width: none; -ms-overflow-style: none; }
+.pbv-filter-strip::-webkit-scrollbar { display: none; }
+.pbv-outline-btn:hover { background: #F8FAFC !important; border-color: #94A3B8 !important; color: #0F172A !important; }
 .pbv-card-moving { animation: pbv-cardMove 0.3s ease; }
 .pbv-btn { transition: ${T.transition}; cursor: pointer; border: none; outline: none; font-family: inherit; }
 .pbv-btn:active { transform: scale(0.97); }
@@ -255,6 +263,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   // ── Detail panel (slide-in from right) ───────────────
   const [selectedIndividualTask, setSelectedIndividualTask] = useState<IndividualTask | null>(null);
   const [showDetailPanel, setShowDetailPanel] = useState(false);
+  const [showRejectBox, setShowRejectBox] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [submittingReject, setSubmittingReject] = useState(false);
 
   // ── Evidence ─────────────────────────────────────────
   const [showEvidenceModal, setShowEvidenceModal] = useState(false);
@@ -628,20 +639,23 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     } catch { showToast("Lỗi kết nối", "error"); }
   };
 
-  const handleRejectTask = async (taskId: string) => {
-    const feedback = window.prompt(
-      "Nhập lý do từ chối / yêu cầu chỉnh sửa:",
-      "Cần kiểm tra và chỉnh sửa lại",
-    );
-    if (!feedback || !feedback.trim()) return;
+  const handleRejectTask = async (taskId: string, reasonText?: string) => {
+    const feedback = (reasonText ?? rejectReason).trim();
+    if (!feedback) {
+      showToast("Vui lòng nhập lý do cần chỉnh sửa", "error");
+      return;
+    }
+    setSubmittingReject(true);
     try {
       const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feedback: feedback.trim() }),
+        body: JSON.stringify({ feedback }),
       });
       if (res.ok) {
-        showToast("Đã từ chối công việc", "success");
+        showToast("Đã gửi yêu cầu chỉnh sửa", "success");
+        setShowRejectBox(false);
+        setRejectReason("");
         if (selectedIndividualTask?.id === taskId) {
           setSelectedIndividualTask((prev) =>
             prev ? { ...prev, status: "processing", approvalStatus: "rejected" } : prev,
@@ -654,6 +668,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         showToast(errData?.message || "Không thể từ chối", "error");
       }
     } catch { showToast("Lỗi kết nối", "error"); }
+    finally { setSubmittingReject(false); }
   };
 
   const handleEvidenceUpload = async () => {
@@ -892,12 +907,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     const info = getStatusInfo(status);
     return (
       <span style={{
-        display: "inline-flex", alignItems: "center", gap: 4,
-        padding: size === "sm" ? "4px 8px" : "6px 12px",
-        borderRadius: 20, fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
-        color: info.color, background: info.bg, whiteSpace: "nowrap",
+        display: "inline-flex", alignItems: "center", gap: 6,
+        padding: size === "sm" ? "4px 9px" : "5px 12px",
+        borderRadius: 999, fontSize: size === "sm" ? 11 : 12, fontWeight: 600,
+        color: info.color, background: info.bg, border: `1px solid ${T.border}`, whiteSpace: "nowrap",
       }}>
-        <span>{info.icon}</span> {info.label}
+        <span style={{ width: 6, height: 6, borderRadius: "50%", background: info.color, flexShrink: 0 }} />
+        {info.label}
       </span>
     );
   };
@@ -937,7 +953,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         onTouchStart={(e) => isDraggable && handleTouchStart(e, task.id, task.status)}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={() => { setSelectedIndividualTask(task); setShowDetailPanel(true); }}
+        onClick={() => { setSelectedIndividualTask(task); setShowRejectBox(false); setRejectReason(""); setShowDetailPanel(true); }}
         style={{
           background: T.surface, borderRadius: T.radius, padding: "12px 14px",
           marginBottom: 8, cursor: isDraggable ? "grab" : "pointer",
@@ -1041,8 +1057,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{info.label}</span>
           </div>
           <span style={{
-            background: info.bg, color: info.color, fontSize: 11, fontWeight: 700,
+            background: "#F8FAFC", color: T.textSecondary, fontSize: 11, fontWeight: 700,
             padding: "2px 8px", borderRadius: 999, border: `1px solid ${T.border}`,
+            fontVariantNumeric: "tabular-nums",
           }}>{tasks.length}</span>
         </div>
 
@@ -1203,16 +1220,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <div style={{
                     position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 1000,
                     background: T.surface, borderRadius: T.radiusSm, boxShadow: T.shadowLg,
-                    border: `1px solid ${T.border}`, minWidth: 160, overflow: "hidden",
+                    border: `1px solid ${T.border}`, minWidth: 176, overflow: "hidden",
                   }}>
-                    <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setEditProject(selectedProject ? { id: selectedProject.id, title: selectedProject.title } : null); }} style={{
-                      width: "100%", padding: isMobile ? "14px 14px" : "10px 14px", textAlign: "left", background: "none",
-                      color: T.text, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
-                      borderBottom: `1px solid ${T.borderLight}`,
-                      ...(isMobile ? { minHeight: 48 } : {}),
-                    }}>
-                      <Icons.Edit /> Sửa tên nhóm
-                    </button>
+                    {selectedProject && (
+                      <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setEditProject({ id: selectedProject.id, title: selectedProject.title }); }} style={{
+                        width: "100%", padding: isMobile ? "14px 14px" : "10px 14px", textAlign: "left", background: "none",
+                        color: T.text, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
+                        borderBottom: `1px solid ${T.borderLight}`,
+                        ...(isMobile ? { minHeight: 48 } : {}),
+                      }}>
+                        <Icons.Edit /> Đổi tên dự án
+                      </button>
+                    )}
                     <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setDeleteConfirm({ type: "group", title: groupName }); }} style={{
                       width: "100%", padding: isMobile ? "14px 14px" : "10px 14px", textAlign: "left", background: "none",
                       color: T.danger, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
@@ -1252,18 +1271,26 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             boxShadow: (isMobile || isTablet) ? T.shadowLg : "none",
           }}>
             <div style={{
-              padding: "12px 14px", borderBottom: `1px solid ${T.borderLight}`,
-              display: "flex", alignItems: "center", justifyContent: "space-between",
+              padding: "10px 12px", borderBottom: `1px solid ${T.borderLight}`,
+              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6,
             }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: T.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Dự án
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: T.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Dự án ({projects.length})
               </span>
-              <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-                width: isMobile ? 44 : 24, height: isMobile ? 44 : 24, borderRadius: isMobile ? 10 : 6, background: T.primary, color: "#fff",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <Icons.Plus />
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <button className="pbv-btn" onClick={() => setShowCreateProject(true)} title="Tạo dự án mới" style={{
+                  width: isMobile ? 40 : 26, height: isMobile ? 40 : 26, borderRadius: 6, background: T.primary, color: "#fff",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <Icons.Plus />
+                </button>
+                <button className="pbv-btn" onClick={() => setShowSidebar(false)} title="Thu gọn danh sách dự án" style={{
+                  width: isMobile ? 40 : 26, height: isMobile ? 40 : 26, borderRadius: 6, background: T.surfaceHover, color: T.textSecondary,
+                  display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${T.border}`,
+                }}>
+                  <Icons.ChevronLeft />
+                </button>
+              </div>
             </div>
 
             <div className="pbv-scroll" style={{ flex: 1, overflowY: "auto", padding: 6 }}>
@@ -1332,108 +1359,118 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           </div>
         )}
 
-        {/* Toggle sidebar button */}
-        <button
-          className="pbv-btn"
-          onClick={() => setShowSidebar(!showSidebar)}
-          title={showSidebar ? "Thu gọn danh sách dự án" : "Mở danh sách dự án"}
-          style={{
-            position: "absolute", left: showSidebar ? 240 : 10, top: 10, zIndex: 850,
-            width: (isMobile || isTablet) ? 38 : 30, height: (isMobile || isTablet) ? 38 : 30, borderRadius: 8,
-            background: T.surface, boxShadow: T.shadowMd,
-            border: `1px solid ${T.border}`,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: T.textSecondary,
-          }}
-        >
-          {showSidebar ? <Icons.ChevronLeft /> : <Icons.ChevronRight />}
-        </button>
-
         {/* ─── MAIN AREA: Kanban ─── */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0, height: "100%" }}>
 
           {selectedProject ? (
             <>
-              {/* ── Toolbar: subtask filters + actions ── */}
+              {/* ── Toolbar: sidebar toggle + single-row filter strip + unified CTA hierarchy ── */}
               <div style={{
-                padding: isMobile ? "10px 12px 10px 54px" : !showSidebar ? "10px 16px 10px 50px" : "10px 16px",
+                padding: isMobile ? "8px 12px" : "8px 16px",
                 borderBottom: `1px solid ${T.border}`,
-                display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8,
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                flexWrap: isMobile ? "wrap" : "nowrap", gap: 10,
                 background: T.surface,
               }}>
-                {/* Left: subtask filter chips */}
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, marginRight: 4 }}>Lọc:</span>
+                {/* Left: Sidebar button (when collapsed or mobile/tablet) + Horizontal scrollable subtask filter pills */}
+                <div className="pbv-filter-strip" style={{
+                  display: "flex", alignItems: "center", gap: 6,
+                  flexWrap: "nowrap", overflowX: "auto",
+                  flex: "1 1 0", minWidth: isMobile ? "100%" : 0,
+                }}>
+                  {(!showSidebar || isMobile || isTablet) && (
+                    <button
+                      className="pbv-btn pbv-outline-btn"
+                      onClick={() => setShowSidebar(!showSidebar)}
+                      title={showSidebar ? "Thu gọn danh sách dự án" : "Mở danh sách dự án"}
+                      style={{
+                        padding: isMobile ? "8px 10px" : "5px 9px",
+                        borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                        background: "#FFFFFF", color: T.textSecondary,
+                        border: `1px solid ${T.border}`,
+                        display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0,
+                        ...(isMobile ? { minHeight: 38 } : {}),
+                      }}
+                    >
+                      <Icons.Sidebar />
+                      <span style={{ maxWidth: 110, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {selectedProject.title}
+                      </span>
+                    </button>
+                  )}
 
                   <button className="pbv-btn" onClick={() => setFilterSubtaskId(null)} style={{
-                    padding: isMobile ? "10px 12px" : "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
-                    background: !filterSubtaskId ? T.primary : T.surfaceHover,
-                    color: !filterSubtaskId ? "#fff" : T.textSecondary,
-                    ...(isMobile ? { minHeight: 44 } : {}),
+                    padding: isMobile ? "7px 12px" : "5px 11px", borderRadius: 999, fontSize: 11.5, fontWeight: 600,
+                    background: !filterSubtaskId ? "#0F172A" : "#F8FAFC",
+                    color: !filterSubtaskId ? "#FFFFFF" : T.textSecondary,
+                    border: `1px solid ${!filterSubtaskId ? "#0F172A" : T.border}`,
+                    whiteSpace: "nowrap", flexShrink: 0, fontVariantNumeric: "tabular-nums",
+                    ...(isMobile ? { minHeight: 36 } : {}),
                   }}>
-                    Tất cả ({getAllIndividualTasks().length})
+                    Tất cả · {getAllIndividualTasks().length}
                   </button>
 
-                  {subtasks.map((st) => (
-                    <button key={st.id} className="pbv-btn" onClick={() => setFilterSubtaskId(st.id)} style={{
-                      padding: isMobile ? "10px 12px" : "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600,
-                      background: filterSubtaskId === st.id ? T.primary : T.surfaceHover,
-                      color: filterSubtaskId === st.id ? "#fff" : T.textSecondary,
-                      maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                      ...(isMobile ? { minHeight: 44 } : {}),
-                    }}>
-                      {st.title} ({(st.individualTasks || []).length})
-                    </button>
-                  ))}
+                  {subtasks.map((st) => {
+                    const active = filterSubtaskId === st.id;
+                    return (
+                      <button key={st.id} className="pbv-btn" onClick={() => setFilterSubtaskId(st.id)} style={{
+                        padding: isMobile ? "7px 12px" : "5px 11px", borderRadius: 999, fontSize: 11.5, fontWeight: 600,
+                        background: active ? T.primaryLight : "#FFFFFF",
+                        color: active ? T.primaryDark : T.textSecondary,
+                        border: `1px solid ${active ? "#99F6E4" : T.border}`,
+                        maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0,
+                        fontVariantNumeric: "tabular-nums",
+                        ...(isMobile ? { minHeight: 36 } : {}),
+                      }}>
+                        {st.title} · {(st.individualTasks || []).length}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {/* Right: action buttons */}
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  {isOwner && (
-                    <button className="pbv-btn" onClick={() => setShowCreateSubtask(true)} style={{
-                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                      background: T.successLight, color: T.success, display: "flex", alignItems: "center", gap: 4,
-                      ...(isMobile ? { minHeight: 44 } : {}),
+                {/* Right: Action buttons — strict 1 primary CTA + quiet outline secondaries */}
+                {isOwner && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, ...(isMobile ? { width: "100%", justifyContent: "flex-end" } : {}) }}>
+                    <button className="pbv-btn pbv-outline-btn" onClick={() => setShowImportModal(true)} title="Nhập danh sách công việc từ Excel" style={{
+                      padding: isMobile ? "8px 11px" : "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                      background: "#FFFFFF", color: "#334155", display: "inline-flex", alignItems: "center", gap: 5,
+                      border: "1px solid #CBD5E1", whiteSpace: "nowrap",
+                      ...(isMobile ? { minHeight: 38 } : {}),
                     }}>
+                      <Icons.Upload /> {isMobile ? "Excel" : "Nhập Excel"}
+                    </button>
+
+                    <button
+                      className={`pbv-btn ${subtasks.length > 0 ? "pbv-outline-btn" : ""}`}
+                      onClick={() => setShowCreateSubtask(true)}
+                      style={{
+                        padding: isMobile ? "8px 11px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                        background: subtasks.length === 0 ? T.primary : "#FFFFFF",
+                        color: subtasks.length === 0 ? "#FFFFFF" : "#334155",
+                        border: subtasks.length === 0 ? `1px solid ${T.primary}` : "1px solid #CBD5E1",
+                        display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
+                        ...(isMobile ? { minHeight: 38 } : {}),
+                      }}
+                    >
                       <Icons.Plus /> Task chung
                     </button>
-                  )}
 
-                  {isOwner && subtasks.length > 0 && (
-                    <button className="pbv-btn" onClick={() => {
-                      if (subtasks[0]) setSelectedSubtaskForIndividual(subtasks[0]);
-                      setShowCreateIndividual(true);
-                    }} style={{
-                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                      background: T.primaryLight, color: T.primary, display: "flex", alignItems: "center", gap: 4,
-                      ...(isMobile ? { minHeight: 44 } : {}),
-                    }}>
-                      <Icons.Plus /> Task cá nhân
-                    </button>
-                  )}
-
-                  {isOwner && (
-                    <button className="pbv-btn" onClick={() => setShowImportModal(true)} style={{
-                      padding: isMobile ? "10px 12px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                      background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", gap: 4,
-                      border: "1px solid #FDE68A",
-                      ...(isMobile ? { minHeight: 44 } : {}),
-                    }}>
-                      <Icons.Upload /> Import Excel
-                    </button>
-                  )}
-
-                  {/* FEATURE DISABLED: Staff proposal UI - backend kept for future use */}
-                  {/* {!isOwner && (
-                    <button className="pbv-btn" onClick={() => setShowCreateProposal(true)} style={{
-                      padding: "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                      background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", gap: 4,
-                      border: "1px solid #FDE68A",
-                    }}>
-                      <Icons.Plus /> Đề xuất task
-                    </button>
-                  )} */}
-                </div>
+                    {subtasks.length > 0 && (
+                      <button className="pbv-btn" onClick={() => {
+                        const preselected = subtasks.find((s) => s.id === filterSubtaskId) || subtasks[0];
+                        if (preselected) setSelectedSubtaskForIndividual(preselected);
+                        setShowCreateIndividual(true);
+                      }} style={{
+                        padding: isMobile ? "8px 12px" : "6px 13px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                        background: T.primary, color: "#FFFFFF", border: `1px solid ${T.primary}`,
+                        display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
+                        ...(isMobile ? { minHeight: 38 } : {}),
+                      }}>
+                        <Icons.Plus /> Giao việc
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* ── Kanban Board ── */}
@@ -1456,28 +1493,33 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           ref={(el) => { if (el) tabButtonRefs.current.set(status, el); }}
                           onClick={() => setActiveMobileTab(status)}
                           style={{
-                            flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", 
+                            flex: "1 1 0", minWidth: 0, minHeight: 48, display: "flex", flexDirection: "column", 
                             alignItems: "center", justifyContent: "center",
-                            gap: 2, padding: "8px 4px", borderRadius: 10, fontSize: 10, fontWeight: 600,
-                            background: isHovered && !isCurrent ? info.color : isActive ? info.bg : "transparent",
-                            color: isHovered && !isCurrent ? "#fff" : isActive ? info.color : T.textMuted,
-                            border: `1.5px solid ${isHovered && !isCurrent ? info.color : isActive ? info.color : "transparent"}`,
+                            gap: 4, padding: "7px 4px", borderRadius: 9, fontWeight: 600,
+                            background: isHovered && !isCurrent ? info.color : isActive ? "#FFFFFF" : "transparent",
+                            color: isHovered && !isCurrent ? "#fff" : isActive ? T.text : T.textSecondary,
+                            border: `1px solid ${isHovered && !isCurrent ? info.color : isActive ? T.border : "transparent"}`,
                             transition: T.transition,
-                            transform: isHovered && !isCurrent ? "scale(1.05)" : "scale(1)",
-                            boxShadow: isHovered && !isCurrent ? `0 4px 12px ${info.color}40` : "none",
+                            transform: isHovered && !isCurrent ? "scale(1.04)" : "scale(1)",
+                            boxShadow: isHovered && !isCurrent ? `0 4px 12px ${info.color}40` : isActive ? T.shadow : "none",
                             opacity: isCurrent ? 0.5 : 1,
                           }}
                         >
-                          <span style={{ fontSize: 16 }}>{info.icon}</span>
-                          <span style={{ 
-                            fontSize: 9, textAlign: "center", lineHeight: 1.2,
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                            width: "100%",
-                          }}>{info.label}</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 4, maxWidth: "100%" }}>
+                            <span style={{
+                              width: 6, height: 6, borderRadius: "50%",
+                              background: isHovered && !isCurrent ? "#fff" : info.color, flexShrink: 0,
+                            }} />
+                            <span style={{ 
+                              fontSize: 11, textAlign: "center", lineHeight: 1.2,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}>{info.label}</span>
+                          </div>
                           <span style={{
-                            background: isHovered && !isCurrent ? "#fff" : isActive ? info.color : "#CBD5E1",
-                            color: isHovered && !isCurrent ? info.color : "#fff",
-                            fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8, marginTop: 2,
+                            background: isHovered && !isCurrent ? "#fff" : isActive ? info.bg : "#E2E8F0",
+                            color: isHovered && !isCurrent ? info.color : isActive ? info.color : "#475569",
+                            fontSize: 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
+                            fontVariantNumeric: "tabular-nums",
                           }}>{count}</span>
                         </button>
                       );
@@ -1487,9 +1529,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   {/* Mobile single column content */}
                   <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
                     {getTasksByStatus(activeMobileTab).length === 0 ? (
-                      <div style={{ padding: 32, textAlign: "center", color: T.textMuted, fontSize: 13, fontStyle: "italic" }}>
-                        <div style={{ fontSize: 32, marginBottom: 8, opacity: 0.4 }}>{getStatusInfo(activeMobileTab).icon}</div>
-                        Chưa có task nào
+                      <div style={{ padding: "36px 20px", textAlign: "center", color: T.textMuted, fontSize: 13 }}>
+                        Chưa có công việc ở trạng thái này
                       </div>
                     ) : (
                       getTasksByStatus(activeMobileTab).map((task) => renderTaskCard(task))
@@ -1528,14 +1569,34 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             /* No project selected */
             <div style={{
               flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-              flexDirection: "column", gap: 16, color: T.textMuted,
+              flexDirection: "column", gap: 14, color: T.textMuted, position: "relative",
             }}>
-              <div style={{ fontSize: 48, opacity: 0.3 }}>📋</div>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>Chọn một dự án để xem Kanban board</div>
-              {projects.length === 0 && (
+              {!showSidebar && (
+                <button
+                  className="pbv-btn pbv-outline-btn"
+                  onClick={() => setShowSidebar(true)}
+                  style={{
+                    position: "absolute", top: 12, left: 16,
+                    padding: "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                    background: "#FFFFFF", color: T.textSecondary, border: `1px solid ${T.border}`,
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                  }}
+                >
+                  <Icons.Sidebar /> Mở danh sách dự án
+                </button>
+              )}
+              <div style={{
+                width: 52, height: 52, borderRadius: 12, background: "#FFFFFF",
+                border: `1px solid ${T.border}`, display: "flex", alignItems: "center",
+                justifyContent: "center", color: "#64748B",
+              }}>
+                <Icons.Folder />
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: T.textSecondary }}>Chọn một dự án để xem bảng công việc</div>
+              {projects.length === 0 && isOwner && (
                 <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-                  padding: "10px 20px", borderRadius: T.radius, background: T.primary,
-                  color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+                  padding: "10px 20px", borderRadius: T.radiusSm, background: T.primary,
+                  color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
                 }}>
                   <Icons.Plus /> Tạo dự án đầu tiên
                 </button>
@@ -1641,32 +1702,84 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
               {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "todo" && (
                 <button className="pbv-btn" onClick={() => handleStatusChange(selectedIndividualTask.id, "processing")}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.info, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
-                  🔄 Bắt đầu thực hiện
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.primary, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Play /> Bắt đầu thực hiện
                 </button>
               )}
               {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "processing" && (
                 <button className="pbv-btn" onClick={() => handleSubmitTask(selectedIndividualTask.id)}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.accent, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
-                  📤 Nộp bài
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.primary, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Send /> Nộp bài chờ duyệt
                 </button>
               )}
               {selectedIndividualTask.requiresEvidence && !selectedIndividualTask.evidenceUrl && canChangeStatus(selectedIndividualTask) && (
-                <button className="pbv-btn" onClick={() => { setEvidenceTask(selectedIndividualTask); setShowEvidenceModal(true); }}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.warningLight, color: T.warning, fontSize: 13, fontWeight: 600, minHeight: 44 }}>
-                  📎 Nộp minh chứng
+                <button className="pbv-btn pbv-outline-btn" onClick={() => { setEvidenceTask(selectedIndividualTask); setShowEvidenceModal(true); }}
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: "#FFFFFF", border: "1px solid #CBD5E1", color: "#334155", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Paperclip /> Đính kèm minh chứng
                 </button>
               )}
               {isOwner && selectedIndividualTask.status === "review" && (
                 <>
-                  <button className="pbv-btn" onClick={() => handleApproveTask(selectedIndividualTask.id)}
-                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 44 }}>
-                    ✅ Duyệt
-                  </button>
-                  <button className="pbv-btn" onClick={() => handleRejectTask(selectedIndividualTask.id)}
-                    style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.dangerLight, color: T.danger, fontSize: 13, fontWeight: 600, minHeight: 44 }}>
-                    ❌ Từ chối
-                  </button>
+                  {!showRejectBox ? (
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="pbv-btn" onClick={() => handleApproveTask(selectedIndividualTask.id)}
+                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        <Icons.Check /> Phê duyệt
+                      </button>
+                      <button className="pbv-btn" onClick={() => { setRejectReason("Cần kiểm tra và chỉnh sửa lại"); setShowRejectBox(true); }}
+                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: T.dangerLight, border: "1px solid #FECACA", color: T.danger, fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        Yêu cầu sửa
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{
+                      padding: 12, borderRadius: T.radiusSm, background: "#FEF2F2",
+                      border: "1px solid #FECACA", display: "flex", flexDirection: "column", gap: 8,
+                    }}>
+                      <label style={{ fontSize: 12, fontWeight: 600, color: "#991B1B" }}>
+                        Lý do yêu cầu chỉnh sửa
+                      </label>
+                      <textarea
+                        className="pbv-input"
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        rows={3}
+                        placeholder="Nhập nội dung cần thành viên chỉnh sửa..."
+                        autoFocus
+                        style={{
+                          width: "100%", padding: "8px 10px", borderRadius: 6,
+                          border: "1px solid #FCA5A5", background: "#FFFFFF", color: T.text,
+                          fontSize: isMobile ? 16 : 13, fontFamily: "inherit", resize: "vertical", outline: "none",
+                        }}
+                      />
+                      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                        <button
+                          type="button"
+                          className="pbv-btn"
+                          onClick={() => { setShowRejectBox(false); setRejectReason(""); }}
+                          style={{
+                            padding: "7px 12px", borderRadius: 6, background: "#FFFFFF",
+                            border: "1px solid #CBD5E1", color: T.textSecondary, fontSize: 12.5, fontWeight: 600, minHeight: 36,
+                          }}
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          className="pbv-btn"
+                          disabled={submittingReject || !rejectReason.trim()}
+                          onClick={() => handleRejectTask(selectedIndividualTask.id, rejectReason)}
+                          style={{
+                            padding: "7px 14px", borderRadius: 6, background: T.danger,
+                            color: "#FFFFFF", fontSize: 12.5, fontWeight: 600, minHeight: 36,
+                            opacity: submittingReject || !rejectReason.trim() ? 0.55 : 1,
+                          }}
+                        >
+                          {submittingReject ? "Đang gửi..." : "Xác nhận trả về"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -1910,7 +2023,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {deleteConfirm && (
         <ModalBackdrop onClose={() => setDeleteConfirm(null)}>
           <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg, textAlign: "center" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>⚠️</div>
+            <div style={{
+              width: 48, height: 48, borderRadius: 12, background: T.dangerLight, color: T.danger,
+              border: "1px solid #FECACA", display: "inline-flex", alignItems: "center", justifyContent: "center",
+              marginBottom: 14,
+            }}>
+              <Icons.AlertTriangle />
+            </div>
             <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, color: T.text }}>Xác nhận xóa</h3>
             <p style={{ margin: "0 0 20px", fontSize: 13, color: T.textSecondary }}>
               Bạn có chắc muốn xóa <strong>{deleteConfirm.title}</strong>? Hành động này không thể hoàn tác.

@@ -22,8 +22,8 @@
   --tms-success-soft: #ECFDF5;
   --tms-danger: #DC2626;
   --tms-danger-soft: #FEF2F2;
-  --tms-font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --tms-font-mono: "JetBrains Mono", monospace;
+  --tms-font-sans: var(--font-be-vietnam), "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --tms-font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
 }
 
 * {

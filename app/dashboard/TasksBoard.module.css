@@ -12,7 +12,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 1.5rem;
+  padding: 0.85rem 1.5rem;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   gap: 1rem;
@@ -20,8 +20,30 @@
   z-index: 10;
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.headerCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .headerText h1 {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: #0f172a;
   margin: 0;
@@ -30,8 +52,8 @@
 
 .headerText p {
   color: #64748b;
-  font-size: 0.84rem;
-  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  margin: 0.15rem 0 0;
   font-weight: 400;
 }
 
@@ -272,8 +294,8 @@
 .boardContainer {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  padding: 1.25rem 1.5rem;
+  gap: 12px;
+  padding: 16px 24px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -283,23 +305,24 @@
 /* iPad / Tablet Portrait & Landscape (769px – 1080px) */
 @media (max-width: 1080px) and (min-width: 769px) {
   .boardContainer {
-    grid-template-columns: repeat(3, minmax(210px, 1fr));
-    gap: 0.85rem;
-    padding: 1rem;
+    grid-template-columns: repeat(3, minmax(220px, 1fr));
+    gap: 12px;
+    padding: 14px;
     overflow-x: auto;
   }
   .header {
-    padding: 0.85rem 1rem;
+    padding: 0.75rem 1rem;
   }
 }
 
-/* ── Columns ── */
+/* ── Columns (Unified Rhythm with Group Project Kanban) ── */
 .column {
   display: flex;
   flex-direction: column;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
+  padding: 10px;
   overflow: hidden;
   transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   min-height: 240px;
@@ -322,9 +345,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  padding: 8px 10px;
+  margin-bottom: 10px;
   background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
 }
 
 .column_todo,
@@ -334,13 +359,13 @@
 }
 
 .columnHeader h2 {
-  font-size: 0.88rem;
+  font-size: 12.5px;
   font-weight: 600;
   color: #0f172a;
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 7px;
 }
 
 .columnDot {
@@ -355,21 +380,22 @@
   align-items: center;
   justify-content: center;
   min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  background: #f1f5f9;
+  height: 20px;
+  padding: 0 8px;
+  background: #f8fafc;
   color: #475569;
   border: 1px solid #e2e8f0;
-  font-weight: 600;
-  font-size: 0.75rem;
+  font-weight: 700;
+  font-size: 11px;
   border-radius: 999px;
+  font-variant-numeric: tabular-nums;
 }
 
 .cardsList {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.75rem;
+  gap: 8px;
+  padding: 0 2px 0 0;
   flex: 1;
   overflow-y: auto;
   scroll-behavior: smooth;

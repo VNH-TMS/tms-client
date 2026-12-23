@@ -260,7 +260,8 @@ function DashboardInner() {
       window.location.href = "/";
     } catch (error) {
       console.error("Logout failed:", error);
-      alert("Đăng xuất không thành công");
+      setJoinMessage("Không thể đăng xuất, vui lòng thử lại.");
+      setTimeout(() => setJoinMessage(null), 4000);
       setIsLoggingOut(false);
     }
   };
@@ -338,7 +339,7 @@ function DashboardInner() {
               <span className={styles.userAvatar} aria-hidden="true">
                 {userInitial}
               </span>
-              <span className={styles.userGreeting}>Xin chào, {userName}</span>
+              <span className={styles.userGreeting}>{userName}</span>
             </span>
             <NotificationBell />
             <ChatPanel userName={userName} />

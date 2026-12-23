@@ -400,8 +400,13 @@ export default function TasksBoard() {
       {/* Header */}
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <h1>Công việc cá nhân</h1>
-          <p>Kéo thả thẻ giữa các cột hoặc bấm chuyển nhanh trạng thái</p>
+          <div className={styles.titleRow}>
+            <h1>Công việc cá nhân</h1>
+            {!loading && tasks.length > 0 && (
+              <span className={styles.headerCount}>{tasks.length}</span>
+            )}
+          </div>
+          <p>Theo dõi tiến độ công việc hằng ngày theo từng trạng thái</p>
         </div>
         {/* Desktop & Tablet: header buttons */}
         <div className={styles.headerActions}>
@@ -516,15 +521,8 @@ export default function TasksBoard() {
             }
           </div>
 
-          {/* Mobile stats */}
-          <div className={styles.mobileStats}>
-            <span>Tổng: <strong>{tasks.length}</strong></span>
-            <span>•</span>
-            <span>{getStatusLabel(activeTab)}: <strong>{tasksByStatus[activeTab].length}</strong></span>
-          </div>
-
           {/* FAB */}
-          <button className={styles.fab} onClick={() => setShowCreateForm(true)} title="Tạo task mới">
+          <button className={styles.fab} onClick={() => setShowCreateForm(true)} title="Tạo công việc mới" aria-label="Tạo công việc mới">
             <span>+</span>
           </button>
         </>
@@ -564,16 +562,6 @@ export default function TasksBoard() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Desktop stats footer */}
-      {!loading && !isMobile && (
-        <div className={styles.statsBar}>
-          <span>Tổng cộng: <strong>{tasks.length}</strong></span>
-          <span>Cần làm: <strong>{todoTasks.length}</strong></span>
-          <span>Đang thực hiện: <strong>{processingTasks.length}</strong></span>
-          <span>Hoàn thành: <strong>{doneTasks.length}</strong></span>
         </div>
       )}
     </div>
