@@ -97,12 +97,16 @@ function LoginPage() {
     }
   }, []);
 
+  const isSuccessText =
+    banner.kind === "success" ||
+    /registration successful|đăng ký thành công/i.test(banner.message);
+
   const bannerClassName =
-    banner.kind === "success"
-      ? styles.successBanner
-      : banner.kind === "error"
-        ? styles.errorBanner
-        : styles.idleBanner;
+    banner.kind === "idle"
+      ? styles.idleBanner
+      : isSuccessText
+        ? styles.successBanner
+        : styles.errorBanner;
 
   return (
     <main className={styles.shell}>
@@ -175,7 +179,12 @@ function LoginPage() {
         <div className={styles.formShell}>
           {mode === "oauth" && banner.kind !== "idle" ? (
             <div className={bannerClassName} role="status" aria-live="polite">
-              {banner.message}
+              {isSuccessText ? (
+                <span className={styles.bannerIcon} aria-hidden="true">
+                  ✓
+                </span>
+              ) : null}
+              <span>{banner.message}</span>
             </div>
           ) : null}
 

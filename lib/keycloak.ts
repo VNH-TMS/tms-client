@@ -343,8 +343,9 @@ export async function registerKeycloakUser({
     // Create user via Admin API
     const createUserEndpoint = `${KEYCLOAK_URL}/admin/realms/${KEYCLOAK_REALM}/users`;
 
-    const [firstName = "", ...lastNameParts] = fullName.split(" ");
-    const lastName = lastNameParts.join(" ");
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    const firstName = parts[0] || username;
+    const lastName = parts.length > 1 ? parts.slice(1).join(" ") : firstName;
 
     const userData = {
       username,
