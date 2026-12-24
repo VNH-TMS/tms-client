@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useThemeLocale } from "../components/ThemeLocaleContext";
 
 interface SubtaskOption {
   id: string;
@@ -55,6 +56,7 @@ export default function ProjectProposalsDrawer({
   onClose,
   onChanged,
 }: ProjectProposalsDrawerProps) {
+  const { locale, t } = useThemeLocale();
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<"all" | "pending" | "approved" | "rejected">(
@@ -219,9 +221,9 @@ export default function ProjectProposalsDrawer({
           width: 460,
           maxWidth: "100vw",
           height: "100%",
-          background: "#FFFFFF",
-          borderLeft: "1px solid #E2E8F0",
-          boxShadow: "-12px 0 36px rgba(15, 23, 42, 0.14)",
+          background: "var(--tms-surface)",
+          borderLeft: "1px solid var(--tms-border)",
+          boxShadow: "var(--tms-shadow-lg)",
           display: "flex",
           flexDirection: "column",
         }}
@@ -240,7 +242,7 @@ export default function ProjectProposalsDrawer({
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <strong style={{ fontSize: 15, fontWeight: 700 }}>Đề xuất công việc</strong>
+              <strong style={{ fontSize: 15, fontWeight: 700 }}>{t("Đề xuất công việc", "Task Proposals")}</strong>
               {pendingCount > 0 && (
                 <span
                   style={{
@@ -253,12 +255,12 @@ export default function ProjectProposalsDrawer({
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {pendingCount} chờ duyệt
+                  {pendingCount} {t("chờ duyệt", "pending")}
                 </span>
               )}
             </div>
             <p style={{ margin: "2px 0 0", fontSize: 12, color: "#94A3B8" }}>
-              Dự án: {projectTitle}
+              {t("Dự án:", "Project:")} {projectTitle}
             </p>
           </div>
 
@@ -290,8 +292,8 @@ export default function ProjectProposalsDrawer({
         <div
           style={{
             padding: "10px 16px",
-            borderBottom: "1px solid #E2E8F0",
-            background: "#F8FAFC",
+            borderBottom: "1px solid var(--tms-border)",
+            background: "var(--tms-surface-subtle)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -302,10 +304,10 @@ export default function ProjectProposalsDrawer({
           <div style={{ display: "flex", gap: 4 }}>
             {(
               [
-                { id: "all", label: "Tất cả" },
-                { id: "pending", label: `Chờ duyệt (${pendingCount})` },
-                { id: "approved", label: "Đã duyệt" },
-                { id: "rejected", label: "Từ chối" },
+                { id: "all", label: t("Tất cả", "All") },
+                { id: "pending", label: `${t("Chờ duyệt", "Pending")} (${pendingCount})` },
+                { id: "approved", label: t("Đã duyệt", "Approved") },
+                { id: "rejected", label: t("Từ chối", "Rejected") },
               ] as const
             ).map((tab) => {
               const active = filterStatus === tab.id;
@@ -319,9 +321,9 @@ export default function ProjectProposalsDrawer({
                     borderRadius: 7,
                     fontSize: 11.5,
                     fontWeight: 600,
-                    border: `1px solid ${active ? "#0D9488" : "#E2E8F0"}`,
-                    background: active ? "#F0FDFA" : "#FFFFFF",
-                    color: active ? "#0F766E" : "#475569",
+                    border: `1px solid ${active ? "var(--tms-primary)" : "var(--tms-border)"}`,
+                    background: active ? "var(--tms-primary-soft)" : "var(--tms-surface)",
+                    color: active ? "var(--tms-primary-text)" : "var(--tms-text-secondary)",
                     cursor: "pointer",
                   }}
                 >
@@ -342,13 +344,13 @@ export default function ProjectProposalsDrawer({
               borderRadius: 7,
               fontSize: 12,
               fontWeight: 600,
-              border: `1px solid ${showForm ? "#CBD5E1" : "#0D9488"}`,
-              background: showForm ? "#FFFFFF" : "#0D9488",
-              color: showForm ? "#334155" : "#FFFFFF",
+              border: `1px solid ${showForm ? "var(--tms-border-strong)" : "#0D9488"}`,
+              background: showForm ? "var(--tms-surface)" : "#0D9488",
+              color: showForm ? "var(--tms-text-body)" : "#FFFFFF",
               cursor: "pointer",
             }}
           >
-            {showForm ? "Ẩn biểu mẫu" : "+ Đề xuất mới"}
+            {showForm ? t("Ẩn biểu mẫu", "Hide Form") : t("+ Đề xuất mới", "+ New Proposal")}
           </button>
         </div>
 
@@ -394,15 +396,15 @@ export default function ProjectProposalsDrawer({
               style={{
                 padding: 14,
                 borderRadius: 10,
-                border: "1px solid #99F6E4",
-                background: "#F8FAFC",
+                border: "1px solid var(--tms-primary-border)",
+                background: "var(--tms-surface-subtle)",
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
               }}
             >
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>
-                Gửi đề xuất công việc cho dự án &ldquo;{projectTitle}&rdquo;
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--tms-text)" }}>
+                {t("Gửi đề xuất công việc cho dự án", "Submit task proposal for project")} &ldquo;{projectTitle}&rdquo;
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -412,18 +414,18 @@ export default function ProjectProposalsDrawer({
                   style={{
                     padding: "8px 10px",
                     borderRadius: 8,
-                    border: `1.5px solid ${proposalType === "subtask" ? "#0D9488" : "#CBD5E1"}`,
-                    background: proposalType === "subtask" ? "#F0FDFA" : "#FFFFFF",
-                    color: proposalType === "subtask" ? "#0F766E" : "#334155",
+                    border: `1.5px solid ${proposalType === "subtask" ? "var(--tms-primary)" : "var(--tms-border-strong)"}`,
+                    background: proposalType === "subtask" ? "var(--tms-primary-soft)" : "var(--tms-surface)",
+                    color: proposalType === "subtask" ? "var(--tms-primary-text)" : "var(--tms-text-body)",
                     fontSize: 12,
                     fontWeight: 600,
                     cursor: "pointer",
                     textAlign: "left",
                   }}
                 >
-                  <div>Task chung mới</div>
-                  <div style={{ fontSize: 10.5, fontWeight: 400, color: "#64748B" }}>
-                    Thêm hạng mục vào dự án
+                  <div>{t("Task chung mới", "New Shared Task")}</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 400, color: "var(--tms-text-muted)" }}>
+                    {t("Thêm hạng mục vào dự án", "Add workstream to project")}
                   </div>
                 </button>
 
@@ -434,9 +436,9 @@ export default function ProjectProposalsDrawer({
                   style={{
                     padding: "8px 10px",
                     borderRadius: 8,
-                    border: `1.5px solid ${proposalType === "individual" ? "#0D9488" : "#CBD5E1"}`,
-                    background: proposalType === "individual" ? "#F0FDFA" : "#FFFFFF",
-                    color: proposalType === "individual" ? "#0F766E" : "#334155",
+                    border: `1.5px solid ${proposalType === "individual" ? "var(--tms-primary)" : "var(--tms-border-strong)"}`,
+                    background: proposalType === "individual" ? "var(--tms-primary-soft)" : "var(--tms-surface)",
+                    color: proposalType === "individual" ? "var(--tms-primary-text)" : "var(--tms-text-body)",
                     fontSize: 12,
                     fontWeight: 600,
                     cursor: subtasks.length === 0 ? "not-allowed" : "pointer",
@@ -444,17 +446,17 @@ export default function ProjectProposalsDrawer({
                     textAlign: "left",
                   }}
                 >
-                  <div>Task cá nhân mới</div>
-                  <div style={{ fontSize: 10.5, fontWeight: 400, color: "#64748B" }}>
-                    {subtasks.length === 0 ? "Cần có Task chung trước" : "Bạn sẽ nhận thực hiện"}
+                  <div>{t("Task cá nhân mới", "New Individual Task")}</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 400, color: "var(--tms-text-muted)" }}>
+                    {subtasks.length === 0 ? t("Cần có Task chung trước", "Requires a Shared Task first") : t("Bạn sẽ nhận thực hiện", "Assigned to you on approval")}
                   </div>
                 </button>
               </div>
 
               {proposalType === "individual" && (
                 <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                    Thuộc Task chung *
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--tms-text-body)", marginBottom: 4 }}>
+                    {t("Thuộc Task chung *", "Parent Shared Task *")}
                   </label>
                   <select
                     value={targetSubtaskId}
@@ -464,13 +466,14 @@ export default function ProjectProposalsDrawer({
                       width: "100%",
                       padding: "8px 10px",
                       borderRadius: 8,
-                      border: "1px solid #CBD5E1",
-                      background: "#FFFFFF",
+                      border: "1px solid var(--tms-border-strong)",
+                      background: "var(--tms-input-bg)",
+                      color: "var(--tms-text)",
                       fontSize: isMobile ? 16 : 13,
                       minHeight: 38,
                     }}
                   >
-                    <option value="">-- Chọn Task chung --</option>
+                    <option value="">{t("-- Chọn Task chung --", "-- Select Shared Task --")}</option>
                     {subtasks.map((st) => (
                       <option key={st.id} value={st.id}>
                         {st.title}
@@ -481,22 +484,23 @@ export default function ProjectProposalsDrawer({
               )}
 
               <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                  Tiêu đề công việc đề xuất *
+                <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--tms-text-body)", marginBottom: 4 }}>
+                  {t("Tiêu đề công việc đề xuất *", "Proposed Task Title *")}
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ví dụ: Tối ưu truy vấn báo cáo tháng"
+                  placeholder={t("Ví dụ: Tối ưu truy vấn báo cáo tháng", "e.g. Optimize monthly report queries")}
                   maxLength={255}
                   required
                   style={{
                     width: "100%",
                     padding: "8px 10px",
                     borderRadius: 8,
-                    border: "1px solid #CBD5E1",
-                    background: "#FFFFFF",
+                    border: "1px solid var(--tms-border-strong)",
+                    background: "var(--tms-input-bg)",
+                    color: "var(--tms-text)",
                     fontSize: isMobile ? 16 : 13,
                     minHeight: 38,
                   }}
@@ -504,20 +508,21 @@ export default function ProjectProposalsDrawer({
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                  Mô tả / Lý do đề xuất
+                <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--tms-text-body)", marginBottom: 4 }}>
+                  {t("Mô tả / Lý do đề xuất", "Description / Rationale")}
                 </label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nêu ngắn gọn phạm vi hoặc kết quả dự kiến..."
+                  placeholder={t("Nêu ngắn gọn phạm vi hoặc kết quả dự kiến...", "Briefly outline scope or expected deliverable...")}
                   rows={2}
                   style={{
                     width: "100%",
                     padding: "8px 10px",
                     borderRadius: 8,
-                    border: "1px solid #CBD5E1",
-                    background: "#FFFFFF",
+                    border: "1px solid var(--tms-border-strong)",
+                    background: "var(--tms-input-bg)",
+                    color: "var(--tms-text)",
                     fontSize: isMobile ? 16 : 13,
                     resize: "vertical",
                   }}
@@ -528,20 +533,20 @@ export default function ProjectProposalsDrawer({
                 style={{
                   padding: 10,
                   borderRadius: 8,
-                  background: "#FFFFFF",
-                  border: "1px solid #E2E8F0",
+                  background: "var(--tms-surface)",
+                  border: "1px solid var(--tms-border)",
                   display: "flex",
                   flexDirection: "column",
                   gap: 8,
                 }}
               >
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#0F172A" }}>
-                  Khung lịch trình dự kiến (tùy chọn)
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--tms-text)" }}>
+                  {t("Khung lịch trình dự kiến (tùy chọn)", "Proposed Schedule (optional)")}
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                   <div>
-                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 3 }}>
-                      Ngày bắt đầu
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--tms-text-secondary)", marginBottom: 3 }}>
+                      {t("Ngày bắt đầu", "Start Date")}
                     </label>
                     <input
                       type="date"
@@ -552,8 +557,9 @@ export default function ProjectProposalsDrawer({
                         width: "100%",
                         padding: "7px 9px",
                         borderRadius: 7,
-                        border: "1px solid #CBD5E1",
-                        background: "#FFFFFF",
+                        border: "1px solid var(--tms-border-strong)",
+                        background: "var(--tms-input-bg)",
+                        color: "var(--tms-text)",
                         fontSize: isMobile ? 16 : 12.5,
                         minHeight: 36,
                         boxSizing: "border-box",
@@ -561,8 +567,8 @@ export default function ProjectProposalsDrawer({
                     />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 3 }}>
-                      Ngày kết thúc (Deadline)
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--tms-text-secondary)", marginBottom: 3 }}>
+                      {t("Ngày kết thúc (Deadline)", "End Date (Deadline)")}
                     </label>
                     <input
                       type="date"
@@ -573,8 +579,9 @@ export default function ProjectProposalsDrawer({
                         width: "100%",
                         padding: "7px 9px",
                         borderRadius: 7,
-                        border: "1px solid #CBD5E1",
-                        background: "#FFFFFF",
+                        border: "1px solid var(--tms-border-strong)",
+                        background: "var(--tms-input-bg)",
+                        color: "var(--tms-text)",
                         fontSize: isMobile ? 16 : 12.5,
                         minHeight: 36,
                         boxSizing: "border-box",
@@ -591,15 +598,15 @@ export default function ProjectProposalsDrawer({
                   style={{
                     padding: "7px 12px",
                     borderRadius: 8,
-                    border: "1px solid #CBD5E1",
-                    background: "#FFFFFF",
-                    color: "#475569",
+                    border: "1px solid var(--tms-border-strong)",
+                    background: "var(--tms-surface)",
+                    color: "var(--tms-text-secondary)",
                     fontSize: 12.5,
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
                 >
-                  Đóng
+                  {t("Đóng", "Close")}
                 </button>
                 <button
                   type="submit"
@@ -616,7 +623,7 @@ export default function ProjectProposalsDrawer({
                     opacity: !title.trim() || submitting ? 0.6 : 1,
                   }}
                 >
-                  {submitting ? "Đang gửi..." : "Gửi đề xuất"}
+                  {submitting ? t("Đang gửi...", "Submitting...") : t("Gửi đề xuất", "Submit Proposal")}
                 </button>
               </div>
             </form>
@@ -651,10 +658,10 @@ export default function ProjectProposalsDrawer({
                 : null;
               const statusStyle =
                 item.status === "approved"
-                  ? { label: "Đã duyệt", bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+                  ? { label: t("Đã duyệt", "Approved"), bg: "var(--tms-success-soft)", color: "var(--tms-success-text)", border: "var(--tms-success-border)" }
                   : item.status === "rejected"
-                    ? { label: "Từ chối", bg: "#FEF2F2", color: "#B91C1C", border: "#FECACA" }
-                    : { label: "Chờ duyệt", bg: "#FFFBEB", color: "#B45309", border: "#FDE68A" };
+                    ? { label: t("Từ chối", "Rejected"), bg: "var(--tms-danger-soft)", color: "var(--tms-danger-text)", border: "var(--tms-danger-border)" }
+                    : { label: t("Chờ duyệt", "Pending"), bg: "var(--tms-warning-soft)", color: "var(--tms-warning-text)", border: "var(--tms-warning-border)" };
 
               return (
                 <article
@@ -662,15 +669,15 @@ export default function ProjectProposalsDrawer({
                   style={{
                     padding: 13,
                     borderRadius: 10,
-                    border: "1px solid #E2E8F0",
-                    background: "#FFFFFF",
+                    border: "1px solid var(--tms-border)",
+                    background: "var(--tms-surface-subtle)",
                     display: "flex",
                     flexDirection: "column",
                     gap: 8,
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: "#0F172A", lineHeight: 1.35 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--tms-text)", lineHeight: 1.35 }}>
                       {item.title}
                     </div>
                     <span
@@ -691,26 +698,26 @@ export default function ProjectProposalsDrawer({
                   </div>
 
                   {item.description && (
-                    <p style={{ margin: 0, fontSize: 12.5, color: "#475569", lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: 12.5, color: "var(--tms-text-secondary)", lineHeight: 1.5 }}>
                       {item.description}
                     </p>
                   )}
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 11.5, color: "#64748B" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 11.5, color: "var(--tms-text-muted)" }}>
                     <span
                       style={{
                         padding: "1px 7px",
                         borderRadius: 6,
-                        background: "#F1F5F9",
-                        color: "#334155",
+                        background: "var(--tms-surface-muted)",
+                        color: "var(--tms-text-body)",
                         fontWeight: 600,
                       }}
                     >
-                      {isSubtaskType ? "Task chung" : "Task cá nhân"}
+                      {isSubtaskType ? t("Task chung", "Shared Task") : t("Task cá nhân", "Individual Task")}
                     </span>
-                    {parentSubtask && <span>· Hạng mục: {parentSubtask.title}</span>}
-                    <span>· Đề xuất bởi <strong>{getUserLabel(item.proposedBy)}</strong></span>
-                    <span>· {new Date(item.createdAt).toLocaleDateString("vi-VN")}</span>
+                    {parentSubtask && <span>· {t("Hạng mục:", "Parent:")} {parentSubtask.title}</span>}
+                    <span>· {t("Đề xuất bởi", "By")} <strong>{getUserLabel(item.proposedBy)}</strong></span>
+                    <span>· {new Date(item.createdAt).toLocaleDateString(locale === "en" ? "en-GB" : "vi-VN")}</span>
                     {(item.startDate || item.dueDate) && (
                       <span
                         style={{

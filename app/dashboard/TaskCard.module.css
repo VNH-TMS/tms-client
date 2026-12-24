@@ -1,11 +1,11 @@
 .card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--tms-surface);
+  border: 1px solid var(--tms-border);
   border-radius: 10px;
   overflow: hidden;
   transition: border-color 150ms ease, box-shadow 150ms ease;
   position: relative;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: var(--tms-shadow-sm);
 }
 
 .card::before {
@@ -27,18 +27,18 @@
 }
 
 .done::before {
-  background: #059669;
+  background: #10b981;
 }
 
 .card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  border-color: var(--tms-border-strong);
+  box-shadow: var(--tms-shadow-md);
 }
 
 @media (hover: none) {
   .card:hover {
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-color: var(--tms-border);
+    box-shadow: var(--tms-shadow-sm);
   }
 }
 
@@ -58,7 +58,7 @@
 .title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--tms-text);
   margin: 0;
   line-height: 1.42;
   letter-spacing: -0.01em;
@@ -72,12 +72,12 @@
 }
 
 .done .title {
-  color: #475569;
+  color: var(--tms-text-secondary);
 }
 
 .time {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--tms-text-muted);
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
@@ -87,7 +87,7 @@
 
 .description {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--tms-text-secondary);
   margin: 6px 0 0;
   line-height: 1.48;
   display: -webkit-box;
@@ -102,8 +102,8 @@
   justify-content: space-between;
   gap: 6px;
   padding: 8px 12px 8px 15px;
-  border-top: 1px solid #f1f5f9;
-  background: #fcfdfe;
+  border-top: 1px solid var(--tms-border-subtle);
+  background: var(--tms-card-footer-bg);
   position: relative;
   z-index: 2;
 }
@@ -122,19 +122,19 @@
   padding: 4px 10px;
   font-size: 0.74rem;
   font-weight: 600;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--tms-border);
   border-radius: 6px;
-  background: #ffffff;
-  color: #475569;
+  background: var(--tms-surface);
+  color: var(--tms-text-secondary);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   min-height: 28px;
 }
 
 .actionBtn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--tms-surface-subtle);
+  border-color: var(--tms-border-strong);
+  color: var(--tms-text);
 }
 
 .actionBtn:disabled {
@@ -143,29 +143,27 @@
 }
 
 .action_processing {
-  color: #0f766e;
-  border-color: #99f6e4;
-  background: #f0fdfa;
+  color: var(--tms-primary-text);
+  border-color: var(--tms-primary-border);
+  background: var(--tms-primary-soft);
 }
 .action_processing:hover:not(:disabled) {
-  background: #ccfbf1;
-  border-color: #5eead4;
-  color: #115e59;
+  border-color: var(--tms-primary);
+  color: var(--tms-primary-text);
 }
 
 .action_done {
-  color: #047857;
-  border-color: #a7f3d0;
-  background: #ecfdf5;
+  color: var(--tms-success-text);
+  border-color: var(--tms-success-border);
+  background: var(--tms-success-soft);
 }
 .action_done:hover:not(:disabled) {
-  background: #d1fae5;
-  border-color: #6ee7b7;
-  color: #065f46;
+  border-color: var(--tms-success);
+  color: var(--tms-success-text);
 }
 
 .action_todo {
-  color: #475569;
+  color: var(--tms-text-secondary);
 }
 
 .actionIcon {
@@ -188,8 +186,8 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
-  color: #94a3b8;
-  opacity: 0.55;
+  color: var(--tms-text-muted);
+  opacity: 0.65;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
   flex-shrink: 0;
@@ -200,9 +198,9 @@
 }
 
 .deleteBtn:hover:not(:disabled) {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
+  background: var(--tms-danger-soft);
+  color: var(--tms-danger-text);
+  border-color: var(--tms-danger-border);
   opacity: 1;
 }
 
@@ -218,10 +216,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
+  background: var(--tms-danger-soft);
+  border: 1px solid var(--tms-danger-border);
   border-radius: 6px;
-  color: #dc2626;
+  color: var(--tms-danger-text);
   font-size: 0.73rem;
   font-weight: 700;
   cursor: pointer;

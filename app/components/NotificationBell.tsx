@@ -8,8 +8,15 @@ import {
   useNotificationSocket,
   type RealtimeNotification,
 } from '@/lib/hooks/useNotificationSocket';
+import { useThemeLocale } from './ThemeLocaleContext';
 
-function localizeNotification(n: TaskNotification): { title: string; message: string } {
+function localizeNotification(n: TaskNotification, locale: 'vi' | 'en'): { title: string; message: string } {
+  if (locale === 'en') {
+    return {
+      title: n.title || 'Task Notification',
+      message: n.message || '',
+    };
+  }
   let title = n.title || 'Thông báo công việc';
   let message = n.message || '';
   const titleMap: Record<string, string> = {
@@ -56,6 +63,7 @@ const BellIcon = ({ hasNew, isOpen }: { hasNew: boolean; isOpen: boolean }) => (
 );
 
 export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
+  const { locale, t } = useThemeLocale();
   const router = useRouter();
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [taskNotifications, setTaskNotifications] = useState<TaskNotification[]>([]);
@@ -307,10 +315,10 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     const m = Math.floor(diff / 60000);
     const h = Math.floor(diff / 3600000);
     const d = Math.floor(diff / 86400000);
-    if (m < 1) return 'Vừa xong';
-    if (m < 60) return `${m} phút trước`;
-    if (h < 24) return `${h} giờ trước`;
-    return `${d} ngày trước`;
+    if (m < 1) return t('Vừa xong', 'Just now');
+    if (m < 60) return `${m} ${t('phút trước', 'min ago')}`;
+    if (h < 24) return `${h} ${t('giờ trước', 'hr ago')}`;
+    return `${d} ${t('ngày trước', 'days ago')}`;
   };
 
   const handleToggle = () => {
@@ -378,10 +386,10 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
           minWidth: 38,
           minHeight: 38,
           padding: 0,
-          background: isOpen ? '#F0FDFA' : '#FFFFFF',
-          border: `1px solid ${isOpen ? '#99F6E4' : '#E2E8F0'}`,
+          background: isOpen ? 'var(--tms-primary-soft)' : 'var(--tms-surface)',
+          border: `1px solid ${isOpen ? 'var(--tms-primary-border)' : 'var(--tms-border)'}`,
           borderRadius: 8,
-          color: isOpen ? '#0F766E' : totalBadgeCount > 0 ? '#0D9488' : '#475569',
+          color: isOpen ? 'var(--tms-primary-text)' : totalBadgeCount > 0 ? 'var(--tms-primary)' : 'var(--tms-text-secondary)',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -390,16 +398,16 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
         }}
         onMouseEnter={(e) => {
           if (!isOpen && !isMobile) {
-            (e.currentTarget as HTMLButtonElement).style.color = '#0D9488';
-            (e.currentTarget as HTMLButtonElement).style.borderColor = '#99F6E4';
-            (e.currentTarget as HTMLButtonElement).style.background = '#F0FDFA';
+            (e.currentTarget as HTMLButtonElement).style.color = 'var(--tms-primary)';
+            (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--tms-primary-border)';
+            (e.currentTarget as HTMLButtonElement).style.background = 'var(--tms-primary-soft)';
           }
         }}
         onMouseLeave={(e) => {
           if (!isOpen && !isMobile) {
-            (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? '#0D9488' : '#475569';
-            (e.currentTarget as HTMLButtonElement).style.borderColor = '#E2E8F0';
-            (e.currentTarget as HTMLButtonElement).style.background = '#FFFFFF';
+            (e.currentTarget as HTMLButtonElement).style.color = totalBadgeCount > 0 ? 'var(--tms-primary)' : 'var(--tms-text-secondary)';
+            (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--tms-border)';
+            (e.currentTarget as HTMLButtonElement).style.background = 'var(--tms-surface)';
           }
         }}
       >
@@ -424,7 +432,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #ffffff',
+              border: '2px solid var(--tms-surface)',
               boxShadow: '0 1px 2px rgba(15,23,42,0.14)',
               lineHeight: 1,
               pointerEvents: 'none',
@@ -472,9 +480,9 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
               zIndex: 50,
               animation: 'slideDown 0.2s ease-out',
             }),
-            background: '#ffffff',
-            boxShadow: fullPage ? 'none' : '0 16px 40px rgba(15,23,42,0.12), 0 4px 12px rgba(15,23,42,0.06)',
-            border: fullPage ? 'none' : '1px solid #E2E8F0',
+            background: 'var(--tms-surface)',
+            boxShadow: fullPage ? 'none' : 'var(--tms-shadow-lg)',
+            border: fullPage ? 'none' : '1px solid var(--tms-border)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
@@ -521,7 +529,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   letterSpacing: '-0.01em',
                 }}
               >
-                Thông báo
+                {t('Thông báo', 'Notifications')}
               </span>
               {totalBadgeCount > 0 && (
                 <span
@@ -576,8 +584,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 style={{
                   flex: 1,
                   padding: '10px 16px',
-                  background: activeTab === 'invitations' ? '#ffffff' : 'rgba(255,255,255,0.12)',
-                  color: activeTab === 'invitations' ? '#0F172A' : '#CBD5E1',
+                  background: activeTab === 'invitations' ? 'var(--tms-surface)' : 'rgba(255,255,255,0.12)',
+                  color: activeTab === 'invitations' ? 'var(--tms-text)' : '#CBD5E1',
                   border: 'none',
                   borderRadius: '8px 8px 0 0',
                   fontSize: 13,
@@ -590,7 +598,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   gap: 6,
                 }}
               >
-                Lời mời
+                {t('Lời mời', 'Invitations')}
                 {pendingInvitationCount > 0 && (
                   <span
                     style={{
@@ -611,8 +619,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 style={{
                   flex: 1,
                   padding: '10px 16px',
-                  background: activeTab === 'tasks' ? '#ffffff' : 'rgba(255,255,255,0.12)',
-                  color: activeTab === 'tasks' ? '#0F172A' : '#CBD5E1',
+                  background: activeTab === 'tasks' ? 'var(--tms-surface)' : 'rgba(255,255,255,0.12)',
+                  color: activeTab === 'tasks' ? 'var(--tms-text)' : '#CBD5E1',
                   border: 'none',
                   borderRadius: '8px 8px 0 0',
                   fontSize: 13,
@@ -625,7 +633,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   gap: 6,
                 }}
               >
-                Công việc
+                {t('Công việc', 'Tasks')}
                 {unreadTaskCount > 0 && (
                   <span
                     style={{
@@ -664,9 +672,9 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     }}
                   >
                     <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🎉</div>
-                    <p style={{ margin: 0, fontWeight: 600 }}>Chưa có lời mời nào</p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>{t('Chưa có lời mời nào', 'No invitations yet')}</p>
                     <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
-                      Lời mời tham gia nhóm sẽ xuất hiện tại đây
+                      {t('Lời mời tham gia nhóm sẽ xuất hiện tại đây', 'Group invitations will appear here')}
                     </p>
                   </div>
                 ) : (
@@ -677,12 +685,12 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     padding: '16px 20px',
                     borderBottom:
                       idx < Math.min(invitations.length, 5) - 1
-                        ? '1px solid #E2E8F0'
+                        ? '1px solid var(--tms-border)'
                         : 'none',
                     background:
                       invitation.status === 'pending' 
-                        ? '#F0FDFA' 
-                        : '#ffffff',
+                        ? 'var(--tms-primary-soft)' 
+                        : 'var(--tms-surface)',
                     transition: 'background 0.15s',
                   }}
                 >
@@ -701,7 +709,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           margin: 0,
                           fontWeight: 700,
                           fontSize: 14,
-                          color: '#1E293B',
+                          color: 'var(--tms-text)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -788,7 +796,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           }
                         }}
                       >
-                        ✓ Chấp nhận
+                        ✓ {t('Chấp nhận', 'Accept')}
                       </button>
                       <button
                         onClick={() => handleReject(invitation.id)}
@@ -799,7 +807,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           minHeight: isMobile ? 44 : 36,
                           fontSize: isMobile ? 16 : 13,
                           fontWeight: 600,
-                          background: '#ffffff',
+                          background: 'var(--tms-surface)',
                           color: '#EF4444',
                           border: '1.5px solid #EF4444',
                           borderRadius: 8,
@@ -809,16 +817,16 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         }}
                         onMouseEnter={(e) => {
                           if (!loading && !isMobile) {
-                            (e.currentTarget as HTMLButtonElement).style.background = '#FEF2F2';
+                            (e.currentTarget as HTMLButtonElement).style.background = 'var(--tms-danger-soft)';
                           }
                         }}
                         onMouseLeave={(e) => {
                           if (!loading && !isMobile) {
-                            (e.currentTarget as HTMLButtonElement).style.background = '#ffffff';
+                            (e.currentTarget as HTMLButtonElement).style.background = 'var(--tms-surface)';
                           }
                         }}
                       >
-                        ✕ Từ chối
+                        ✕ {t('Từ chối', 'Decline')}
                       </button>
                     </div>
                   ) : (
@@ -840,7 +848,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         letterSpacing: '0.5px',
                       }}
                     >
-                      {invitation.status === 'accepted' ? '✓ Đã chấp nhận' : 'Đã từ chối'}
+                      {invitation.status === 'accepted' ? t('✓ Đã chấp nhận', '✓ Accepted') : t('Đã từ chối', 'Declined')}
                     </span>
                   )}
                 </div>
@@ -853,12 +861,12 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
             {activeTab === 'tasks' && (
               <>
                 {unreadTaskCount > 0 && taskNotifications.length > 0 && (
-                  <div style={{ padding: '8px 20px', textAlign: 'right', borderBottom: '1px solid #E2E8F0' }}>
+                  <div style={{ padding: '8px 20px', textAlign: 'right', borderBottom: '1px solid var(--tms-border)' }}>
                     <button
                       onClick={handleMarkAllTasksAsRead}
-                      style={{ border: 'none', background: 'transparent', color: '#0D9488', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+                      style={{ border: 'none', background: 'transparent', color: 'var(--tms-primary)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
                     >
-                      ✓ Đánh dấu tất cả đã đọc
+                      ✓ {t('Đánh dấu tất cả đã đọc', 'Mark all as read')}
                     </button>
                   </div>
                 )}
@@ -867,19 +875,19 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     style={{
                       padding: '48px 20px',
                       textAlign: 'center',
-                      color: '#94A3B8',
+                      color: 'var(--tms-text-muted)',
                       fontSize: 14,
                     }}
                   >
                     <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🔔</div>
-                    <p style={{ margin: 0, fontWeight: 600 }}>Chưa có thông báo nào</p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>{t('Chưa có thông báo nào', 'No notifications yet')}</p>
                     <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
-                      Tất cả thông báo sẽ xuất hiện tại đây
+                      {t('Tất cả thông báo sẽ xuất hiện tại đây', 'All notifications will appear here')}
                     </p>
                   </div>
                 ) : (
                   taskNotifications.slice(0, 10).map((notification, idx) => {
-                    const localized = localizeNotification(notification);
+                    const localized = localizeNotification(notification, locale);
                     return (
                     <div
                       key={notification.id}
@@ -888,21 +896,21 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         padding: '16px 20px',
                         borderBottom:
                           idx < Math.min(taskNotifications.length, 10) - 1
-                            ? '1px solid #E2E8F0'
+                            ? '1px solid var(--tms-border)'
                             : 'none',
                         background: !notification.isRead
-                          ? '#F0FDFA'
-                          : '#ffffff',
+                          ? 'var(--tms-primary-soft)'
+                          : 'var(--tms-surface)',
                         cursor: 'pointer',
                         transition: 'background 0.15s',
                       }}
                       onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLDivElement).style.background = '#F8FAFC';
+                        (e.currentTarget as HTMLDivElement).style.background = 'var(--tms-surface-subtle)';
                       }}
                       onMouseLeave={(e) => {
                         (e.currentTarget as HTMLDivElement).style.background = !notification.isRead
-                          ? '#F0FDFA'
-                          : '#ffffff';
+                          ? 'var(--tms-primary-soft)'
+                          : 'var(--tms-surface)';
                       }}
                     >
                       <div
@@ -932,7 +940,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                                 margin: 0,
                                 fontWeight: notification.isRead ? 600 : 700,
                                 fontSize: 14,
-                                color: notification.isRead ? '#475569' : '#1E293B',
+                                color: notification.isRead ? 'var(--tms-text-secondary)' : 'var(--tms-text)',
                                 flex: 1,
                                 minWidth: 0,
                               }}

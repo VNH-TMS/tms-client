@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createSubtask } from "@/lib/services/hierarchyService";
+import { useThemeLocale } from "../components/ThemeLocaleContext";
 import styles from "./GroupDetailModal.module.css";
 
 interface CreateSubtaskModalProps {
@@ -15,6 +16,7 @@ export default function CreateSubtaskModal({
   onClose,
   onSuccess,
 }: CreateSubtaskModalProps) {
+  const { t } = useThemeLocale();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [requiresEvidence, setRequiresEvidence] = useState(false);
@@ -36,7 +38,12 @@ export default function CreateSubtaskModal({
     if (!title.trim()) return;
 
     if (startDate && dueDate && dueDate < startDate) {
-      setError("Ngày kết thúc (deadline) không được nhỏ hơn ngày bắt đầu");
+      setError(
+        t(
+          "Ngày kết thúc (deadline) không được nhỏ hơn ngày bắt đầu",
+          "End date (deadline) cannot be earlier than start date",
+        ),
+      );
       return;
     }
 
@@ -48,13 +55,19 @@ export default function CreateSubtaskModal({
         title: title.trim(),
         description: description.trim() || undefined,
         requiresEvidence,
-        startDate: startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined,
-        dueDate: dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined,
+        startDate: startDate
+          ? new Date(`${startDate}T00:00:00`).toISOString()
+          : undefined,
+        dueDate: dueDate
+          ? new Date(`${dueDate}T23:59:59`).toISOString()
+          : undefined,
       });
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Không thể tạo Task chung");
+      setError(
+        err.message || t("Không thể tạo Task chung", "Unable to create shared task"),
+      );
     } finally {
       setLoading(false);
     }
@@ -63,12 +76,12 @@ export default function CreateSubtaskModal({
   const inputStyle: React.CSSProperties = {
     width: "100%",
     padding: isMobile ? "12px" : "10px 12px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--tms-border-strong)",
     borderRadius: "8px",
     fontSize: isMobile ? "16px" : "14px",
     boxSizing: "border-box",
-    color: "#0f172a",
-    background: "#ffffff",
+    color: "var(--tms-text)",
+    background: "var(--tms-input-bg)",
     outline: "none",
     fontFamily: "inherit",
   };
@@ -82,10 +95,20 @@ export default function CreateSubtaskModal({
       >
         <div className={styles.modalHeader}>
           <div className={styles.modalTitle}>
-            <h2>Tạo Task chung mới</h2>
-            <p>Phân chia giai đoạn hoặc hạng mục lớn cho dự án</p>
+            <h2>{t("Tạo Task chung mới", "Create Shared Task")}</h2>
+            <p>
+              {t(
+                "Phân chia giai đoạn hoặc hạng mục lớn cho dự án",
+                "Organize phases or major workstreams within the project",
+              )}
+            </p>
           </div>
-          <button type="button" onClick={onClose} className={styles.closeBtn} aria-label="Đóng">
+          <button
+            type="button"
+            onClick={onClose}
+            className={styles.closeBtn}
+            aria-label={t("Đóng", "Close")}
+          >
             ✕
           </button>
         </div>
@@ -100,16 +123,19 @@ export default function CreateSubtaskModal({
                 marginBottom: "6px",
                 fontWeight: 600,
                 fontSize: "13px",
-                color: "#334155",
+                color: "var(--tms-text-body)",
               }}
             >
-              Tiêu đề hạng mục *
+              {t("Tiêu đề hạng mục *", "Shared Task Title *")}
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="VD: Thiết kế giao diện trang chủ"
+              placeholder={t(
+                "VD: Thiết kế giao diện trang chủ",
+                "e.g. Homepage UI Design",
+              )}
               required
               maxLength={255}
               autoFocus
@@ -124,15 +150,18 @@ export default function CreateSubtaskModal({
                 marginBottom: "6px",
                 fontWeight: 600,
                 fontSize: "13px",
-                color: "#334155",
+                color: "var(--tms-text-body)",
               }}
             >
-              Mô tả chi tiết
+              {t("Mô tả chi tiết", "Description")}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ghi chú yêu cầu, phạm vi hoặc tiêu chí nghiệm thu..."
+              placeholder={t(
+                "Ghi chú yêu cầu, phạm vi hoặc tiêu chí nghiệm thu...",
+                "Notes on requirements, scope, or acceptance criteria...",
+              )}
               rows={3}
               style={{
                 ...inputStyle,
@@ -163,19 +192,31 @@ export default function CreateSubtaskModal({
                   accentColor: "#0d9488",
                 }}
               />
-              <span style={{ fontSize: isMobile ? "15px" : "13.5px", fontWeight: 500, color: "#0f172a" }}>
-                Yêu cầu nộp minh chứng cho các công việc con
+              <span
+                style={{
+                  fontSize: isMobile ? "15px" : "13.5px",
+                  fontWeight: 500,
+                  color: "var(--tms-text)",
+                }}
+              >
+                {t(
+                  "Yêu cầu nộp minh chứng cho các công việc con",
+                  "Require proof evidence for child tasks",
+                )}
               </span>
             </label>
             <p
               style={{
                 fontSize: "12px",
-                color: "#64748b",
+                color: "var(--tms-text-muted)",
                 marginTop: "4px",
                 marginLeft: isMobile ? "34px" : "27px",
               }}
             >
-              Thành viên cần đính kèm hình ảnh kết quả trước khi gửi duyệt hoàn thành.
+              {t(
+                "Thành viên cần đính kèm hình ảnh kết quả trước khi gửi duyệt hoàn thành.",
+                "Members must attach proof images before submitting tasks for approval.",
+              )}
             </p>
           </div>
 
@@ -184,12 +225,22 @@ export default function CreateSubtaskModal({
               marginBottom: "20px",
               padding: "12px",
               borderRadius: "10px",
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
+              background: "var(--tms-surface-subtle)",
+              border: "1px solid var(--tms-border)",
             }}
           >
-            <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a", marginBottom: "8px" }}>
-              Khung lịch trình hạng mục (tùy chọn)
+            <div
+              style={{
+                fontSize: "12.5px",
+                fontWeight: 700,
+                color: "var(--tms-text)",
+                marginBottom: "8px",
+              }}
+            >
+              {t(
+                "Khung lịch trình hạng mục (tùy chọn)",
+                "Shared Task Schedule (optional)",
+              )}
             </div>
             <div
               style={{
@@ -199,8 +250,16 @@ export default function CreateSubtaskModal({
               }}
             >
               <div>
-                <label style={{ display: "block", fontSize: "11.5px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>
-                  Ngày bắt đầu
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "11.5px",
+                    fontWeight: 600,
+                    color: "var(--tms-text-secondary)",
+                    marginBottom: "4px",
+                  }}
+                >
+                  {t("Ngày bắt đầu", "Start Date")}
                 </label>
                 <input
                   type="date"
@@ -211,8 +270,16 @@ export default function CreateSubtaskModal({
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11.5px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>
-                  Ngày kết thúc (Deadline)
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "11.5px",
+                    fontWeight: 600,
+                    color: "var(--tms-text-secondary)",
+                    marginBottom: "4px",
+                  }}
+                >
+                  {t("Ngày kết thúc (Deadline)", "End Date (Deadline)")}
                 </label>
                 <input
                   type="date"
@@ -233,14 +300,16 @@ export default function CreateSubtaskModal({
               className={styles.editBtn}
               style={{ flex: "unset" }}
             >
-              Hủy
+              {t("Hủy", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={loading || !title.trim()}
               className={styles.addMemberBtn}
             >
-              {loading ? "Đang tạo..." : "Tạo Task chung"}
+              {loading
+                ? t("Đang tạo...", "Creating...")
+                : t("Tạo Task chung", "Create Shared Task")}
             </button>
           </div>
         </form>

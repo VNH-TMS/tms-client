@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useThemeLocale } from "./ThemeLocaleContext";
 import styles from "../page.module.css";
 
 interface RegisterFormProps {
@@ -9,7 +10,12 @@ interface RegisterFormProps {
   onSwitchToLogin?: () => void;
 }
 
-export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: RegisterFormProps) {
+export default function RegisterForm({
+  onSuccess,
+  onError,
+  onSwitchToLogin,
+}: RegisterFormProps) {
+  const { t } = useThemeLocale();
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -41,24 +47,32 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
       const data = await response.json();
 
       if (!response.ok) {
-        const errorMessage = data.message || "Đăng ký không thành công";
+        const errorMessage =
+          data.message || t("Đăng ký không thành công", "Registration failed");
         setError(errorMessage);
         if (onError) onError(errorMessage);
         return;
       }
 
-      // Success
       if (data.autoLogin) {
-        // User was auto-logged in, redirect to dashboard
         if (onSuccess) onSuccess();
         window.location.href = "/?success=Registration%20successful";
       } else {
-        // User needs to log in manually
         if (onSwitchToLogin) onSwitchToLogin();
-        if (onError) onError("Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.");
+        if (onError) {
+          onError(
+            t(
+              "Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.",
+              "Registration successful! Please sign in with your new account.",
+            ),
+          );
+        }
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Lỗi kết nối mạng";
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : t("Lỗi kết nối mạng", "Network connection error");
       setError(errorMessage);
       if (onError) onError(errorMessage);
     } finally {
@@ -68,20 +82,22 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
   return (
     <form onSubmit={handleSubmit} className={styles.registerForm}>
-      <h2 className={styles.formTitle}>Tạo tài khoản mới</h2>
+      <h2 className={styles.formTitle}>
+        {t("Tạo tài khoản mới", "Create a new account")}
+      </h2>
 
       {error && <div className={styles.formError}>{error}</div>}
 
       <div className={styles.formGroup}>
         <label htmlFor="fullName" className={styles.formLabel}>
-          Họ và tên
+          {t("Họ và tên", "Full Name")}
         </label>
         <input
           id="fullName"
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="Nguyễn Văn An"
+          placeholder={t("Nguyễn Văn An", "John Doe")}
           className={styles.formInput}
           required
           disabled={loading}
@@ -90,14 +106,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="username" className={styles.formLabel}>
-          Tên đăng nhập
+          {t("Tên đăng nhập", "Username")}
         </label>
         <input
           id="username"
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="nguyenvanan"
+          placeholder={t("nguyenvanan", "johndoe")}
           className={styles.formInput}
           required
           disabled={loading}
@@ -106,14 +122,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="email" className={styles.formLabel}>
-          Email công việc
+          {t("Email công việc", "Work Email")}
         </label>
         <input
           id="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="ten@congty.vn"
+          placeholder={t("ten@congty.vn", "name@company.com")}
           className={styles.formInput}
           required
           disabled={loading}
@@ -122,14 +138,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="password" className={styles.formLabel}>
-          Mật khẩu (tối thiểu 8 ký tự)
+          {t("Mật khẩu (tối thiểu 8 ký tự)", "Password (min 8 characters)")}
         </label>
         <input
           id="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Tối thiểu 8 ký tự"
+          placeholder={t("Tối thiểu 8 ký tự", "Minimum 8 characters")}
           className={styles.formInput}
           required
           disabled={loading}
@@ -139,14 +155,14 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
 
       <div className={styles.formGroup}>
         <label htmlFor="passwordConfirm" className={styles.formLabel}>
-          Xác nhận mật khẩu
+          {t("Xác nhận mật khẩu", "Confirm Password")}
         </label>
         <input
           id="passwordConfirm"
           type="password"
           value={passwordConfirm}
           onChange={(e) => setPasswordConfirm(e.target.value)}
-          placeholder="Nhập lại mật khẩu"
+          placeholder={t("Nhập lại mật khẩu", "Re-enter password")}
           className={styles.formInput}
           required
           disabled={loading}
@@ -155,7 +171,9 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
       </div>
 
       <button type="submit" className={styles.primaryButton} disabled={loading}>
-        {loading ? "Đang xử lý..." : "Tạo tài khoản"}
+        {loading
+          ? t("Đang xử lý...", "Processing...")
+          : t("Tạo tài khoản", "Create Account")}
       </button>
 
       <button
@@ -165,7 +183,7 @@ export default function RegisterForm({ onSuccess, onError, onSwitchToLogin }: Re
         disabled={loading}
         style={{ marginTop: "0.5rem" }}
       >
-        Đã có tài khoản? Quay lại đăng nhập
+        {t("Đã có tài khoản? Quay lại đăng nhập", "Already have an account? Back to sign in")}
       </button>
     </form>
   );

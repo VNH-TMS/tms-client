@@ -20,10 +20,10 @@
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--tms-border);
   border-radius: 8px;
-  color: #475569;
-  background: #ffffff;
+  color: var(--tms-text-secondary);
+  background: var(--tms-surface);
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
@@ -40,12 +40,11 @@
 
 .toggle:hover,
 .toggleActive {
-  color: #0f766e;
-  background: #f0fdfa;
-  border-color: #99f6e4;
+  color: var(--tms-primary-text);
+  background: var(--tms-primary-soft);
+  border-color: var(--tms-primary-border);
 }
 
-/* Crisp SaaS unread count badge on top-bar icon */
 .toggleBadge,
 .badge {
   position: absolute;
@@ -63,7 +62,7 @@
   font-variant-numeric: tabular-nums;
   color: #ffffff;
   background: #ef4444;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--tms-surface);
   line-height: 1;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
   pointer-events: none;
@@ -74,7 +73,7 @@
   inset: 0;
   z-index: 940;
   border: 0;
-  background: rgba(15, 23, 42, 0.24);
+  background: rgba(2, 6, 23, 0.42);
   backdrop-filter: blur(2px);
   cursor: default;
   pointer-events: auto;
@@ -90,9 +89,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-left: 1px solid #e2e8f0;
-  background: #ffffff;
-  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.14);
+  border-left: 1px solid var(--tms-border);
+  background: var(--tms-surface);
+  box-shadow: -12px 0 36px rgba(2, 6, 23, 0.3);
   pointer-events: auto;
 }
 
@@ -164,7 +163,6 @@
   background: #f59e0b;
 }
 
-/* Perfectly centered square icon buttons in header (Close X & Back Arrow) */
 .headerIconBtn {
   width: 34px;
   height: 34px;
@@ -201,8 +199,8 @@
 
 .roomList {
   overflow-y: auto;
-  border-right: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-right: 1px solid var(--tms-border);
+  background: var(--tms-surface-subtle);
 }
 
 .room,
@@ -213,7 +211,7 @@
   width: 100%;
   overflow: hidden;
   border: 0;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--tms-border-subtle);
   border-left: 3px solid transparent;
   padding: 12px 14px;
   text-align: left;
@@ -226,20 +224,20 @@
 }
 
 .room:hover {
-  background: #f1f5f9;
+  background: var(--tms-surface-muted);
 }
 
 .roomActive {
-  background: #f0fdfa;
-  border-left-color: #0d9488;
+  background: var(--tms-primary-soft);
+  border-left-color: var(--tms-primary);
 }
 
 .roomAvatar {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--tms-surface-muted);
+  color: var(--tms-text-body);
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;
@@ -249,8 +247,9 @@
 }
 
 .roomActive .roomAvatar {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--tms-primary-soft);
+  border: 1px solid var(--tms-primary-border);
+  color: var(--tms-primary-text);
 }
 
 .roomBody {
@@ -269,7 +268,7 @@
 .roomHeader strong {
   font-size: 13.5px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--tms-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -283,18 +282,17 @@
 .roomBody > span {
   display: block;
   font-size: 12px;
-  color: #64748b;
+  color: var(--tms-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .roomPreviewUnread {
-  color: #0f172a !important;
+  color: var(--tms-text) !important;
   font-weight: 600;
 }
 
-/* Crisp flat pill unread badge inside room list (no blurry white border or glow) */
 .roomBadge {
   flex-shrink: 0;
   display: inline-flex;
@@ -316,7 +314,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #ffffff;
+  background: var(--tms-surface);
 }
 
 .conversationHeader {
@@ -325,26 +323,26 @@
   align-items: center;
   justify-content: space-between;
   padding: 11px 16px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tms-border);
+  background: var(--tms-surface);
 }
 
 .conversationHeader strong {
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--tms-text);
 }
 
 .conversationHeader span {
   font-size: 12px;
-  color: #64748b;
+  color: var(--tms-text-muted);
 }
 
 .messages {
   flex: 1;
   overflow-y: auto;
   padding: 16px;
-  background: #ffffff;
+  background: var(--tms-surface);
 }
 
 .messageRow {
@@ -369,8 +367,8 @@
 }
 
 .message {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--tms-surface-muted);
+  color: var(--tms-text);
   border-bottom-left-radius: 4px;
 }
 
@@ -385,7 +383,7 @@
   font-size: 11.5px;
   font-weight: 600;
   margin-bottom: 2px;
-  color: #0f766e;
+  color: var(--tms-primary-text);
 }
 
 .message p,
@@ -408,7 +406,7 @@
   display: block;
   text-align: right;
   font-size: 11px;
-  color: #64748b;
+  color: var(--tms-text-muted);
   margin: -2px 0 8px;
   padding-right: 2px;
   font-weight: 500;
@@ -418,26 +416,27 @@
   flex-shrink: 0;
   display: flex;
   gap: 8px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--tms-border);
   padding: 12px;
-  background: #ffffff;
+  background: var(--tms-surface);
 }
 
 .composer input {
   min-width: 0;
   flex: 1;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--tms-border-strong);
   border-radius: 8px;
   padding: 9px 12px;
   font-size: 14px;
-  color: #0f172a;
+  background: var(--tms-input-bg);
+  color: var(--tms-text);
   outline: none;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .composer input:focus {
-  border-color: #0d9488;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+  border-color: var(--tms-primary);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
 }
 
 .composer button {
@@ -465,22 +464,22 @@
 .error,
 .typing {
   padding: 14px;
-  color: #64748b;
+  color: var(--tms-text-muted);
   font-size: 13px;
   text-align: center;
 }
 
 .error {
   margin: 0;
-  color: #b91c1c;
-  background: #fef2f2;
-  border-bottom: 1px solid #fecaca;
+  color: var(--tms-danger-text);
+  background: var(--tms-danger-soft);
+  border-bottom: 1px solid var(--tms-danger-border);
 }
 
 .typing {
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--tms-text-muted);
 }
 
 @media (max-width: 1024px) {
@@ -515,7 +514,7 @@
 
   .fullPage .roomList {
     border-right: 0;
-    background: #ffffff;
+    background: var(--tms-surface);
   }
 
   .fullPage .room,
@@ -526,7 +525,7 @@
   .fullPage .conversation {
     display: flex;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--tms-surface);
   }
 
   .fullPage .mobileHidden {

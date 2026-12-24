@@ -7,6 +7,7 @@ import {
   importGroupTasks,
   BulkImportResult,
 } from "@/lib/services/hierarchyService";
+import { useThemeLocale } from "../components/ThemeLocaleContext";
 
 interface ImportTasksModalProps {
   onClose: () => void;
@@ -16,18 +17,19 @@ interface ImportTasksModalProps {
 }
 
 const T = {
-  bg: "#F8FAFC", surface: "#FFFFFF", primary: "#0D9488",
-  primaryLight: "#F0FDFA", primaryDark: "#0F766E",
-  success: "#059669", successLight: "#ECFDF5",
-  warning: "#D97706", warningLight: "#FFFBEB",
-  danger: "#DC2626", dangerLight: "#FEF2F2",
-  text: "#0F172A", textSecondary: "#475569", textMuted: "#94A3B8",
-  border: "#E2E8F0", borderLight: "#F1F5F9",
-  shadowLg: "0 20px 48px rgba(15,23,42,0.16)",
+  bg: "var(--tms-surface-subtle)", surface: "var(--tms-surface)", primary: "#0D9488",
+  primaryLight: "var(--tms-primary-soft)", primaryDark: "#0F766E",
+  success: "var(--tms-success)", successLight: "var(--tms-success-soft)",
+  warning: "var(--tms-warning)", warningLight: "var(--tms-warning-soft)",
+  danger: "var(--tms-danger)", dangerLight: "var(--tms-danger-soft)",
+  text: "var(--tms-text)", textSecondary: "var(--tms-text-secondary)", textMuted: "var(--tms-text-muted)",
+  border: "var(--tms-border)", borderLight: "var(--tms-border-subtle)",
+  shadowLg: "var(--tms-shadow-lg)",
   radius: 12, radiusSm: 8,
 };
 
 export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, currentGroupName }: ImportTasksModalProps) {
+  const { t } = useThemeLocale();
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
       justifyContent: "center", zIndex: 1000, padding: isMobile ? 8 : 16,
     }}>
       <div onClick={(e) => e.stopPropagation()} style={{
-        background: T.surface, borderRadius: T.radius, boxShadow: T.shadowLg,
+        background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radius, boxShadow: T.shadowLg,
         width: "100%", maxWidth: isMobile ? "100%" : 720,
         maxHeight: isMobile ? "95vh" : "85vh",
         display: "flex", flexDirection: "column", overflow: "hidden",
@@ -160,10 +162,10 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
         }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>
-              {"Nhập công việc từ Excel"}
+              {t("Nhập công việc từ Excel", "Import Tasks from Excel")}
             </h2>
             <p style={{ margin: "4px 0 0", fontSize: 12, color: T.textSecondary }}>
-              {"Tạo hàng loạt Task chung & Task cá nhân từ file Excel"}
+              {t("Tạo hàng loạt Task chung & Task cá nhân từ file Excel", "Bulk create Shared Tasks & Individual Tasks from an Excel spreadsheet")}
             </p>
           </div>
           <button onClick={onClose} style={{

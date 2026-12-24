@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import RegisterForm from "./components/RegisterForm";
+import {
+  ThemeLocaleControls,
+  useThemeLocale,
+} from "./components/ThemeLocaleContext";
 import styles from "./page.module.css";
 
 type Banner = {
@@ -11,34 +15,9 @@ type Banner = {
 
 type LoginMode = "oauth" | "register";
 
-const features = [
-  {
-    title: "Bảng Kanban trực quan",
-    description: "Theo dõi tiến độ từng đầu việc theo trạng thái, kéo thả linh hoạt giữa các cột.",
-  },
-  {
-    title: "Quy trình duyệt & minh chứng",
-    description: "Nộp kết quả kèm minh chứng, trưởng nhóm phê duyệt hoặc yêu cầu chỉnh sửa rõ ràng.",
-  },
-  {
-    title: "Nhập liệu Excel hàng loạt",
-    description: "Tạo nhanh hàng loạt công việc từ tệp Excel, tiết kiệm thời gian lập kế hoạch.",
-  },
-];
-
-const stats = [
-  { value: "3 tầng", label: "Phân cấp dự án rõ ràng" },
-  { value: "Realtime", label: "Thông báo & trò chuyện tức thì" },
-  { value: "SSO", label: "Đăng nhập bảo mật tập trung" },
-];
-
 async function startAuthFlow(action: "login" | "register") {
   try {
-    console.log(`Starting auth flow with action: ${action}`);
-
     const response = await fetch(`/api/auth/start?action=${action}`);
-    console.log(`Auth start response status: ${response.status}`);
-
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`Auth start failed with status ${response.status}: ${errorText}`);
@@ -46,14 +25,10 @@ async function startAuthFlow(action: "login" | "register") {
     }
 
     const data = await response.json();
-    console.log("Auth start response:", data);
-
     if (!data.authUrl) {
-      console.error("No authUrl in response", data);
       throw new Error("Invalid response from auth start endpoint");
     }
 
-    console.log(`Redirecting to: ${data.authUrl}`);
     window.location.href = data.authUrl;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Authentication error";
@@ -62,21 +37,52 @@ async function startAuthFlow(action: "login" | "register") {
   }
 }
 
-function isAuthenticated(): boolean {
-  if (typeof document === "undefined") return false;
-  const cookies = document.cookie.split("; ");
-  const hasAccessToken = cookies.some((cookie) => cookie.startsWith("tms_access_token="));
-  const hasIdToken = cookies.some((cookie) => cookie.startsWith("tms_id_token="));
-  return hasAccessToken && hasIdToken;
-}
-
 function LoginPage() {
+  const { t } = useThemeLocale();
   const [banner, setBanner] = useState<Banner>({ kind: "idle", message: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<LoginMode>("oauth");
 
+  const features = [
+    {
+      title: t("Bảng Kanban trực quan", "Visual Kanban Workspace"),
+      description: t(
+        "Theo dõi tiến độ từng đầu việc theo trạng thái, kéo thả linh hoạt giữa các cột.",
+        "Track every deliverable by status with smooth drag-and-drop across columns.",
+      ),
+    },
+    {
+      title: t("Quy trình duyệt & minh chứng", "Approval & Evidence Workflow"),
+      description: t(
+        "Nộp kết quả kèm minh chứng, trưởng nhóm phê duyệt hoặc yêu cầu chỉnh sửa rõ ràng.",
+        "Submit deliverables with proof images; group leaders approve or request structured revisions.",
+      ),
+    },
+    {
+      title: t("Nhập liệu Excel hàng loạt", "Bulk Excel Task Import"),
+      description: t(
+        "Tạo nhanh hàng loạt công việc từ tệp Excel, tiết kiệm thời gian lập kế hoạch.",
+        "Rapidly create projects and tasks in bulk from Excel spreadsheets.",
+      ),
+    },
+  ];
+
+  const stats = [
+    {
+      value: t("3 tầng", "3-Tier"),
+      label: t("Phân cấp dự án rõ ràng", "Structured Project Hierarchy"),
+    },
+    {
+      value: "Realtime",
+      label: t("Thông báo & trò chuyện tức thì", "Live Alerts & Team Chat"),
+    },
+    {
+      value: "SSO",
+      label: t("Đăng nhập bảo mật tập trung", "Centralized Secure Login"),
+    },
+  ];
+
   useEffect(() => {
-    // Check for error/success from callback
     const params = new URLSearchParams(window.location.search);
     const error = params.get("error");
     const success = params.get("success");
@@ -85,7 +91,6 @@ function LoginPage() {
       setBanner({ kind: "error", message: decodeURIComponent(error) });
     } else if (success) {
       setBanner({ kind: "success", message: decodeURIComponent(success) });
-      // Redirect to dashboard after success
       setTimeout(() => {
         window.location.href = "/dashboard";
       }, 1500);
@@ -109,19 +114,26 @@ function LoginPage() {
           </div>
 
           <div className={styles.heroIntro}>
-            <p className={styles.eyebrow}>NỀN TẢNG QUẢN TRỊ CÔNG VIỆC</p>
+            <p className={styles.eyebrow}>
+              {t("NỀN TẢNG QUẢN TRỊ CÔNG VIỆC", "ENTERPRISE TASK MANAGEMENT")}
+            </p>
             <h1 className={styles.heroTitle}>
-              Điều phối dự án &amp; cộng tác đội nhóm chuẩn doanh nghiệp
+              {t(
+                "Điều phối dự án & cộng tác đội nhóm chuẩn doanh nghiệp",
+                "Enterprise project orchestration & seamless team collaboration",
+              )}
             </h1>
             <p className={styles.heroCopy}>
-              Lập kế hoạch, phân công và theo dõi tiến độ công việc trên một không gian làm việc
-              thống nhất — minh bạch cho lãnh đạo, gọn gàng cho từng thành viên.
+              {t(
+                "Lập kế hoạch, phân công và theo dõi tiến độ công việc trên một không gian làm việc thống nhất — minh bạch cho lãnh đạo, gọn gàng cho từng thành viên.",
+                "Plan, assign, and track deliverables in one unified workspace — transparent for leaders, streamlined for every team member.",
+              )}
             </p>
           </div>
 
           <div className={styles.statGrid}>
             {stats.map((stat) => (
-              <article className={styles.statCard} key={stat.label}>
+              <article className={styles.statCard} key={stat.value}>
                 <strong>{stat.value}</strong>
                 <span>{stat.label}</span>
               </article>
@@ -156,6 +168,10 @@ function LoginPage() {
       </section>
 
       <section className={styles.formPanel}>
+        <div className={styles.topRightBar}>
+          <ThemeLocaleControls />
+        </div>
+
         <div className={styles.formShell}>
           {banner.kind !== "idle" ? (
             <div className={bannerClassName} role="status" aria-live="polite">
@@ -166,9 +182,16 @@ function LoginPage() {
           {mode === "oauth" ? (
             <>
               <div className={styles.formHeader}>
-                <p className={styles.formKicker}>TRUY CẬP HỆ THỐNG</p>
-                <h2>Đăng nhập tài khoản</h2>
-                <p>Sử dụng tài khoản doanh nghiệp để truy cập không gian làm việc của bạn.</p>
+                <p className={styles.formKicker}>
+                  {t("TRUY CẬP HỆ THỐNG", "WORKSPACE ACCESS")}
+                </p>
+                <h2>{t("Đăng nhập tài khoản", "Sign in to your account")}</h2>
+                <p>
+                  {t(
+                    "Sử dụng tài khoản doanh nghiệp để truy cập không gian làm việc của bạn.",
+                    "Use your enterprise SSO account to access your workspace.",
+                  )}
+                </p>
               </div>
 
               <div className={styles.actionStack}>
@@ -176,16 +199,18 @@ function LoginPage() {
                   type="button"
                   onClick={() => {
                     setIsLoading(true);
-                    startAuthFlow("login");
+                    void startAuthFlow("login");
                   }}
                   className={styles.primaryButton}
                   disabled={isLoading}
                 >
-                  {isLoading ? "Đang chuyển hướng..." : "Đăng nhập qua SSO"}
+                  {isLoading
+                    ? t("Đang chuyển hướng...", "Redirecting...")
+                    : t("Đăng nhập qua SSO", "Sign in with SSO")}
                 </button>
 
                 <div className={styles.divider} aria-hidden="true">
-                  <span>hoặc</span>
+                  <span>{t("hoặc", "or")}</span>
                 </div>
 
                 <button
@@ -194,12 +219,15 @@ function LoginPage() {
                   className={styles.secondaryButton}
                   disabled={isLoading}
                 >
-                  Tạo tài khoản mới
+                  {t("Tạo tài khoản mới", "Create a new account")}
                 </button>
               </div>
 
               <p className={styles.formHint}>
-                Cần hỗ trợ truy cập? Vui lòng liên hệ quản trị viên hệ thống của đơn vị.
+                {t(
+                  "Cần hỗ trợ truy cập? Vui lòng liên hệ quản trị viên hệ thống của đơn vị.",
+                  "Need access support? Please contact your organization's system administrator.",
+                )}
               </p>
             </>
           ) : (
@@ -222,96 +250,6 @@ function LoginPage() {
   );
 }
 
-/* ── Welcome Loading Screen ── */
-function WelcomeScreen({ userName }: { userName: string }) {
-  return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#0F172A",
-        color: "#FFFFFF",
-        fontFamily: "var(--tms-font-sans)",
-      }}
-    >
-      <div
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 14,
-          background: "#0D9488",
-          display: "grid",
-          placeItems: "center",
-          fontSize: "1.1rem",
-          fontWeight: 700,
-          color: "#FFFFFF",
-          letterSpacing: "0.04em",
-          marginBottom: "1.75rem",
-          animation: "welcomePulse 1.6s ease infinite",
-        }}
-      >
-        TMS
-      </div>
-
-      <h1
-        style={{
-          fontSize: "clamp(1.4rem, 3.5vw, 2rem)",
-          fontWeight: 700,
-          color: "#F8FAFC",
-          marginBottom: "0.5rem",
-          textAlign: "center",
-          letterSpacing: "-0.01em",
-        }}
-      >
-        Xin chào, {userName}
-      </h1>
-
-      <p style={{ fontSize: "0.95rem", color: "#94A3B8", marginBottom: "2rem", textAlign: "center" }}>
-        Đang chuẩn bị không gian làm việc của bạn...
-      </p>
-
-      <div
-        style={{
-          width: 200,
-          height: 4,
-          borderRadius: 4,
-          background: "rgba(255,255,255,0.08)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: "60%",
-            height: "100%",
-            borderRadius: 4,
-            background: "#0D9488",
-            animation: "welcomeBar 1.2s ease infinite",
-          }}
-        />
-      </div>
-
-      <style>{`
-        @keyframes welcomePulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.04); }
-        }
-        @keyframes welcomeBar {
-          0% { width: 25%; }
-          50% { width: 75%; }
-          100% { width: 25%; }
-        }
-      `}</style>
-    </div>
-  );
-}
-
 export default function Home() {
-  // Middleware redirects authenticated users to /dashboard
-  // So if we're here, user is NOT authenticated → show login
   return <LoginPage />;
 }

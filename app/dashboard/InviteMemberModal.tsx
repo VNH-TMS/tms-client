@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useThemeLocale } from '../components/ThemeLocaleContext';
 
 // Icons
 const Icons = {
@@ -70,6 +71,7 @@ export default function InviteMemberModal({
   currentUserId,
   onMembersChanged,
 }: InviteMemberModalProps) {
+  const { t } = useThemeLocale();
   const [activeTab, setActiveTab] = useState<'members' | 'username' | 'link' | 'sent' | 'approvals'>(
     initialTab || (isOwner ? 'username' : 'members'),
   );
@@ -455,6 +457,7 @@ export default function InviteMemberModal({
       <div
         style={{
           background: T.surface,
+          border: `1px solid ${T.border}`,
           borderRadius: T.radiusLg,
           padding: isMobile ? 16 : 24,
           boxShadow: T.shadowLg,
@@ -469,7 +472,7 @@ export default function InviteMemberModal({
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ margin: 0, fontSize: isMobile ? 18 : 16, fontWeight: 700, color: T.text }}>
-            {isOwner ? 'Thành viên & Lời mời' : 'Thành viên nhóm'}
+            {isOwner ? t('Thành viên & Lời mời', 'Members & Invitations') : t('Thành viên nhóm', 'Group Members')}
           </h3>
           <button
             onClick={onClose}
@@ -523,11 +526,11 @@ export default function InviteMemberModal({
               gap: 6,
             }}
           >
-            Thành viên
+            {t('Thành viên', 'Members')}
             <span style={{
-              background: activeTab === 'members' ? T.primaryLight : '#F1F5F9',
-              color: activeTab === 'members' ? T.primary : '#475569',
-              border: `1px solid ${activeTab === 'members' ? '#99F6E4' : T.border}`,
+              background: activeTab === 'members' ? T.primaryLight : 'var(--tms-surface-muted)',
+              color: activeTab === 'members' ? T.primaryDark : 'var(--tms-text-secondary)',
+              border: `1px solid ${activeTab === 'members' ? 'var(--tms-primary-border)' : T.border}`,
               fontSize: 10.5,
               fontWeight: 700,
               padding: '1px 6px',
@@ -553,7 +556,7 @@ export default function InviteMemberModal({
               whiteSpace: 'nowrap',
             }}
           >
-            Tìm username
+            {t('Tìm username', 'Invite User')}
           </button>
           )}
           {isOwner && (
@@ -573,7 +576,7 @@ export default function InviteMemberModal({
               whiteSpace: 'nowrap',
             }}
           >
-            Link mời
+            {t('Link mời', 'Invite Link')}
           </button>
           )}
           {isOwner && (
@@ -596,7 +599,7 @@ export default function InviteMemberModal({
               gap: 6,
             }}
           >
-            Đã gửi
+            {t('Đã gửi', 'Sent')}
             {pendingSentCount > 0 && (
               <span style={{
                 background: '#F59E0B',
@@ -677,13 +680,13 @@ export default function InviteMemberModal({
                         padding: '10px 12px',
                         borderRadius: T.radiusSm,
                         border: `1px solid ${
-                          isConfirming ? '#FECACA' : isConfirmingTransfer ? '#99F6E4' : T.border
+                          isConfirming ? 'var(--tms-danger-border)' : isConfirmingTransfer ? 'var(--tms-primary-border)' : T.border
                         }`,
                         background: isConfirming
-                          ? '#FEF2F2'
+                          ? 'var(--tms-danger-soft)'
                           : isConfirmingTransfer
-                            ? '#F0FDFA'
-                            : '#FFFFFF',
+                            ? 'var(--tms-primary-soft)'
+                            : 'var(--tms-surface-subtle)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -713,7 +716,7 @@ export default function InviteMemberModal({
                           <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <span>{member.username || member.userId}</span>
                             {isMe && (
-                              <span style={{ fontSize: 11, color: T.textMuted, fontWeight: 500 }}>(Bạn)</span>
+                              <span style={{ fontSize: 11, color: T.textMuted, fontWeight: 500 }}>({t('Bạn', 'You')})</span>
                             )}
                             <span
                               style={{
@@ -721,12 +724,12 @@ export default function InviteMemberModal({
                                 fontWeight: 600,
                                 padding: '2px 8px',
                                 borderRadius: 999,
-                                background: isLeader ? T.primaryLight : '#F1F5F9',
-                                color: isLeader ? T.primary : '#475569',
-                                border: `1px solid ${isLeader ? '#99F6E4' : T.border}`,
+                                background: isLeader ? T.primaryLight : 'var(--tms-surface-muted)',
+                                color: isLeader ? T.primaryDark : 'var(--tms-text-secondary)',
+                                border: `1px solid ${isLeader ? 'var(--tms-primary-border)' : T.border}`,
                               }}
                             >
-                              {isLeader ? 'Trưởng nhóm' : 'Thành viên'}
+                              {isLeader ? t('Trưởng nhóm', 'Leader') : t('Thành viên', 'Member')}
                             </span>
                           </div>
                           {isConfirming && (
@@ -835,16 +838,16 @@ export default function InviteMemberModal({
                                 style={{
                                   padding: '5px 10px',
                                   borderRadius: 6,
-                                  border: '1px solid #99F6E4',
-                                  background: '#F0FDFA',
-                                  color: '#0F766E',
+                                  border: '1px solid var(--tms-primary-border)',
+                                  background: 'var(--tms-primary-soft)',
+                                  color: 'var(--tms-primary-text)',
                                   fontSize: 12,
                                   fontWeight: 600,
                                   cursor: 'pointer',
                                   minHeight: isMobile ? 38 : 30,
                                 }}
                               >
-                                Chuyển quyền
+                                {t('Chuyển quyền', 'Transfer Role')}
                               </button>
                               <button
                                 type="button"
@@ -855,16 +858,16 @@ export default function InviteMemberModal({
                                 style={{
                                   padding: '5px 10px',
                                   borderRadius: 6,
-                                  border: '1px solid #FECACA',
-                                  background: '#FFFFFF',
-                                  color: '#DC2626',
+                                  border: '1px solid var(--tms-danger-border)',
+                                  background: 'var(--tms-surface)',
+                                  color: 'var(--tms-danger-text)',
                                   fontSize: 12,
                                   fontWeight: 600,
                                   cursor: 'pointer',
                                   minHeight: isMobile ? 38 : 30,
                                 }}
                               >
-                                Xóa khỏi nhóm
+                                {t('Xóa khỏi nhóm', 'Remove')}
                               </button>
                             </>
                           )}
@@ -888,13 +891,15 @@ export default function InviteMemberModal({
                   setSearchQuery(e.target.value);
                   searchUsers(e.target.value);
                 }}
-                placeholder="Tìm kiếm theo tên..."
+                placeholder={t('Tìm kiếm theo tên...', 'Search by username or name...')}
                 style={{
                   width: '100%',
                   padding: isMobile ? '12px 12px 12px 40px' : '8px 12px 8px 36px',
                   minHeight: isMobile ? 44 : 'auto',
                   borderRadius: T.radiusSm,
                   border: `1px solid ${T.border}`,
+                  background: 'var(--tms-input-bg)',
+                  color: T.text,
                   fontSize: isMobile ? 16 : 13,
                   outline: 'none',
                   boxSizing: 'border-box',

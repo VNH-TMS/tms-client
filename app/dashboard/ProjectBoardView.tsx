@@ -7,6 +7,7 @@ import ProjectProposalsDrawer from "./ProjectProposalsDrawer";
 import ProjectStatsModal from "./ProjectStatsModal";
 import { NotificationBell } from "../components/NotificationBell";
 import { ChatPanel } from "../components/ChatPanel";
+import { ThemeLocaleControls, useThemeLocale } from "../components/ThemeLocaleContext";
 import InviteMemberModal from "./InviteMemberModal";
 import ImportTasksModal from "./ImportTasksModal";
 
@@ -109,29 +110,29 @@ interface UserSearchResult {
    DESIGN TOKENS
    ================================================================ */
 const T = {
-  bg: "#F8FAFC",
-  surface: "#FFFFFF",
-  surfaceHover: "#F1F5F9",
-  primary: "#0D9488",
-  primaryLight: "#F0FDFA",
-  primaryDark: "#0F766E",
-  accent: "#0F766E",
-  success: "#059669",
-  successLight: "#ECFDF5",
-  warning: "#D97706",
-  warningLight: "#FFFBEB",
-  danger: "#DC2626",
-  dangerLight: "#FEF2F2",
-  info: "#0284C7",
-  infoLight: "#F0F9FF",
-  text: "#0F172A",
-  textSecondary: "#475569",
-  textMuted: "#94A3B8",
-  border: "#E2E8F0",
-  borderLight: "#E2E8F0",
-  shadow: "0 1px 2px rgba(15,23,42,0.04)",
-  shadowMd: "0 4px 12px rgba(15,23,42,0.06)",
-  shadowLg: "0 16px 40px rgba(15,23,42,0.12)",
+  bg: "var(--tms-bg)",
+  surface: "var(--tms-surface)",
+  surfaceHover: "var(--tms-surface-muted)",
+  primary: "var(--tms-primary)",
+  primaryLight: "var(--tms-primary-soft)",
+  primaryDark: "var(--tms-primary-text)",
+  accent: "var(--tms-primary-text)",
+  success: "var(--tms-success)",
+  successLight: "var(--tms-success-soft)",
+  warning: "var(--tms-warning)",
+  warningLight: "var(--tms-warning-soft)",
+  danger: "var(--tms-danger)",
+  dangerLight: "var(--tms-danger-soft)",
+  info: "var(--tms-info)",
+  infoLight: "var(--tms-info-soft)",
+  text: "var(--tms-text)",
+  textSecondary: "var(--tms-text-secondary)",
+  textMuted: "var(--tms-text-muted)",
+  border: "var(--tms-border)",
+  borderLight: "var(--tms-border)",
+  shadow: "var(--tms-shadow-sm)",
+  shadowMd: "var(--tms-shadow-md)",
+  shadowLg: "var(--tms-shadow-lg)",
   radius: 10,
   radiusSm: 8,
   radiusLg: 12,
@@ -140,20 +141,20 @@ const T = {
 
 const STATUS_COLS: string[] = ["todo", "processing", "review", "done"];
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-  todo: { label: "Chờ xử lý", color: "#475569", bg: "#F1F5F9", icon: "○" },
-  processing: { label: "Đang thực hiện", color: "#0284C7", bg: "#F0F9FF", icon: "◐" },
-  review: { label: "Chờ duyệt", color: "#B45309", bg: "#FFFBEB", icon: "◉" },
-  done: { label: "Hoàn thành", color: "#047857", bg: "#ECFDF5", icon: "✓" },
-  rejected: { label: "Từ chối", color: "#B91C1C", bg: "#FEF2F2", icon: "✕" },
-  CANCELLED: { label: "Đã hủy", color: "#64748B", bg: "#F1F5F9", icon: "—" },
+const STATUS_CONFIG: Record<string, { label: string; labelEn: string; color: string; bg: string; icon: string }> = {
+  todo: { label: "Chờ xử lý", labelEn: "To Do", color: "var(--tms-text-secondary)", bg: "var(--tms-surface-muted)", icon: "○" },
+  processing: { label: "Đang thực hiện", labelEn: "In Progress", color: "var(--tms-info-text)", bg: "var(--tms-info-soft)", icon: "◐" },
+  review: { label: "Chờ duyệt", labelEn: "Pending Review", color: "var(--tms-warning-text)", bg: "var(--tms-warning-soft)", icon: "◉" },
+  done: { label: "Hoàn thành", labelEn: "Completed", color: "var(--tms-success-text)", bg: "var(--tms-success-soft)", icon: "✓" },
+  rejected: { label: "Từ chối", labelEn: "Rejected", color: "var(--tms-danger-text)", bg: "var(--tms-danger-soft)", icon: "✕" },
+  CANCELLED: { label: "Đã hủy", labelEn: "Cancelled", color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "—" },
 };
 
-const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  LOW: { label: "Thấp", color: "#10B981", bg: "#ECFDF5" },
-  MEDIUM: { label: "Trung bình", color: "#F59E0B", bg: "#FFFBEB" },
-  HIGH: { label: "Cao", color: "#EF4444", bg: "#FEF2F2" },
-  URGENT: { label: "Khẩn cấp", color: "#DC2626", bg: "#FEE2E2" },
+const PRIORITY_CONFIG: Record<string, { label: string; labelEn: string; color: string; bg: string }> = {
+  LOW: { label: "Thấp", labelEn: "Low", color: "var(--tms-success-text)", bg: "var(--tms-success-soft)" },
+  MEDIUM: { label: "Trung bình", labelEn: "Medium", color: "var(--tms-warning-text)", bg: "var(--tms-warning-soft)" },
+  HIGH: { label: "Cao", labelEn: "High", color: "var(--tms-danger-text)", bg: "var(--tms-danger-soft)" },
+  URGENT: { label: "Khẩn cấp", labelEn: "Urgent", color: "var(--tms-danger-text)", bg: "var(--tms-danger-soft)" },
 };
 
 /* ================================================================
@@ -202,7 +203,7 @@ const GLOBAL_CSS = `
 .pbv-card { 
   transition: border-color 150ms ease, box-shadow 150ms ease; 
 }
-.pbv-card:hover { border-color: #CBD5E1 !important; box-shadow: 0 3px 10px rgba(15,23,42,0.05) !important; }
+.pbv-card:hover { border-color: var(--tms-border-strong) !important; box-shadow: var(--tms-shadow-md) !important; }
 @media (hover: none) and (pointer: coarse) {
   .pbv-card:hover { border-color: ${T.borderLight} !important; box-shadow: ${T.shadow} !important; }
   .pbv-project-item:hover { background: transparent; }
@@ -210,14 +211,14 @@ const GLOBAL_CSS = `
 }
 .pbv-filter-strip { scrollbar-width: none; -ms-overflow-style: none; }
 .pbv-filter-strip::-webkit-scrollbar { display: none; }
-.pbv-outline-btn:hover { background: #F8FAFC !important; border-color: #94A3B8 !important; color: #0F172A !important; }
+.pbv-outline-btn:hover { background: var(--tms-surface-subtle) !important; border-color: var(--tms-border-strong) !important; color: var(--tms-text) !important; }
 .pbv-card-moving { animation: pbv-cardMove 0.3s ease; }
 .pbv-btn { transition: ${T.transition}; cursor: pointer; border: none; outline: none; font-family: inherit; }
 .pbv-btn:active { transform: scale(0.97); }
 .pbv-input { transition: border-color 0.15s ease; }
 .pbv-input:focus { border-color: ${T.primary} !important; box-shadow: 0 0 0 3px ${T.primaryLight} !important; }
 .pbv-drag-over { background: ${T.primaryLight} !important; border-color: ${T.primary} !important; }
-.pbv-skeleton { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: pbv-shimmer 1.5s infinite; }
+.pbv-skeleton { background: linear-gradient(90deg, var(--tms-surface-muted) 25%, var(--tms-border) 50%, var(--tms-surface-muted) 75%); background-size: 200% 100%; animation: pbv-shimmer 1.5s infinite; }
 
 .pbv-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
 .pbv-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -244,6 +245,7 @@ interface Props {
    MAIN COMPONENT
    ================================================================ */
 export default function ProjectBoardView({ groupId, groupName, isOwner = false, currentUserId }: Props) {
+  const { locale, t } = useThemeLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const deepLinkProjectId = searchParams.get("projectId");
@@ -1147,8 +1149,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   /* ================================================================
      HELPERS
      ================================================================ */
-  const getStatusInfo = (s: string) => STATUS_CONFIG[s] ?? { label: s, color: "#6B7280", bg: "#F3F4F6", icon: "📋" };
-  const getPriorityInfo = (p: string) => PRIORITY_CONFIG[p] ?? { label: p, color: "#6B7280", bg: "#F3F4F6" };
+  const getStatusInfo = (s: string) => {
+    const raw = STATUS_CONFIG[s];
+    if (!raw) return { label: s, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "📋" };
+    return { ...raw, label: locale === "en" ? raw.labelEn : raw.label };
+  };
+  const getPriorityInfo = (p: string) => {
+    const raw = PRIORITY_CONFIG[p];
+    if (!raw) return { label: p, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)" };
+    return { ...raw, label: locale === "en" ? raw.labelEn : raw.label };
+  };
   const canChangeStatus = (task: IndividualTask) => {
     // Owner can change all tasks, members can only change their own assigned tasks
     if (isOwner) return true;
@@ -1303,8 +1313,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
             <PriorityBadge priority={task.priority} />
             {task.requiresEvidence && (
-              <span style={{ fontSize: 10, color: T.primaryDark, background: T.primaryLight, border: "1px solid #99F6E4", padding: "2px 6px", borderRadius: 6, fontWeight: 600 }}>
-                Minh chứng
+              <span style={{ fontSize: 10, color: T.primaryDark, background: T.primaryLight, border: "1px solid var(--tms-primary-border)", padding: "2px 6px", borderRadius: 6, fontWeight: 600 }}>
+                {t("Minh chứng", "Evidence")}
               </span>
             )}
             {(task.startDate || task.dueDate) && (() => {
@@ -1348,14 +1358,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     fontWeight: 600,
                     padding: "2px 6px",
                     borderRadius: 6,
-                    background: overdue ? "#FEF2F2" : soon ? "#FFFBEB" : "#F8FAFC",
-                    color: overdue ? "#DC2626" : soon ? "#B45309" : "#475569",
-                    border: `1px solid ${overdue ? "#FECACA" : soon ? "#FDE68A" : "#E2E8F0"}`,
+                    background: overdue ? "var(--tms-danger-soft)" : soon ? "var(--tms-warning-soft)" : "var(--tms-surface-subtle)",
+                    color: overdue ? "var(--tms-danger-text)" : soon ? "var(--tms-warning-text)" : "var(--tms-text-secondary)",
+                    border: `1px solid ${overdue ? "var(--tms-danger-border)" : soon ? "var(--tms-warning-border)" : "var(--tms-border)"}`,
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   <Icons.Calendar />
-                  {overdue ? `Quá hạn · ${rangeText}` : soon ? `Sắp hạn · ${rangeText}` : rangeText}
+                  {overdue ? `${t("Quá hạn", "Overdue")} · ${rangeText}` : soon ? `${t("Sắp hạn", "Due soon")} · ${rangeText}` : rangeText}
                 </span>
               );
             })()}
@@ -1388,27 +1398,27 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 fontWeight: 600,
                 padding: "2px 8px",
                 borderRadius: 999,
-                background: "#FFFBEB",
-                color: "#B45309",
-                border: "1px solid #FDE68A",
+                background: "var(--tms-warning-soft)",
+                color: "var(--tms-warning-text)",
+                border: "1px solid var(--tms-warning-border)",
                 whiteSpace: "nowrap",
                 cursor: isOwner ? "pointer" : "default",
               }}
             >
               {(task.unassignedEntries && task.unassignedEntries.length > 0) || task.assigneeId
                 ? isOwner
-                  ? "Trống người làm · Đổi người nhận"
-                  : "Hiện không có người làm"
+                  ? t("Trống người làm · Đổi người nhận", "Unassigned · Reassign")
+                  : t("Hiện không có người làm", "No active assignee")
                 : isOwner
-                  ? "Chưa phân công · Giao ngay"
-                  : "Chưa phân công"}
+                  ? t("Chưa phân công · Giao ngay", "Unassigned · Assign")
+                  : t("Chưa phân công", "Unassigned")}
             </span>
           ) : null}
         </div>
 
         {task.evidenceUrl && (
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: T.success, fontWeight: 500 }}>
-            <Icons.Check /> Đã nộp MC
+            <Icons.Check /> {t("Đã nộp MC", "Evidence submitted")}
           </div>
         )}
       </div>
@@ -1430,7 +1440,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         className={isDragOver ? "pbv-drag-over" : ""}
         style={{
           flex: 1,
-          background: isDragOver ? T.primaryLight : "#F1F5F9",
+          background: isDragOver ? T.primaryLight : "var(--tms-kanban-col-bg)",
           borderRadius: T.radiusLg, padding: 10,
           border: isDragOver ? `1.5px dashed ${T.primary}` : `1px solid ${T.border}`,
           transition: T.transition,
@@ -1444,14 +1454,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
           marginBottom: 10, padding: "8px 10px", borderRadius: T.radiusSm,
-          background: "#FFFFFF", border: `1px solid ${T.border}`,
+          background: T.surface, border: `1px solid ${T.border}`,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: info.color, flexShrink: 0 }} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{info.label}</span>
           </div>
           <span style={{
-            background: "#F8FAFC", color: T.textSecondary, fontSize: 11, fontWeight: 700,
+            background: "var(--tms-surface-subtle)", color: T.textSecondary, fontSize: 11, fontWeight: 700,
             padding: "2px 8px", borderRadius: 999, border: `1px solid ${T.border}`,
             fontVariantNumeric: "tabular-nums",
           }}>{tasks.length}</span>
@@ -1464,7 +1474,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         >
           {tasks.length === 0 ? (
             <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 11, fontStyle: "italic" }}>
-              Kéo thả task vào đây
+              {t("Kéo thả task vào đây", "Drag & drop tasks here")}
             </div>
           ) : (
             tasks.map((task) => renderTaskCard(task))
@@ -1531,7 +1541,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
-            {!isMobile && <span>Nhóm</span>}
+            {!isMobile && <span>{t("Nhóm", "Groups")}</span>}
           </button>
           
           <div style={{
@@ -1556,7 +1566,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               textOverflow: "ellipsis",
             }}>{groupName}</h1>
             {!isMobile && (
-              <span style={{ fontSize: 12, color: T.textMuted }}>{members.length} thành viên · {projects.length} dự án</span>
+              <span style={{ fontSize: 12, color: T.textMuted }}>
+                {members.length} {t("thành viên", "members")} · {projects.length} {t("dự án", "projects")}
+              </span>
             )}
           </div>
         </div>
@@ -1572,7 +1584,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               style={{ display: "flex", alignItems: "center", marginRight: 4, background: "transparent", padding: "2px 4px", borderRadius: 999 }}
             >
               {members.slice(0, 5).map((m, i) => (
-                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i, border: "2px solid #fff", borderRadius: "50%" }}>
+                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i, border: "2px solid var(--tms-surface)", borderRadius: "50%" }}>
                   <Avatar name={m.username} size={26} color={["#0D9488", "#0284C7", "#475569", "#059669", "#D97706"][i % 5]} />
                 </div>
               ))}
@@ -1585,29 +1597,30 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             </button>
           )}
 
+          <ThemeLocaleControls compact={isMobile} />
           <NotificationBell />
-          <ChatPanel userName={members.find((m) => m.userId === currentUserId)?.username || "Thành viên"} />
+          <ChatPanel userName={members.find((m) => m.userId === currentUserId)?.username || t("Thành viên", "Member")} />
 
           {isOwner ? (
             <button className="pbv-btn" onClick={() => { setInviteModalTab("username"); setShowInviteModal(true); fetchInviteLink(); }} style={{
               padding: isMobile ? "6px 10px" : "6px 14px", 
               borderRadius: T.radiusSm, background: T.primaryLight,
-              color: T.primary, fontSize: 12, fontWeight: 600, 
+              color: T.primaryDark, fontSize: 12, fontWeight: 600, 
               display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
-              border: "1px solid #99F6E4",
+              border: "1px solid var(--tms-primary-border)",
               ...(isMobile ? { minWidth: 44, minHeight: 44 } : {}),
             }}>
-              <Icons.Users /> {!isMobile && "Thành viên"}
+              <Icons.Users /> {!isMobile && t("Thành viên", "Members")}
             </button>
           ) : (
             <button
               className="pbv-btn pbv-outline-btn"
               onClick={() => setDeleteConfirm({ type: "leave", title: groupName })}
-              title="Rời khỏi nhóm làm việc này"
+              title={t("Rời khỏi nhóm làm việc này", "Leave this workgroup")}
               style={{
                 padding: isMobile ? "6px 10px" : "6px 12px",
                 borderRadius: T.radiusSm,
-                background: "#FFFFFF",
+                background: T.surface,
                 color: T.textSecondary,
                 border: `1px solid ${T.border}`,
                 fontSize: 12,
@@ -1615,7 +1628,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 ...(isMobile ? { minHeight: 40 } : {}),
               }}
             >
-              Rời nhóm
+              {t("Rời nhóm", "Leave")}
             </button>
           )}
 
@@ -1648,7 +1661,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         borderBottom: `1px solid ${T.borderLight}`,
                         ...(isMobile ? { minHeight: 48 } : {}),
                       }}>
-                        <Icons.Edit /> Đổi tên dự án
+                        <Icons.Edit /> {t("Đổi tên dự án", "Rename Project")}
                       </button>
                     )}
                     <button className="pbv-btn" onClick={() => { setShowGroupSettings(false); setDeleteConfirm({ type: "group", title: groupName }); }} style={{
@@ -1656,7 +1669,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       color: T.danger, fontSize: 13, fontWeight: 500, display: "flex", alignItems: "center", gap: 8,
                       ...(isMobile ? { minHeight: 48 } : {}),
                     }}>
-                      <Icons.Trash /> Xóa nhóm
+                      <Icons.Trash /> {t("Xóa nhóm", "Delete Group")}
                     </button>
                   </div>
                 </>
@@ -1694,7 +1707,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6,
             }}>
               <span style={{ fontSize: 11.5, fontWeight: 700, color: T.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Dự án ({projects.length})
+                {t("Dự án", "Projects")} ({projects.length})
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <button className="pbv-btn" onClick={() => setShowCreateProject(true)} title="Tạo dự án mới" style={{
@@ -1715,7 +1728,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div className="pbv-scroll" style={{ flex: 1, overflowY: "auto", padding: 6 }}>
               {projects.length === 0 ? (
                 <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 12 }}>
-                  Chưa có dự án
+                  {t("Chưa có dự án", "No projects yet")}
                 </div>
               ) : (
                 projects.map((p) => {
@@ -1805,7 +1818,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       style={{
                         padding: isMobile ? "8px 10px" : "5px 9px",
                         borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                        background: "#FFFFFF", color: T.textSecondary,
+                        background: T.surface, color: T.textSecondary,
                         border: `1px solid ${T.border}`,
                         display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0,
                         ...(isMobile ? { minHeight: 38 } : {}),
@@ -1820,35 +1833,35 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
                   <button className="pbv-btn" onClick={() => setFilterSubtaskId(null)} style={{
                     padding: isMobile ? "7px 12px" : "5px 11px", borderRadius: 999, fontSize: 11.5, fontWeight: 600,
-                    background: !filterSubtaskId ? "#0F172A" : "#F8FAFC",
+                    background: !filterSubtaskId ? "#0D9488" : "var(--tms-surface-subtle)",
                     color: !filterSubtaskId ? "#FFFFFF" : T.textSecondary,
-                    border: `1px solid ${!filterSubtaskId ? "#0F172A" : T.border}`,
+                    border: `1px solid ${!filterSubtaskId ? "#0D9488" : T.border}`,
                     whiteSpace: "nowrap", flexShrink: 0, fontVariantNumeric: "tabular-nums",
                     ...(isMobile ? { minHeight: 36 } : {}),
                   }}>
-                    Tất cả · {getAllIndividualTasks().length}
+                    {t("Tất cả", "All")} · {getAllIndividualTasks().length}
                   </button>
 
                   {getUnassignedTasks().length > 0 && (
                     <button
                       className="pbv-btn"
                       onClick={() => setFilterSubtaskId(filterSubtaskId === "__UNASSIGNED__" ? null : "__UNASSIGNED__")}
-                      title="Các công việc chưa có người nhận hoặc vừa thu hồi từ thành viên rời nhóm"
+                      title={t("Các công việc chưa có người nhận hoặc vừa thu hồi từ thành viên rời nhóm", "Unassigned or reclaimed tasks")}
                       style={{
                         padding: isMobile ? "7px 12px" : "5px 11px",
                         borderRadius: 999,
                         fontSize: 11.5,
                         fontWeight: 600,
-                        background: filterSubtaskId === "__UNASSIGNED__" ? "#B45309" : "#FFFBEB",
-                        color: filterSubtaskId === "__UNASSIGNED__" ? "#FFFFFF" : "#B45309",
-                        border: `1px solid ${filterSubtaskId === "__UNASSIGNED__" ? "#B45309" : "#FDE68A"}`,
+                        background: filterSubtaskId === "__UNASSIGNED__" ? "#D97706" : "var(--tms-warning-soft)",
+                        color: filterSubtaskId === "__UNASSIGNED__" ? "#FFFFFF" : "var(--tms-warning-text)",
+                        border: `1px solid ${filterSubtaskId === "__UNASSIGNED__" ? "#D97706" : "var(--tms-warning-border)"}`,
                         whiteSpace: "nowrap",
                         flexShrink: 0,
                         fontVariantNumeric: "tabular-nums",
                         ...(isMobile ? { minHeight: 36 } : {}),
                       }}
                     >
-                      Chưa phân công · {getUnassignedTasks().length}
+                      {t("Chưa phân công", "Unassigned")} · {getUnassignedTasks().length}
                     </button>
                   )}
 
@@ -1856,22 +1869,22 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     <button
                       className="pbv-btn"
                       onClick={() => setFilterSubtaskId(filterSubtaskId === "__OVERDUE__" ? null : "__OVERDUE__")}
-                      title="Các công việc đã quá hạn hoàn thành"
+                      title={t("Các công việc đã quá hạn hoàn thành", "Overdue tasks")}
                       style={{
                         padding: isMobile ? "7px 12px" : "5px 11px",
                         borderRadius: 999,
                         fontSize: 11.5,
                         fontWeight: 600,
-                        background: filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "#FEF2F2",
-                        color: filterSubtaskId === "__OVERDUE__" ? "#FFFFFF" : "#DC2626",
-                        border: `1px solid ${filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "#FECACA"}`,
+                        background: filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "var(--tms-danger-soft)",
+                        color: filterSubtaskId === "__OVERDUE__" ? "#FFFFFF" : "var(--tms-danger-text)",
+                        border: `1px solid ${filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "var(--tms-danger-border)"}`,
                         whiteSpace: "nowrap",
                         flexShrink: 0,
                         fontVariantNumeric: "tabular-nums",
                         ...(isMobile ? { minHeight: 36 } : {}),
                       }}
                     >
-                      Quá hạn · {getOverdueTasks().length}
+                      {t("Quá hạn", "Overdue")} · {getOverdueTasks().length}
                     </button>
                   )}
 
@@ -1880,9 +1893,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     return (
                       <button key={st.id} className="pbv-btn" onClick={() => setFilterSubtaskId(st.id)} style={{
                         padding: isMobile ? "7px 12px" : "5px 11px", borderRadius: 999, fontSize: 11.5, fontWeight: 600,
-                        background: active ? T.primaryLight : "#FFFFFF",
+                        background: active ? T.primaryLight : T.surface,
                         color: active ? T.primaryDark : T.textSecondary,
-                        border: `1px solid ${active ? "#99F6E4" : T.border}`,
+                        border: `1px solid ${active ? "var(--tms-primary-border)" : T.border}`,
                         maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flexShrink: 0,
                         fontVariantNumeric: "tabular-nums",
                         ...(isMobile ? { minHeight: 36 } : {}),
@@ -1898,41 +1911,41 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <button
                     className="pbv-btn pbv-outline-btn"
                     onClick={() => setShowStatsModal(true)}
-                    title="Thống kê tiến độ & khối lượng công việc dự án"
+                    title={t("Thống kê tiến độ & khối lượng công việc dự án", "Project progress & workload analytics")}
                     style={{
                       padding: isMobile ? "8px 10px" : "6px 11px",
                       borderRadius: T.radiusSm,
                       fontSize: 12,
                       fontWeight: 600,
-                      background: "#FFFFFF",
-                      color: "#334155",
+                      background: T.surface,
+                      color: "var(--tms-text-body)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 5,
-                      border: "1px solid #CBD5E1",
+                      border: "1px solid var(--tms-border-strong)",
                       whiteSpace: "nowrap",
                       ...(isMobile ? { minHeight: 38 } : {}),
                     }}
                   >
-                    <Icons.Chart /> {isMobile ? "Tiến độ" : "Thống kê"}
+                    <Icons.Chart /> {isMobile ? t("Tiến độ", "Stats") : t("Thống kê", "Analytics")}
                   </button>
 
                   <button
                     className={`pbv-btn ${!isOwner ? "" : "pbv-outline-btn"}`}
                     onClick={() => setShowProposalsDrawer(true)}
-                    title={isOwner ? "Xem và phê duyệt đề xuất công việc từ thành viên" : "Đề xuất thêm công việc mới cho dự án"}
+                    title={isOwner ? t("Xem và phê duyệt đề xuất công việc từ thành viên", "Review task proposals") : t("Đề xuất thêm công việc mới cho dự án", "Propose a new task")}
                     style={{
                       padding: isMobile ? "8px 11px" : "6px 11px",
                       borderRadius: T.radiusSm,
                       fontSize: 12,
                       fontWeight: 600,
-                      background: !isOwner ? T.primary : pendingProposalsCount > 0 ? "#F0FDFA" : "#FFFFFF",
-                      color: !isOwner ? "#FFFFFF" : pendingProposalsCount > 0 ? "#0F766E" : "#334155",
+                      background: !isOwner ? "#0D9488" : pendingProposalsCount > 0 ? T.primaryLight : T.surface,
+                      color: !isOwner ? "#FFFFFF" : pendingProposalsCount > 0 ? T.primaryDark : "var(--tms-text-body)",
                       border: !isOwner
-                        ? `1px solid ${T.primary}`
+                        ? "1px solid #0D9488"
                         : pendingProposalsCount > 0
-                          ? "1px solid #99F6E4"
-                          : "1px solid #CBD5E1",
+                          ? "1px solid var(--tms-primary-border)"
+                          : "1px solid var(--tms-border-strong)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 5,
@@ -1941,7 +1954,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     }}
                   >
                     <Icons.Lightbulb />
-                    <span>{!isOwner ? "Đề xuất việc" : "Đề xuất"}</span>
+                    <span>{!isOwner ? t("Đề xuất việc", "Propose Task") : t("Đề xuất", "Proposals")}</span>
                     {pendingProposalsCount > 0 && (
                       <span
                         style={{
@@ -1961,13 +1974,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
                   {isOwner && (
                     <>
-                      <button className="pbv-btn pbv-outline-btn" onClick={() => setShowImportModal(true)} title="Nhập danh sách công việc từ Excel" style={{
+                      <button className="pbv-btn pbv-outline-btn" onClick={() => setShowImportModal(true)} title={t("Nhập danh sách công việc từ Excel", "Import tasks from Excel")} style={{
                         padding: isMobile ? "8px 11px" : "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                        background: "#FFFFFF", color: "#334155", display: "inline-flex", alignItems: "center", gap: 5,
-                        border: "1px solid #CBD5E1", whiteSpace: "nowrap",
+                        background: T.surface, color: "var(--tms-text-body)", display: "inline-flex", alignItems: "center", gap: 5,
+                        border: "1px solid var(--tms-border-strong)", whiteSpace: "nowrap",
                         ...(isMobile ? { minHeight: 38 } : {}),
                       }}>
-                        <Icons.Upload /> {isMobile ? "Excel" : "Nhập Excel"}
+                        <Icons.Upload /> {isMobile ? "Excel" : t("Nhập Excel", "Import Excel")}
                       </button>
 
                       <button
@@ -1975,14 +1988,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         onClick={() => setShowCreateSubtask(true)}
                         style={{
                           padding: isMobile ? "8px 11px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                          background: subtasks.length === 0 ? T.primary : "#FFFFFF",
-                          color: subtasks.length === 0 ? "#FFFFFF" : "#334155",
-                          border: subtasks.length === 0 ? `1px solid ${T.primary}` : "1px solid #CBD5E1",
+                          background: subtasks.length === 0 ? "#0D9488" : T.surface,
+                          color: subtasks.length === 0 ? "#FFFFFF" : "var(--tms-text-body)",
+                          border: subtasks.length === 0 ? "1px solid #0D9488" : "1px solid var(--tms-border-strong)",
                           display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
                           ...(isMobile ? { minHeight: 38 } : {}),
                         }}
                       >
-                        <Icons.Plus /> Task chung
+                        <Icons.Plus /> {t("Task chung", "Shared Task")}
                       </button>
 
                       {subtasks.length > 0 && (
@@ -1992,11 +2005,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           setShowCreateIndividual(true);
                         }} style={{
                           padding: isMobile ? "8px 12px" : "6px 13px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                          background: T.primary, color: "#FFFFFF", border: `1px solid ${T.primary}`,
+                          background: "#0D9488", color: "#FFFFFF", border: "1px solid #0D9488",
                           display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
                           ...(isMobile ? { minHeight: 38 } : {}),
                         }}>
-                          <Icons.Plus /> Giao việc
+                          <Icons.Plus /> {t("Giao việc", "Assign Task")}
                         </button>
                       )}
                     </>
@@ -2009,7 +2022,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 <>
                   {/* Mobile tab bar */}
                   <div style={{
-                    display: "flex", gap: 4, padding: "8px 12px", background: "#F8FAFC",
+                    display: "flex", gap: 4, padding: "8px 12px", background: "var(--tms-surface-subtle)",
                     borderBottom: `1px solid ${T.border}`, overflowX: "auto",
                   }}>
                     {STATUS_COLS.map((status) => {
@@ -2027,7 +2040,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                             flex: "1 1 0", minWidth: 0, minHeight: 48, display: "flex", flexDirection: "column", 
                             alignItems: "center", justifyContent: "center",
                             gap: 4, padding: "7px 4px", borderRadius: 9, fontWeight: 600,
-                            background: isHovered && !isCurrent ? info.color : isActive ? "#FFFFFF" : "transparent",
+                            background: isHovered && !isCurrent ? info.color : isActive ? T.surface : "transparent",
                             color: isHovered && !isCurrent ? "#fff" : isActive ? T.text : T.textSecondary,
                             border: `1px solid ${isHovered && !isCurrent ? info.color : isActive ? T.border : "transparent"}`,
                             transition: T.transition,
@@ -2047,8 +2060,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                             }}>{info.label}</span>
                           </div>
                           <span style={{
-                            background: isHovered && !isCurrent ? "#fff" : isActive ? info.bg : "#E2E8F0",
-                            color: isHovered && !isCurrent ? info.color : isActive ? info.color : "#475569",
+                            background: isHovered && !isCurrent ? "#fff" : isActive ? info.bg : "var(--tms-surface-muted)",
+                            color: isHovered && !isCurrent ? info.color : isActive ? info.color : "var(--tms-text-secondary)",
                             fontSize: 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
                             fontVariantNumeric: "tabular-nums",
                           }}>{count}</span>
@@ -2061,7 +2074,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
                     {getTasksByStatus(activeMobileTab).length === 0 ? (
                       <div style={{ padding: "36px 20px", textAlign: "center", color: T.textMuted, fontSize: 13 }}>
-                        Chưa có công việc ở trạng thái này
+                        {t("Chưa có công việc ở trạng thái này", "No tasks in this status")}
                       </div>
                     ) : (
                       getTasksByStatus(activeMobileTab).map((task) => renderTaskCard(task))
@@ -2109,27 +2122,29 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   style={{
                     position: "absolute", top: 12, left: 16,
                     padding: "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                    background: "#FFFFFF", color: T.textSecondary, border: `1px solid ${T.border}`,
+                    background: T.surface, color: T.textSecondary, border: `1px solid ${T.border}`,
                     display: "inline-flex", alignItems: "center", gap: 6,
                   }}
                 >
-                  <Icons.Sidebar /> Mở danh sách dự án
+                  <Icons.Sidebar /> {t("Mở danh sách dự án", "Open Projects")}
                 </button>
               )}
               <div style={{
-                width: 52, height: 52, borderRadius: 12, background: "#FFFFFF",
+                width: 52, height: 52, borderRadius: 12, background: T.surface,
                 border: `1px solid ${T.border}`, display: "flex", alignItems: "center",
-                justifyContent: "center", color: "#64748B",
+                justifyContent: "center", color: T.textMuted,
               }}>
                 <Icons.Folder />
               </div>
-              <div style={{ fontSize: 15, fontWeight: 500, color: T.textSecondary }}>Chọn một dự án để xem bảng công việc</div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: T.textSecondary }}>
+                {t("Chọn một dự án để xem bảng công việc", "Select a project to view the Kanban board")}
+              </div>
               {projects.length === 0 && isOwner && (
                 <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-                  padding: "10px 20px", borderRadius: T.radiusSm, background: T.primary,
+                  padding: "10px 20px", borderRadius: T.radiusSm, background: "#0D9488",
                   color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
                 }}>
-                  <Icons.Plus /> Tạo dự án đầu tiên
+                  <Icons.Plus /> {t("Tạo dự án đầu tiên", "Create First Project")}
                 </button>
               )}
             </div>
@@ -2141,7 +2156,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {showDetailPanel && selectedIndividualTask && (
         <div style={{
           position: "fixed", top: 0, right: 0, bottom: 0, width: 400, maxWidth: "90vw",
-          background: T.surface, boxShadow: "-8px 0 30px rgba(0,0,0,0.12)",
+          background: T.surface, borderLeft: `1px solid ${T.border}`, boxShadow: T.shadowLg,
           zIndex: 900, animation: "pbv-slideRight 0.25s ease",
           display: "flex", flexDirection: "column", overflow: "hidden",
         }}>
@@ -2150,7 +2165,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             padding: "14px 18px", borderBottom: `1px solid ${T.border}`,
             display: "flex", alignItems: "center", justifyContent: "space-between",
           }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text }}>Chi tiết Task</h3>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text }}>{t("Chi tiết công việc", "Task Details")}</h3>
             <button className="pbv-btn" onClick={() => setShowDetailPanel(false)} style={{
               padding: isMobile ? 10 : 6, borderRadius: isMobile ? 8 : 6, background: T.surfaceHover, color: T.textSecondary,
               ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}),
@@ -2178,7 +2193,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   padding: "10px 14px", background: T.surfaceHover, borderRadius: T.radiusSm,
                   marginBottom: 16, fontSize: 12, color: T.textSecondary,
                 }}>
-                  <span style={{ fontWeight: 600 }}>Task chung:</span> {parent.title}
+                  <span style={{ fontWeight: 600 }}>{t("Task chung:", "Shared Task:")}</span> {parent.title}
                 </div>
               ) : null;
             })()}
@@ -2207,7 +2222,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 <div style={{ marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
                     <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, textTransform: "uppercase" }}>
-                      Người thực hiện
+                      {t("Người thực hiện", "Assignee")}
                     </div>
                     {isOwner && (!showReassignBox || !assignee) && (selectedIndividualTask.status !== "done" || !assignee) && (
                       <button
@@ -2223,14 +2238,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         style={{
                           padding: "3px 9px",
                           borderRadius: 6,
-                          background: !assignee ? T.primaryLight : "#F8FAFC",
-                          border: `1px solid ${!assignee ? "#99F6E4" : T.border}`,
+                          background: !assignee ? T.primaryLight : "var(--tms-surface-subtle)",
+                          border: `1px solid ${!assignee ? "var(--tms-primary-border)" : T.border}`,
                           color: T.primaryDark,
                           fontSize: 11.5,
                           fontWeight: 600,
                         }}
                       >
-                        Đổi người nhận
+                        {t("Đổi người nhận", "Reassign")}
                       </button>
                     )}
                   </div>
@@ -2253,25 +2268,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       style={{
                         padding: "10px 12px",
                         borderRadius: T.radiusSm,
-                        background: "#FFFBEB",
-                        border: "1px solid #FDE68A",
-                        color: "#92400E",
+                        background: "var(--tms-warning-soft)",
+                        border: "1px solid var(--tms-warning-border)",
+                        color: "var(--tms-warning-text)",
                         fontSize: 12.5,
                         lineHeight: 1.45,
                         cursor: isOwner ? "pointer" : "default",
                       }}
                     >
                       <div style={{ fontWeight: 700, marginBottom: 2 }}>
-                        Hiện đang không có người thực hiện
+                        {t("Hiện đang không có người thực hiện", "Currently unassigned")}
                       </div>
-                      <div style={{ fontSize: 11.5, color: "#B45309" }}>
+                      <div style={{ fontSize: 11.5, opacity: 0.9 }}>
                         {isFormerMemberOrReclaimed
                           ? isOwner
-                            ? "Thành viên cũ đã rời hoặc bị xóa khỏi nhóm. Chọn thành viên mới bên dưới (hoặc bấm Đổi người nhận) để bàn giao tiếp tục nộp minh chứng."
-                            : "Thành viên cũ đã rời khỏi nhóm. Đang chờ Trưởng nhóm phân công người nhận mới."
+                            ? t("Thành viên cũ đã rời hoặc bị xóa khỏi nhóm. Chọn thành viên mới bên dưới (hoặc bấm Đổi người nhận) để bàn giao tiếp tục nộp minh chứng.", "Previous member left the group. Select a new member below to reassign.")
+                            : t("Thành viên cũ đã rời khỏi nhóm. Đang chờ Trưởng nhóm phân công người nhận mới.", "Previous member left. Waiting for Group Leader to reassign.")
                           : isOwner
-                            ? "Công việc này chưa gắn với ai. Hãy chọn thành viên bên dưới để giao việc."
-                            : "Công việc này hiện chưa gắn với thành viên nào trong nhóm."}
+                            ? t("Công việc này chưa gắn với ai. Hãy chọn thành viên bên dưới để giao việc.", "Unassigned task. Select a member below to assign.")
+                            : t("Công việc này hiện chưa gắn với thành viên nào trong nhóm.", "This task is not yet assigned to any member.")}
                       </div>
                     </div>
                   )}
@@ -2281,14 +2296,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       marginTop: 10,
                       padding: 12,
                       borderRadius: T.radiusSm,
-                      background: "#F8FAFC",
+                      background: "var(--tms-surface-subtle)",
                       border: `1px solid ${T.border}`,
                       display: "flex",
                       flexDirection: "column",
                       gap: 8,
                     }}>
                       <label htmlFor="pbv-reassign-select" style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary }}>
-                        {isUnassigned ? "Đổi / Giao người nhận công việc:" : "Chuyển bàn giao công việc cho:"}
+                        {isUnassigned ? t("Đổi / Giao người nhận công việc:", "Assign / Reassign task to:") : t("Chuyển bàn giao công việc cho:", "Reassign task to:")}
                       </label>
                       <select
                         id="pbv-reassign-select"
@@ -2298,18 +2313,18 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           width: "100%",
                           padding: "8px 10px",
                           borderRadius: 6,
-                          border: "1px solid #CBD5E1",
-                          background: "#FFFFFF",
+                          border: "1px solid var(--tms-border-strong)",
+                          background: "var(--tms-input-bg)",
                           color: T.text,
                           fontSize: isMobile ? 16 : 13,
                           outline: "none",
                           minHeight: isMobile ? 42 : 36,
                         }}
                       >
-                        <option value="">-- Chọn thành viên nhận việc --</option>
+                        <option value="">{t("-- Chọn thành viên nhận việc --", "-- Select a member --")}</option>
                         {members.map((m) => (
                           <option key={m.userId} value={m.userId}>
-                            {m.username || m.userId} {m.role === "owner" ? "(Trưởng nhóm)" : ""}
+                            {m.username || m.userId} {m.role === "owner" ? `(${t("Trưởng nhóm", "Leader")})` : ""}
                           </option>
                         ))}
                       </select>
@@ -2321,11 +2336,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                               className="pbv-btn"
                               onClick={() => { setShowReassignBox(false); setReassignTargetId(""); }}
                               style={{
-                                padding: "6px 11px", borderRadius: 6, background: "#FFFFFF",
-                                border: "1px solid #CBD5E1", color: T.textSecondary, fontSize: 12, fontWeight: 600, minHeight: 34,
+                                padding: "6px 11px", borderRadius: 6, background: T.surface,
+                                border: "1px solid var(--tms-border-strong)", color: T.textSecondary, fontSize: 12, fontWeight: 600, minHeight: 34,
                               }}
                             >
-                              Hủy
+                              {t("Hủy", "Cancel")}
                             </button>
                             <button
                               type="button"
@@ -2333,11 +2348,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                               disabled={submittingReassign}
                               onClick={() => handleReassignTask(selectedIndividualTask.id, null)}
                               style={{
-                                padding: "6px 11px", borderRadius: 6, background: "#FFFBEB",
-                                border: "1px solid #FDE68A", color: "#B45309", fontSize: 12, fontWeight: 600, minHeight: 34,
+                                padding: "6px 11px", borderRadius: 6, background: "var(--tms-warning-soft)",
+                                border: "1px solid var(--tms-warning-border)", color: "var(--tms-warning-text)", fontSize: 12, fontWeight: 600, minHeight: 34,
                               }}
                             >
-                              Thu hồi về kho chờ
+                              {t("Thu hồi về kho chờ", "Unassign to pool")}
                             </button>
                           </>
                         )}
@@ -2353,7 +2368,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           style={{
                             padding: "6px 13px",
                             borderRadius: 6,
-                            background: T.primary,
+                            background: "#0D9488",
                             color: "#FFFFFF",
                             fontSize: 12,
                             fontWeight: 600,
@@ -2366,7 +2381,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                                 : 1,
                           }}
                         >
-                          {submittingReassign ? "Đang lưu..." : "Lưu người nhận"}
+                          {submittingReassign ? t("Đang lưu...", "Saving...") : t("Lưu người nhận", "Save Assignee")}
                         </button>
                       </div>
                     </div>
@@ -2380,7 +2395,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               marginBottom: 16,
               padding: 12,
               borderRadius: T.radiusSm,
-              background: "#F8FAFC",
+              background: "var(--tms-surface-subtle)",
               border: `1px solid ${T.border}`,
             }}>
               <div style={{
@@ -2398,7 +2413,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   alignItems: "center",
                   gap: 5,
                 }}>
-                  <Icons.Calendar /> Lịch trình thực hiện
+                  <Icons.Calendar /> {t("Lịch trình thực hiện", "Schedule")}
                 </div>
                 {(selectedIndividualTask.startDate || selectedIndividualTask.dueDate) && isOwner && (
                   <button
@@ -2416,14 +2431,14 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     style={{
                       padding: "2px 8px",
                       borderRadius: 6,
-                      border: "1px solid #FECACA",
-                      background: "#FEF2F2",
-                      color: "#DC2626",
+                      border: "1px solid var(--tms-danger-border)",
+                      background: "var(--tms-danger-soft)",
+                      color: "var(--tms-danger-text)",
                       fontSize: 11,
                       fontWeight: 600,
                     }}
                   >
-                    Xóa lịch
+                    {t("Xóa lịch", "Clear")}
                   </button>
                 )}
               </div>
@@ -2432,7 +2447,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                   <div>
                     <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 4 }}>
-                      Ngày bắt đầu
+                      {t("Ngày bắt đầu", "Start Date")}
                     </label>
                     <input
                       type="date"
@@ -2455,7 +2470,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         border: `1px solid ${T.border}`,
                         fontSize: isMobile ? 16 : 12.5,
                         color: T.text,
-                        background: "#FFFFFF",
+                        background: "var(--tms-input-bg)",
                         minHeight: 36,
                         boxSizing: "border-box",
                       }}
@@ -2463,7 +2478,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 4 }}>
-                      Ngày kết thúc (Deadline)
+                      {t("Ngày kết thúc (Deadline)", "End Date (Deadline)")}
                     </label>
                     <input
                       type="date"
@@ -2486,7 +2501,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         border: `1px solid ${T.border}`,
                         fontSize: isMobile ? 16 : 12.5,
                         color: T.text,
-                        background: "#FFFFFF",
+                        background: "var(--tms-input-bg)",
                         minHeight: 36,
                         boxSizing: "border-box",
                       }}
@@ -2496,19 +2511,19 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontSize: 12.5 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 2 }}>Ngày bắt đầu</div>
+                    <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 2 }}>{t("Ngày bắt đầu", "Start Date")}</div>
                     <div style={{ fontWeight: 600, color: selectedIndividualTask.startDate ? T.text : T.textMuted }}>
                       {selectedIndividualTask.startDate
-                        ? new Date(selectedIndividualTask.startDate).toLocaleDateString("vi-VN")
-                        : "Chưa đặt"}
+                        ? new Date(selectedIndividualTask.startDate).toLocaleDateString(locale === "en" ? "en-GB" : "vi-VN")
+                        : t("Chưa đặt", "Not set")}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 2 }}>Hạn kết thúc</div>
+                    <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 2 }}>{t("Hạn kết thúc", "Deadline")}</div>
                     <div style={{ fontWeight: 600, color: selectedIndividualTask.dueDate ? T.text : T.textMuted }}>
                       {selectedIndividualTask.dueDate
-                        ? new Date(selectedIndividualTask.dueDate).toLocaleDateString("vi-VN")
-                        : "Chưa đặt"}
+                        ? new Date(selectedIndividualTask.dueDate).toLocaleDateString(locale === "en" ? "en-GB" : "vi-VN")
+                        : t("Chưa đặt", "Not set")}
                     </div>
                   </div>
                 </div>
@@ -2543,20 +2558,20 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
               {canChangeStatus(selectedIndividualTask) && selectedIndividualTask.status === "todo" && (
                 <button className="pbv-btn" onClick={() => handleStatusChange(selectedIndividualTask.id, "processing")}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.primary, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <Icons.Play /> Bắt đầu thực hiện
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: "#0D9488", color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Play /> {t("Bắt đầu thực hiện", "Start Working")}
                 </button>
               )}
               {canChangeStatus(selectedIndividualTask) && (selectedIndividualTask.status === "processing" || (selectedIndividualTask.status === "todo" && Boolean(selectedIndividualTask.evidenceUrl))) && (
                 <button className="pbv-btn" onClick={() => handleSubmitTask(selectedIndividualTask.id)}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.primary, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <Icons.Send /> Nộp bài chờ duyệt
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: "#0D9488", color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Send /> {t("Nộp bài chờ duyệt", "Submit for Review")}
                 </button>
               )}
               {selectedIndividualTask.requiresEvidence && selectedIndividualTask.status !== "done" && canChangeStatus(selectedIndividualTask) && (
                 <button className="pbv-btn pbv-outline-btn" onClick={() => { setEvidenceTask(selectedIndividualTask); setShowEvidenceModal(true); }}
-                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: "#FFFFFF", border: "1px solid #CBD5E1", color: "#334155", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <Icons.Paperclip /> {selectedIndividualTask.evidenceUrl ? "Cập nhật minh chứng" : "Đính kèm minh chứng"}
+                  style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.surface, border: "1px solid var(--tms-border-strong)", color: "var(--tms-text-body)", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <Icons.Paperclip /> {selectedIndividualTask.evidenceUrl ? t("Cập nhật minh chứng", "Update Evidence") : t("Đính kèm minh chứng", "Attach Evidence")}
                 </button>
               )}
               {isOwner && selectedIndividualTask.status === "review" && (
@@ -2564,32 +2579,32 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   {!showRejectBox ? (
                     <div style={{ display: "flex", gap: 8 }}>
                       <button className="pbv-btn" onClick={() => handleApproveTask(selectedIndividualTask.id)}
-                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: T.success, color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                        <Icons.Check /> Phê duyệt
+                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: "#059669", color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        <Icons.Check /> {t("Phê duyệt", "Approve")}
                       </button>
-                      <button className="pbv-btn" onClick={() => { setRejectReason("Cần kiểm tra và chỉnh sửa lại"); setShowRejectBox(true); }}
-                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: T.dangerLight, border: "1px solid #FECACA", color: T.danger, fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                        Yêu cầu sửa
+                      <button className="pbv-btn" onClick={() => { setRejectReason(t("Cần kiểm tra và chỉnh sửa lại", "Needs review and revision")); setShowRejectBox(true); }}
+                        style={{ flex: 1, padding: "10px 14px", borderRadius: T.radiusSm, background: "var(--tms-danger-soft)", border: "1px solid var(--tms-danger-border)", color: "var(--tms-danger-text)", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                        {t("Yêu cầu sửa", "Request Changes")}
                       </button>
                     </div>
                   ) : (
                     <div style={{
-                      padding: 12, borderRadius: T.radiusSm, background: "#FEF2F2",
-                      border: "1px solid #FECACA", display: "flex", flexDirection: "column", gap: 8,
+                      padding: 12, borderRadius: T.radiusSm, background: "var(--tms-danger-soft)",
+                      border: "1px solid var(--tms-danger-border)", display: "flex", flexDirection: "column", gap: 8,
                     }}>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: "#991B1B" }}>
-                        Lý do yêu cầu chỉnh sửa
+                      <label style={{ fontSize: 12, fontWeight: 600, color: "var(--tms-danger-text)" }}>
+                        {t("Lý do yêu cầu chỉnh sửa", "Revision Feedback")}
                       </label>
                       <textarea
                         className="pbv-input"
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         rows={3}
-                        placeholder="Nhập nội dung cần thành viên chỉnh sửa..."
+                        placeholder={t("Nhập nội dung cần thành viên chỉnh sửa...", "Describe what needs to be updated...")}
                         autoFocus
                         style={{
                           width: "100%", padding: "8px 10px", borderRadius: 6,
-                          border: "1px solid #FCA5A5", background: "#FFFFFF", color: T.text,
+                          border: "1px solid var(--tms-danger-border)", background: "var(--tms-input-bg)", color: T.text,
                           fontSize: isMobile ? 16 : 13, fontFamily: "inherit", resize: "vertical", outline: "none",
                         }}
                       />
@@ -2599,11 +2614,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           className="pbv-btn"
                           onClick={() => { setShowRejectBox(false); setRejectReason(""); }}
                           style={{
-                            padding: "7px 12px", borderRadius: 6, background: "#FFFFFF",
-                            border: "1px solid #CBD5E1", color: T.textSecondary, fontSize: 12.5, fontWeight: 600, minHeight: 36,
+                            padding: "7px 12px", borderRadius: 6, background: T.surface,
+                            border: "1px solid var(--tms-border-strong)", color: T.textSecondary, fontSize: 12.5, fontWeight: 600, minHeight: 36,
                           }}
                         >
-                          Hủy
+                          {t("Hủy", "Cancel")}
                         </button>
                         <button
                           type="button"
@@ -2611,12 +2626,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                           disabled={submittingReject || !rejectReason.trim()}
                           onClick={() => handleRejectTask(selectedIndividualTask.id, rejectReason)}
                           style={{
-                            padding: "7px 14px", borderRadius: 6, background: T.danger,
+                            padding: "7px 14px", borderRadius: 6, background: "#DC2626",
                             color: "#FFFFFF", fontSize: 12.5, fontWeight: 600, minHeight: 36,
                             opacity: submittingReject || !rejectReason.trim() ? 0.55 : 1,
                           }}
                         >
-                          {submittingReject ? "Đang gửi..." : "Xác nhận trả về"}
+                          {submittingReject ? t("Đang gửi...", "Sending...") : t("Xác nhận trả về", "Confirm Return")}
                         </button>
                       </div>
                     </div>
@@ -2640,9 +2655,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {/* Create Project */}
       {showCreateProject && (
         <ModalBackdrop onClose={() => setShowCreateProject(false)}>
-          <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Tạo dự án mới</h3>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>{t("Tạo dự án mới", "Create New Project")}</h3>
               <button className="pbv-btn" onClick={() => setShowCreateProject(false)} style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                 <Icons.Close />
               </button>
@@ -2652,24 +2667,24 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               value={newProjectTitle}
               onChange={(e) => setNewProjectTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreateProject()}
-              placeholder="Tên dự án..."
+              placeholder={t("Tên dự án...", "Project title...")}
               autoFocus
               style={{
                 width: "100%", padding: "10px 14px", borderRadius: T.radiusSm,
-                border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 14, outline: "none", boxSizing: "border-box",
+                border: `1px solid ${T.border}`, background: "var(--tms-input-bg)", color: T.text, fontSize: isMobile ? 16 : 14, outline: "none", boxSizing: "border-box",
               }}
             />
             <div style={{
               marginTop: 12, padding: 12, borderRadius: T.radiusSm,
-              background: "#F8FAFC", border: `1px solid ${T.border}`,
+              background: "var(--tms-surface-subtle)", border: `1px solid ${T.border}`,
             }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8, display: "flex", alignItems: "center", gap: 5 }}>
-                <Icons.Calendar /> Khung lịch trình dự án (tùy chọn)
+                <Icons.Calendar /> {t("Khung lịch trình dự án (tùy chọn)", "Project Schedule (optional)")}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                 <div>
                   <label style={{ fontSize: 11.5, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>
-                    Ngày bắt đầu
+                    {t("Ngày bắt đầu", "Start Date")}
                   </label>
                   <input
                     type="date"
@@ -2680,13 +2695,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     style={{
                       width: "100%", padding: "8px 10px", borderRadius: T.radiusSm,
                       border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
-                      background: "#FFFFFF",
+                      background: "var(--tms-input-bg)", color: T.text,
                     }}
                   />
                 </div>
                 <div>
                   <label style={{ fontSize: 11.5, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>
-                    Ngày kết thúc (Deadline)
+                    {t("Ngày kết thúc (Deadline)", "End Date (Deadline)")}
                   </label>
                   <input
                     type="date"
@@ -2697,7 +2712,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     style={{
                       width: "100%", padding: "8px 10px", borderRadius: T.radiusSm,
                       border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
-                      background: "#FFFFFF",
+                      background: "var(--tms-input-bg)", color: T.text,
                     }}
                   />
                 </div>
@@ -2706,11 +2721,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <button className="pbv-btn" onClick={handleCreateProject} disabled={creatingProject || !newProjectTitle.trim()}
               style={{
                 width: "100%", marginTop: 12, padding: "10px 16px", borderRadius: T.radiusSm,
-                background: newProjectTitle.trim() ? T.primary : T.border, color: "#fff",
+                background: newProjectTitle.trim() ? "#0D9488" : T.border, color: "#fff",
                 fontSize: 14, fontWeight: 600, opacity: creatingProject ? 0.6 : 1,
                 minHeight: 44,
               }}>
-              {creatingProject ? "Đang tạo..." : "Tạo dự án"}
+              {creatingProject ? t("Đang tạo...", "Creating...") : t("Tạo dự án", "Create Project")}
             </button>
           </div>
         </ModalBackdrop>
@@ -2793,9 +2808,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       {/* Create Individual Task */}
       {showCreateIndividual && selectedSubtaskForIndividual && (
         <ModalBackdrop onClose={() => { setShowCreateIndividual(false); setSelectedSubtaskForIndividual(null); }}>
-          <div style={{ background: T.surface, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 24, boxShadow: T.shadowLg }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>Tạo task cá nhân</h3>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text }}>{t("Giao công việc cá nhân", "Assign Individual Task")}</h3>
               <button className="pbv-btn" onClick={() => { setShowCreateIndividual(false); setSelectedSubtaskForIndividual(null); }}
                 style={{ padding: isMobile ? 10 : 4, background: "none", color: T.textMuted, ...(isMobile ? { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" } : {}) }}>
                 <Icons.Close />
@@ -2803,7 +2818,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>Task chung</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>{t("Task chung", "Shared Task")}</label>
               <select
                 value={selectedSubtaskForIndividual.id}
                 onChange={(e) => {
@@ -2812,7 +2827,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 }}
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, background: "var(--tms-input-bg)", color: T.text, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
                   minHeight: isMobile ? 44 : "auto",
                 }}
               >
@@ -2823,33 +2838,33 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>Tiêu đề</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>{t("Tiêu đề", "Title")}</label>
               <input
                 className="pbv-input"
                 value={newIndividualTitle}
                 onChange={(e) => setNewIndividualTitle(e.target.value)}
-                placeholder="Tên task cá nhân..."
+                placeholder={t("Tên công việc...", "Task title...")}
                 autoFocus
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, background: "var(--tms-input-bg)", color: T.text, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
                   minHeight: isMobile ? 44 : "auto",
                 }}
               />
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>Giao cho</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>{t("Giao cho", "Assign to")}</label>
               <select
                 value={newIndividualAssignee}
                 onChange={(e) => setNewIndividualAssignee(e.target.value)}
                 style={{
                   width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
-                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  border: `1px solid ${T.border}`, background: "var(--tms-input-bg)", color: T.text, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
                   minHeight: isMobile ? 44 : "auto",
                 }}
               >
-                <option value="">-- Chọn thành viên --</option>
+                <option value="">{t("-- Chọn thành viên --", "-- Select member --")}</option>
                 {members.map((m) => (
                   <option key={m.userId} value={m.userId}>{m.username || m.userId}</option>
                 ))}
@@ -2860,7 +2875,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               marginBottom: 16,
               padding: 12,
               borderRadius: T.radiusSm,
-              background: "#F8FAFC",
+              background: "var(--tms-surface-subtle)",
               border: `1px solid ${T.border}`,
             }}>
               <div style={{
@@ -2872,7 +2887,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 flexWrap: "wrap",
               }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: T.text, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <Icons.Calendar /> Khung lịch trình thực hiện
+                  <Icons.Calendar /> {t("Khung lịch trình thực hiện", "Task Schedule")}
                 </span>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button
@@ -2885,11 +2900,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       setNewIndividualDueDate(end.toISOString().slice(0, 10));
                     }}
                     style={{
-                      padding: "2px 7px", borderRadius: 6, border: "1px solid #CBD5E1",
-                      background: "#FFFFFF", color: "#334155", fontSize: 11, fontWeight: 600,
+                      padding: "2px 7px", borderRadius: 6, border: "1px solid var(--tms-border-strong)",
+                      background: T.surface, color: "var(--tms-text-body)", fontSize: 11, fontWeight: 600,
                     }}
                   >
-                    +3 ngày
+                    {t("+3 ngày", "+3 days")}
                   </button>
                   <button
                     type="button"
@@ -2901,11 +2916,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       setNewIndividualDueDate(end.toISOString().slice(0, 10));
                     }}
                     style={{
-                      padding: "2px 7px", borderRadius: 6, border: "1px solid #CBD5E1",
-                      background: "#FFFFFF", color: "#334155", fontSize: 11, fontWeight: 600,
+                      padding: "2px 7px", borderRadius: 6, border: "1px solid var(--tms-border-strong)",
+                      background: T.surface, color: "var(--tms-text-body)", fontSize: 11, fontWeight: 600,
                     }}
                   >
-                    +7 ngày
+                    {t("+7 ngày", "+7 days")}
                   </button>
                   {(newIndividualStartDate || newIndividualDueDate) && (
                     <button
@@ -2913,11 +2928,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                       className="pbv-btn"
                       onClick={() => { setNewIndividualStartDate(""); setNewIndividualDueDate(""); }}
                       style={{
-                        padding: "2px 7px", borderRadius: 6, border: "1px solid #FECACA",
-                        background: "#FEF2F2", color: "#DC2626", fontSize: 11, fontWeight: 600,
+                        padding: "2px 7px", borderRadius: 6, border: "1px solid var(--tms-danger-border)",
+                        background: "var(--tms-danger-soft)", color: "var(--tms-danger-text)", fontSize: 11, fontWeight: 600,
                       }}
                     >
-                      Xóa
+                      {t("Xóa", "Clear")}
                     </button>
                   )}
                 </div>
@@ -2925,7 +2940,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
                 <div>
                   <label style={{ fontSize: 11.5, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>
-                    Ngày bắt đầu
+                    {t("Ngày bắt đầu", "Start Date")}
                   </label>
                   <input
                     type="date"
@@ -2936,13 +2951,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     style={{
                       width: "100%", padding: "8px 10px", borderRadius: T.radiusSm,
                       border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
-                      background: "#FFFFFF", minHeight: isMobile ? 44 : "auto",
+                      background: "var(--tms-input-bg)", color: T.text, minHeight: isMobile ? 44 : "auto",
                     }}
                   />
                 </div>
                 <div>
                   <label style={{ fontSize: 11.5, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>
-                    Ngày kết thúc (Deadline)
+                    {t("Ngày kết thúc (Deadline)", "End Date (Deadline)")}
                   </label>
                   <input
                     type="date"
@@ -2953,7 +2968,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     style={{
                       width: "100%", padding: "8px 10px", borderRadius: T.radiusSm,
                       border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
-                      background: "#FFFFFF", minHeight: isMobile ? 44 : "auto",
+                      background: "var(--tms-input-bg)", color: T.text, minHeight: isMobile ? 44 : "auto",
                     }}
                   />
                 </div>
@@ -2963,11 +2978,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             <button className="pbv-btn" onClick={handleCreateIndividualTask} disabled={creatingIndividual || !newIndividualTitle.trim()}
               style={{
                 width: "100%", padding: "10px 16px", borderRadius: T.radiusSm,
-                background: newIndividualTitle.trim() ? T.primary : T.border, color: "#fff",
+                background: newIndividualTitle.trim() ? "#0D9488" : T.border, color: "#fff",
                 fontSize: 14, fontWeight: 600, opacity: creatingIndividual ? 0.6 : 1,
                 minHeight: 44,
               }}>
-              {creatingIndividual ? "Đang tạo..." : "Tạo task"}
+              {creatingIndividual ? t("Đang tạo...", "Creating...") : t("Tạo công việc", "Create Task")}
             </button>
           </div>
         </ModalBackdrop>
