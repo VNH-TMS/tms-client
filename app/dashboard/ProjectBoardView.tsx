@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
 import ProjectProposalsDrawer from "./ProjectProposalsDrawer";
@@ -74,6 +74,7 @@ interface IndividualTask {
   subtaskId?: string; // computed from parentTaskId
   parentTaskId?: string;
   requiresEvidence?: boolean;
+  hasEvidence?: boolean;
   evidenceUrl?: string;
   evidenceSubmittedAt?: string;
   startDate?: string | null;
@@ -201,7 +202,12 @@ const GLOBAL_CSS = `
 }
 
 .pbv-card { 
-  transition: border-color 150ms ease, box-shadow 150ms ease; 
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 104px;
+}
+.pbv-board-dragging .pbv-card {
+  content-visibility: visible;
 }
 .pbv-card:hover { border-color: var(--tms-border-strong) !important; box-shadow: var(--tms-shadow-md) !important; }
 @media (hover: none) and (pointer: coarse) {
@@ -290,6 +296,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [creatingIndividual, setCreatingIndividual] = useState(false);
   const [updatingDueDate, setUpdatingDueDate] = useState(false);
   const [filterSubtaskId, setFilterSubtaskId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [columnVisibleLimits, setColumnVisibleLimits] = useState<Record<string, number>>({});
+  const [loadingEvidenceId, setLoadingEvidenceId] = useState<string | null>(null);
+  const evidenceCacheRef = useRef<Map<string, string>>(new Map());
+  const isFetchingSubtasksRef = useRef(false);
+  const lastBoardSignatureRef = useRef<string>("");
   const [showSidebar, setShowSidebar] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
@@ -420,90 +432,132 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     return projectsRef.current;
   }, [groupId]);
 
-  const fetchSubtasks = useCallback(async (projectId: string): Promise<Subtask[]> => {
-    try {
-      const res = await fetch(`/api/tasks/hierarchy/projects/${projectId}/shared-tasks`);
-      if (res.ok) {
-        const data = await res.json();
-        const list: Subtask[] = Array.isArray(data) ? data : data.data || [];
-        const enriched = await Promise.all(
-          list.map(async (st) => {
-            const normalizedSt = { ...st, status: st.executionStatus || st.status || 'todo' };
-            try {
-              const itRes = await fetch(`/api/tasks/hierarchy/subtasks/${st.id}/individual-tasks`);
-              if (itRes.ok) {
-                const itData = await itRes.json();
-                const rawTasks: IndividualTask[] = Array.isArray(itData) ? itData : itData.data || [];
-                const normalizedTasks = rawTasks.map((t) => {
-                  const execStatus = t.executionStatus || t.status || 'todo';
-                  const approval = t.approvalStatus || null;
-                  let displayStatus = execStatus;
-                  let badge = null;
+  const normalizeSubtasksTree = useCallback((rawList: Subtask[]): Subtask[] => {
+    return rawList.map((st) => {
+      const normalizedSt = { ...st, status: st.executionStatus || st.status || "todo" };
+      const rawTasks: IndividualTask[] = Array.isArray(st.individualTasks) ? st.individualTasks : [];
+      const normalizedTasks = rawTasks.map((item) => {
+        const execStatus = item.executionStatus || item.status || "todo";
+        const approval = item.approvalStatus || null;
+        let displayStatus = execStatus;
+        let badge = null;
 
-                  // ✅ Handle new statuses: pending_assignment & assignment_failed
-                  if (execStatus === 'pending_assignment') {
-                    displayStatus = 'todo'; // Show in TODO column
-                    badge = {
-                      text: 'Chờ chấp nhận',
-                      color: '#F59E0B', // Orange
-                      icon: '⏳',
-                      tooltip: `Đang chờ ${t.assignedToUsername || 'staff'} chấp nhận lời mời tham gia nhóm`,
-                    };
-                  } else if (execStatus === 'assignment_failed') {
-                    displayStatus = 'todo'; // Show in TODO column
-                    badge = {
-                      text: 'Giao thất bại',
-                      color: '#EF4444', // Red
-                      icon: '❌',
-                      tooltip: `Không thể giao cho ${t.assignedToUsername || 'staff'} (từ chối lời mời hoặc lời mời hết hạn)`,
-                    };
-                  } else if (execStatus === 'done' && approval === 'pending') {
-                    displayStatus = 'review';
-                  } else if (execStatus === 'done' && approval === 'approved') {
-                    displayStatus = 'done';
-                  } else if (approval === 'rejected') {
-                    displayStatus = 'processing';
-                  }
+        if (execStatus === "pending_assignment") {
+          displayStatus = "todo";
+          badge = {
+            text: "Chờ chấp nhận",
+            color: "#F59E0B",
+            icon: "⏳",
+            tooltip: `Đang chờ ${item.assignedToUsername || "staff"} chấp nhận lời mời tham gia nhóm`,
+          };
+        } else if (execStatus === "assignment_failed") {
+          displayStatus = "todo";
+          badge = {
+            text: "Giao thất bại",
+            color: "#EF4444",
+            icon: "❌",
+            tooltip: `Không thể giao cho ${item.assignedToUsername || "staff"} (từ chối lời mời hoặc lời mời hết hạn)`,
+          };
+        } else if (execStatus === "done" && approval === "pending") {
+          displayStatus = "review";
+        } else if (execStatus === "done" && approval === "approved") {
+          displayStatus = "done";
+        } else if (approval === "rejected") {
+          displayStatus = "processing";
+        }
 
-                  return {
-                    ...t,
-                    status: displayStatus,
-                    executionStatus: execStatus,
-                    approvalStatus: approval,
-                    badge, // ✅ New field for UI badge
-                    assigneeId: t.assignedTo || t.assigneeId,
-                    subtaskId: t.parentTaskId || t.subtaskId || st.id,
-                  } as IndividualTask;
-                });
-                return { ...normalizedSt, individualTasks: normalizedTasks };
-              }
-            } catch { /* silent */ }
-            return { ...normalizedSt, individualTasks: [] };
-          })
+        const cachedEvidence = evidenceCacheRef.current.get(item.id);
+        const resolvedEvidenceUrl = item.evidenceUrl || cachedEvidence || undefined;
+        const hasEv = Boolean(item.hasEvidence || resolvedEvidenceUrl);
+
+        return {
+          ...item,
+          status: displayStatus,
+          executionStatus: execStatus,
+          approvalStatus: approval || undefined,
+          badge,
+          hasEvidence: hasEv,
+          evidenceUrl: resolvedEvidenceUrl,
+          assigneeId: item.assignedTo || item.assigneeId,
+          subtaskId: item.parentTaskId || item.subtaskId || st.id,
+        } as IndividualTask;
+      });
+      return { ...normalizedSt, individualTasks: normalizedTasks };
+    });
+  }, []);
+
+  const computeBoardSignature = (list: Subtask[]): string => {
+    const parts: string[] = [];
+    for (const st of list) {
+      parts.push(`S:${st.id}:${st.title}:${st.status}:${st.updatedAt || ""}`);
+      const items = st.individualTasks || [];
+      for (const it of items) {
+        parts.push(
+          `T:${it.id}:${it.title}:${it.status}:${it.executionStatus || ""}:${it.approvalStatus || ""}:${it.assigneeId || ""}:${it.startDate || ""}:${it.dueDate || ""}:${it.hasEvidence ? 1 : 0}:${it.unassignedEntries?.length || 0}:${it.updatedAt || ""}`,
         );
+      }
+    }
+    return parts.join("|");
+  };
+
+  const fetchSubtasks = useCallback(async (projectId: string, opts?: { silentPoll?: boolean }): Promise<Subtask[]> => {
+    if (opts?.silentPoll && isFetchingSubtasksRef.current) {
+      return [];
+    }
+    isFetchingSubtasksRef.current = true;
+    try {
+      const treeRes = await fetch(`/api/tasks/hierarchy/group-tasks/${projectId}/tree?slim=1`, {
+        cache: "no-store",
+      });
+      if (treeRes.ok) {
+        const treeData = await treeRes.json();
+        const rawSubtasks: Subtask[] = Array.isArray(treeData?.subtasks)
+          ? treeData.subtasks
+          : Array.isArray(treeData?.data?.subtasks)
+            ? treeData.data.subtasks
+            : [];
+        const enriched = normalizeSubtasksTree(rawSubtasks);
+
         if (
           !selectedProjectIdRef.current ||
           selectedProjectIdRef.current === projectId ||
           deepLinkProjectIdRef.current === projectId
         ) {
-          setSubtasks(enriched);
-          loadedSubtasksProjectIdRef.current = projectId;
-          setSelectedIndividualTask((prev) => {
-            if (!prev) return null;
-            for (const st of enriched) {
-              const updated = (st.individualTasks || []).find((it) => it.id === prev.id);
-              if (updated) {
-                return { ...updated, subtaskId: st.id };
+          const nextSig = computeBoardSignature(enriched);
+          const unchangedOnPoll =
+            Boolean(opts?.silentPoll) &&
+            loadedSubtasksProjectIdRef.current === projectId &&
+            lastBoardSignatureRef.current === nextSig;
+
+          if (!unchangedOnPoll) {
+            lastBoardSignatureRef.current = nextSig;
+            loadedSubtasksProjectIdRef.current = projectId;
+            setSubtasks(enriched);
+            setSelectedIndividualTask((prev) => {
+              if (!prev) return null;
+              for (const st of enriched) {
+                const updated = (st.individualTasks || []).find((it) => it.id === prev.id);
+                if (updated) {
+                  return {
+                    ...updated,
+                    subtaskId: st.id,
+                    evidenceUrl: updated.evidenceUrl || prev.evidenceUrl,
+                    hasEvidence: Boolean(updated.hasEvidence || prev.hasEvidence || prev.evidenceUrl),
+                  };
+                }
               }
-            }
-            return prev;
-          });
+              return prev;
+            });
+          }
         }
         return enriched;
       }
     } catch { /* silent */ }
+    finally {
+      isFetchingSubtasksRef.current = false;
+    }
     return [];
-  }, []);
+  }, [normalizeSubtasksTree]);
 
   const fetchMembers = useCallback(async () => {
     try {
@@ -553,9 +607,61 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   useEffect(() => {
     if (selectedProjectId) {
+      lastBoardSignatureRef.current = "";
+      setColumnVisibleLimits({});
+      setSearchQuery("");
       void fetchSubtasks(selectedProjectId);
     }
   }, [selectedProjectId, fetchSubtasks]);
+
+  /* ── On-demand lazy loader for stripped base64 evidenceUrl in Detail Panel ── */
+  const activeDetailTaskId = showDetailPanel ? selectedIndividualTask?.id ?? null : null;
+  const activeDetailNeedsEvidence = Boolean(
+    showDetailPanel &&
+      selectedIndividualTask &&
+      selectedIndividualTask.hasEvidence &&
+      !selectedIndividualTask.evidenceUrl,
+  );
+
+  useEffect(() => {
+    if (!activeDetailTaskId || !activeDetailNeedsEvidence) return;
+    const cached = evidenceCacheRef.current.get(activeDetailTaskId);
+    if (cached) {
+      setSelectedIndividualTask((prev) =>
+        prev && prev.id === activeDetailTaskId ? { ...prev, evidenceUrl: cached, hasEvidence: true } : prev,
+      );
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingEvidenceId(activeDetailTaskId);
+    void (async () => {
+      try {
+        const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${activeDetailTaskId}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const url: string | undefined = data?.evidenceUrl || data?.data?.evidenceUrl;
+        if (url && !cancelled) {
+          evidenceCacheRef.current.set(activeDetailTaskId, url);
+          setSelectedIndividualTask((prev) =>
+            prev && prev.id === activeDetailTaskId ? { ...prev, evidenceUrl: url, hasEvidence: true } : prev,
+          );
+        }
+      } catch {
+        /* silent */
+      } finally {
+        if (!cancelled) {
+          setLoadingEvidenceId((cur) => (cur === activeDetailTaskId ? null : cur));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDetailTaskId, activeDetailNeedsEvidence]);
 
   useEffect(() => {
     if (!deepLinkProjectId && !deepLinkSubtaskId && !deepLinkTaskId) {
@@ -637,6 +743,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         setSelectedIndividualTask(found);
         setShowDetailPanel(true);
         setActiveMobileTab(found.status);
+        const sameStatusIdx = allTasks.filter((item) => item.status === found.status).findIndex((item) => item.id === found.id);
+        if (sameStatusIdx >= 40) {
+          setColumnVisibleLimits((prev) => ({
+            ...prev,
+            [found.status]: Math.max(prev[found.status] || 40, sameStatusIdx + 20),
+          }));
+        }
         setTimeout(
           () =>
             document
@@ -665,17 +778,29 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     fetchSubtasks,
   ]);
 
-  /* ── Real-time polling for live updates ──────────────*/
+  /* ── Smart real-time polling (skips hidden tabs, active drags, and unchanged boards) ── */
   useEffect(() => {
     if (!selectedProjectId) return;
 
-    // Poll every 5 seconds for updates
-    const interval = setInterval(() => {
-      void fetchSubtasks(selectedProjectId);
+    const runSilentSync = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (dragItemRef.current || touchDragRef.current?.isDragging) return;
+      void fetchSubtasks(selectedProjectId, { silentPoll: true });
       void fetchPendingProposalsCount();
-    }, 5000);
+    };
 
-    return () => clearInterval(interval);
+    const interval = setInterval(runSilentSync, 6000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        runSilentSync();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [selectedProjectId, fetchSubtasks, fetchPendingProposalsCount]);
 
   /* ================================================================
@@ -963,8 +1088,15 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${evidenceTask.id}/evidence`, { method: "POST", body: formData });
       if (res.ok) {
         showToast("Đã nộp minh chứng", "success");
+        evidenceCacheRef.current.delete(evidenceTask.id);
+        lastBoardSignatureRef.current = "";
         setShowEvidenceModal(false); setEvidenceFile(null); setEvidenceTask(null);
         if (selectedProject) await fetchSubtasks(selectedProject.id);
+        if (selectedIndividualTask?.id === evidenceTask.id) {
+          setSelectedIndividualTask((prev) =>
+            prev ? { ...prev, hasEvidence: true, evidenceUrl: undefined } : prev,
+          );
+        }
       } else showToast("Không thể tải lên", "error");
     } catch { showToast("Lỗi kết nối", "error"); }
     finally { setUploadingEvidence(false); }
@@ -1006,6 +1138,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const handleDragOver = (e: React.DragEvent, status: string) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDragOverStatus(status); };
   const handleDragLeave = () => { setDragOverStatus(null); };
   const handleSmartStatusChange = async (taskId: string, fromStatus: string, toStatus: string) => {
+    lastBoardSignatureRef.current = "";
     // Optimistic UI update: move task immediately before API call
     setSubtasks((prev) =>
       prev.map((st) => ({
@@ -1166,42 +1299,97 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     return task.assigneeId === currentUserId;
   };
 
-  const getAllIndividualTasks = (): IndividualTask[] => {
-    return subtasks.flatMap((st) => (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })));
-  };
+  const memberByIdMap = useMemo(() => {
+    const map = new Map<string, Member>();
+    for (const m of members) {
+      map.set(m.userId, m);
+    }
+    return map;
+  }, [members]);
 
-  const hasActiveAssignee = (t: IndividualTask): boolean =>
-    Boolean(
-      t.assigneeId &&
-        (members.length === 0 || members.some((m) => m.userId === t.assigneeId)),
+  const subtaskByIdMap = useMemo(() => {
+    const map = new Map<string, Subtask>();
+    for (const st of subtasks) {
+      map.set(st.id, st);
+    }
+    return map;
+  }, [subtasks]);
+
+  const allIndividualTasks = useMemo<IndividualTask[]>(() => {
+    return subtasks.flatMap((st) =>
+      (st.individualTasks || []).map((it) => (it.subtaskId === st.id ? it : { ...it, subtaskId: st.id })),
     );
+  }, [subtasks]);
 
-  const isTaskUnassigned = (t: IndividualTask): boolean =>
-    t.executionStatus !== "pending_assignment" && !hasActiveAssignee(t);
+  const isTaskUnassigned = useCallback(
+    (item: IndividualTask): boolean =>
+      item.executionStatus !== "pending_assignment" &&
+      !(item.assigneeId && (memberByIdMap.size === 0 || memberByIdMap.has(item.assigneeId))),
+    [memberByIdMap],
+  );
 
-  const isTaskOverdue = (t: IndividualTask): boolean => {
-    if (!t.dueDate || t.status === "done") return false;
-    const due = new Date(t.dueDate);
+  const isTaskOverdue = useCallback((item: IndividualTask): boolean => {
+    if (!item.dueDate || item.status === "done") return false;
+    const due = new Date(item.dueDate);
     return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
-  };
+  }, []);
 
-  const getUnassignedTasks = (): IndividualTask[] =>
-    getAllIndividualTasks().filter(isTaskUnassigned);
+  const unassignedTasks = useMemo<IndividualTask[]>(
+    () => allIndividualTasks.filter(isTaskUnassigned),
+    [allIndividualTasks, isTaskUnassigned],
+  );
 
-  const getOverdueTasks = (): IndividualTask[] =>
-    getAllIndividualTasks().filter(isTaskOverdue);
+  const overdueTasks = useMemo<IndividualTask[]>(
+    () => allIndividualTasks.filter(isTaskOverdue),
+    [allIndividualTasks, isTaskOverdue],
+  );
 
-  const getFilteredTasks = (): IndividualTask[] => {
-    const all = getAllIndividualTasks();
-    if (!filterSubtaskId) return all;
-    if (filterSubtaskId === "__UNASSIGNED__") return all.filter(isTaskUnassigned);
-    if (filterSubtaskId === "__OVERDUE__") return all.filter(isTaskOverdue);
-    return all.filter((t) => t.subtaskId === filterSubtaskId);
-  };
+  const filteredTasks = useMemo<IndividualTask[]>(() => {
+    let base = allIndividualTasks;
+    if (filterSubtaskId === "__UNASSIGNED__") {
+      base = unassignedTasks;
+    } else if (filterSubtaskId === "__OVERDUE__") {
+      base = overdueTasks;
+    } else if (filterSubtaskId) {
+      base = base.filter((item) => item.subtaskId === filterSubtaskId);
+    }
 
-  const getTasksByStatus = (status: string): IndividualTask[] => {
-    return getFilteredTasks().filter((t) => t.status === status);
-  };
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+
+    return base.filter((item) => {
+      if (item.title.toLowerCase().includes(q)) return true;
+      if (item.description && item.description.toLowerCase().includes(q)) return true;
+      const assigneeName = item.assigneeId ? memberByIdMap.get(item.assigneeId)?.username : undefined;
+      if (assigneeName && assigneeName.toLowerCase().includes(q)) return true;
+      const parentTitle = item.subtaskId ? subtaskByIdMap.get(item.subtaskId)?.title : undefined;
+      if (parentTitle && parentTitle.toLowerCase().includes(q)) return true;
+      return false;
+    });
+  }, [allIndividualTasks, unassignedTasks, overdueTasks, filterSubtaskId, searchQuery, memberByIdMap, subtaskByIdMap]);
+
+  const tasksByStatusMap = useMemo<Record<string, IndividualTask[]>>(() => {
+    const buckets: Record<string, IndividualTask[]> = {
+      todo: [],
+      processing: [],
+      review: [],
+      done: [],
+    };
+    for (const item of filteredTasks) {
+      const targetBucket = buckets[item.status];
+      if (targetBucket) {
+        targetBucket.push(item);
+      } else {
+        buckets[item.status] = [item];
+      }
+    }
+    return buckets;
+  }, [filteredTasks]);
+
+  const getAllIndividualTasks = (): IndividualTask[] => allIndividualTasks;
+  const getUnassignedTasks = (): IndividualTask[] => unassignedTasks;
+  const getOverdueTasks = (): IndividualTask[] => overdueTasks;
+  const getTasksByStatus = (status: string): IndividualTask[] => tasksByStatusMap[status] || [];
 
   /* ================================================================
      SUB-COMPONENTS
@@ -1248,8 +1436,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   /* ── Task Card (Kanban) — rendered as inline JSX function ── */
   const renderTaskCard = (task: IndividualTask) => {
-    const assignee = members.find((m) => m.userId === task.assigneeId);
-    const parentSubtask = subtasks.find((st) => st.id === task.subtaskId);
+    const assignee = task.assigneeId ? memberByIdMap.get(task.assigneeId) : undefined;
+    const parentSubtask = task.subtaskId ? subtaskByIdMap.get(task.subtaskId) : undefined;
     const isDraggable = canChangeStatus(task);
 
     return (
@@ -1416,7 +1604,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           ) : null}
         </div>
 
-        {task.evidenceUrl && (
+        {(task.hasEvidence || task.evidenceUrl) && (
           <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: T.success, fontWeight: 500 }}>
             <Icons.Check /> {t("Đã nộp MC", "Evidence submitted")}
           </div>
@@ -1467,17 +1655,58 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           }}>{tasks.length}</span>
         </div>
 
-        {/* Cards */}
+        {/* Cards (windowed at 40 items/column by default for smooth 60fps large-board scrolling) */}
         <div
           className="pbv-scroll"
           style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingRight: 2 }}
         >
           {tasks.length === 0 ? (
             <div style={{ padding: 20, textAlign: "center", color: T.textMuted, fontSize: 11, fontStyle: "italic" }}>
-              {t("Kéo thả task vào đây", "Drag & drop tasks here")}
+              {searchQuery.trim()
+                ? t("Không khớp từ khóa tìm kiếm", "No matching tasks")
+                : t("Kéo thả task vào đây", "Drag & drop tasks here")}
             </div>
           ) : (
-            tasks.map((task) => renderTaskCard(task))
+            (() => {
+              const limit = columnVisibleLimits[status] || 40;
+              const visibleTasks = tasks.length > limit ? tasks.slice(0, limit) : tasks;
+              const remaining = tasks.length - visibleTasks.length;
+              return (
+                <>
+                  {visibleTasks.map((task) => renderTaskCard(task))}
+                  {remaining > 0 && (
+                    <button
+                      type="button"
+                      className="pbv-btn pbv-outline-btn"
+                      onClick={() =>
+                        setColumnVisibleLimits((prev) => ({
+                          ...prev,
+                          [status]: (prev[status] || 40) + 40,
+                        }))
+                      }
+                      style={{
+                        width: "100%",
+                        padding: "8px 10px",
+                        marginTop: 2,
+                        marginBottom: 4,
+                        borderRadius: T.radiusSm,
+                        background: T.surface,
+                        border: `1px dashed ${T.border}`,
+                        color: T.textSecondary,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {t(
+                        `Xem thêm ${Math.min(remaining, 40)} / ${remaining} công việc`,
+                        `Show ${Math.min(remaining, 40)} of ${remaining} more`,
+                      )}
+                    </button>
+                  )}
+                </>
+              );
+            })()
           )}
         </div>
       </div>
@@ -1906,8 +2135,54 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   })}
                 </div>
 
-                {/* Right: Action buttons — Stats + Proposals (for both Owner & Staff) + Owner management CTAs */}
+                {/* Right: Instant Search + Action buttons — Stats + Proposals (for both Owner & Staff) + Owner management CTAs */}
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, ...(isMobile ? { width: "100%", justifyContent: "flex-end", overflowX: "auto" } : {}) }}>
+                  {allIndividualTasks.length > 0 && (
+                    <div style={{ position: "relative", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+                      <span style={{ position: "absolute", left: 8, color: T.textMuted, display: "inline-flex", pointerEvents: "none" }}>
+                        <Icons.Search />
+                      </span>
+                      <input
+                        type="text"
+                        className="pbv-input"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={t("Tìm task, người nhận...", "Filter tasks, assignee...")}
+                        style={{
+                          width: isMobile ? 132 : 168,
+                          padding: isMobile ? "7px 24px 7px 28px" : "5px 24px 5px 28px",
+                          borderRadius: T.radiusSm,
+                          border: "1px solid var(--tms-border-strong)",
+                          background: "var(--tms-input-bg)",
+                          color: T.text,
+                          fontSize: 12,
+                          outline: "none",
+                          ...(isMobile ? { minHeight: 38 } : {}),
+                        }}
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          className="pbv-btn"
+                          onClick={() => setSearchQuery("")}
+                          title={t("Xóa bộ lọc tìm kiếm", "Clear search")}
+                          style={{
+                            position: "absolute",
+                            right: 4,
+                            padding: "2px 5px",
+                            borderRadius: 4,
+                            background: "transparent",
+                            color: T.textMuted,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <button
                     className="pbv-btn pbv-outline-btn"
                     onClick={() => setShowStatsModal(true)}
@@ -2071,19 +2346,60 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   </div>
 
                   {/* Mobile single column content */}
-                  <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
+                  <div className={touchDragging ? "pbv-board-dragging" : ""} style={{ flex: 1, overflowY: "auto", padding: 12 }}>
                     {getTasksByStatus(activeMobileTab).length === 0 ? (
                       <div style={{ padding: "36px 20px", textAlign: "center", color: T.textMuted, fontSize: 13 }}>
-                        {t("Chưa có công việc ở trạng thái này", "No tasks in this status")}
+                        {searchQuery.trim()
+                          ? t("Không tìm thấy công việc phù hợp", "No matching tasks found")
+                          : t("Chưa có công việc ở trạng thái này", "No tasks in this status")}
                       </div>
                     ) : (
-                      getTasksByStatus(activeMobileTab).map((task) => renderTaskCard(task))
+                      (() => {
+                        const mobileList = getTasksByStatus(activeMobileTab);
+                        const limit = columnVisibleLimits[activeMobileTab] || 40;
+                        const visible = mobileList.length > limit ? mobileList.slice(0, limit) : mobileList;
+                        const remaining = mobileList.length - visible.length;
+                        return (
+                          <>
+                            {visible.map((task) => renderTaskCard(task))}
+                            {remaining > 0 && (
+                              <button
+                                type="button"
+                                className="pbv-btn pbv-outline-btn"
+                                onClick={() =>
+                                  setColumnVisibleLimits((prev) => ({
+                                    ...prev,
+                                    [activeMobileTab]: (prev[activeMobileTab] || 40) + 40,
+                                  }))
+                                }
+                                style={{
+                                  width: "100%",
+                                  padding: "10px 12px",
+                                  marginTop: 4,
+                                  borderRadius: T.radiusSm,
+                                  background: T.surface,
+                                  border: `1px dashed ${T.border}`,
+                                  color: T.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  minHeight: 42,
+                                }}
+                              >
+                                {t(
+                                  `Xem thêm ${Math.min(remaining, 40)} / ${remaining} công việc`,
+                                  `Show ${Math.min(remaining, 40)} of ${remaining} more`,
+                                )}
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()
                     )}
                   </div>
                 </>
               ) : isTablet ? (
                 /* ── Tablet / iPad (769px – 1024px): 2x2 Grid so all 4 Drag & Drop columns are spacious & simultaneously visible ── */
-                <div style={{
+                <div className={dragOverStatus || touchDragging ? "pbv-board-dragging" : ""} style={{
                   flex: 1, height: "100%", display: "grid",
                   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                   gridAutoRows: "minmax(260px, 1fr)",
@@ -2097,7 +2413,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   ))}
                 </div>
               ) : (
-                <div style={{
+                <div className={dragOverStatus || touchDragging ? "pbv-board-dragging" : ""} style={{
                   flex: 1, height: "100%", display: "flex", gap: 12, padding: 16, boxSizing: "border-box",
                   overflowX: "auto", overflowY: "hidden", minHeight: 0,
                 }}>
@@ -2538,19 +2854,44 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               </div>
             )}
 
-            {/* Evidence */}
-            {selectedIndividualTask.evidenceUrl && (
+            {/* Evidence (lazy-loaded on demand when stripped from slim Kanban tree) */}
+            {(selectedIndividualTask.hasEvidence || selectedIndividualTask.evidenceUrl) && (
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 6, textTransform: "uppercase" }}>Minh chứng</div>
-                <img
-                  src={selectedIndividualTask.evidenceUrl}
-                  alt="Evidence"
-                  onClick={() => setLightboxImage(selectedIndividualTask.evidenceUrl!)}
-                  style={{
-                    width: "100%", borderRadius: T.radiusSm, cursor: "pointer",
-                    border: `1px solid ${T.border}`,
-                  }}
-                />
+                <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 6, textTransform: "uppercase" }}>
+                  {t("Minh chứng", "Evidence")}
+                </div>
+                {selectedIndividualTask.evidenceUrl ? (
+                  <img
+                    src={selectedIndividualTask.evidenceUrl}
+                    alt="Evidence"
+                    loading="lazy"
+                    decoding="async"
+                    onClick={() => setLightboxImage(selectedIndividualTask.evidenceUrl!)}
+                    style={{
+                      width: "100%", borderRadius: T.radiusSm, cursor: "pointer",
+                      border: `1px solid ${T.border}`,
+                    }}
+                  />
+                ) : (
+                  <div
+                    className="pbv-skeleton"
+                    style={{
+                      height: 150,
+                      borderRadius: T.radiusSm,
+                      border: `1px solid ${T.border}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 12,
+                      fontWeight: 500,
+                      color: T.textSecondary,
+                    }}
+                  >
+                    {loadingEvidenceId === selectedIndividualTask.id
+                      ? t("Đang tải ảnh minh chứng...", "Loading evidence image...")
+                      : t("Đã đính kèm minh chứng", "Evidence attached")}
+                  </div>
+                )}
               </div>
             )}
 
@@ -2562,7 +2903,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <Icons.Play /> {t("Bắt đầu thực hiện", "Start Working")}
                 </button>
               )}
-              {canChangeStatus(selectedIndividualTask) && (selectedIndividualTask.status === "processing" || (selectedIndividualTask.status === "todo" && Boolean(selectedIndividualTask.evidenceUrl))) && (
+              {canChangeStatus(selectedIndividualTask) && (selectedIndividualTask.status === "processing" || (selectedIndividualTask.status === "todo" && Boolean(selectedIndividualTask.hasEvidence || selectedIndividualTask.evidenceUrl))) && (
                 <button className="pbv-btn" onClick={() => handleSubmitTask(selectedIndividualTask.id)}
                   style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: "#0D9488", color: "#fff", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
                   <Icons.Send /> {t("Nộp bài chờ duyệt", "Submit for Review")}
@@ -2571,7 +2912,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               {selectedIndividualTask.requiresEvidence && selectedIndividualTask.status !== "done" && canChangeStatus(selectedIndividualTask) && (
                 <button className="pbv-btn pbv-outline-btn" onClick={() => { setEvidenceTask(selectedIndividualTask); setShowEvidenceModal(true); }}
                   style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.surface, border: "1px solid var(--tms-border-strong)", color: "var(--tms-text-body)", fontSize: 13, fontWeight: 600, minHeight: 42, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <Icons.Paperclip /> {selectedIndividualTask.evidenceUrl ? t("Cập nhật minh chứng", "Update Evidence") : t("Đính kèm minh chứng", "Attach Evidence")}
+                  <Icons.Paperclip /> {(selectedIndividualTask.hasEvidence || selectedIndividualTask.evidenceUrl) ? t("Cập nhật minh chứng", "Update Evidence") : t("Đính kèm minh chứng", "Attach Evidence")}
                 </button>
               )}
               {isOwner && selectedIndividualTask.status === "review" && (

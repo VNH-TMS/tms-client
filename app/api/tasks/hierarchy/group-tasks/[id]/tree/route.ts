@@ -17,10 +17,13 @@ export async function GET(
   }
 
   try {
+    const slim = request.nextUrl.searchParams.get("slim");
+    const qs = slim ? `?slim=${encodeURIComponent(slim)}` : "";
     const res = await fetchWithTimeout(
-      `${TASK_API}/tasks/hierarchy/group-tasks/${params.id}/tree`,
+      `${TASK_API}/tasks/hierarchy/group-tasks/${params.id}/tree${qs}`,
       {
         method: "GET",
+        cache: "no-store",
         headers: {
           "x-user-id": userId,
         },
