@@ -251,6 +251,23 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     }
     if (targetUrl) {
       setIsOpen(false);
+      if (typeof window !== 'undefined') {
+        try {
+          const parsed = new URL(targetUrl, window.location.origin);
+          const isSamePath = parsed.pathname === window.location.pathname;
+          const hasQuery = Array.from(parsed.searchParams.keys()).length > 0;
+          if (isSamePath && !hasQuery && !window.location.search) {
+            return;
+          }
+          if (isSamePath && hasQuery) {
+            parsed.searchParams.set('_dl', String(Date.now()));
+            router.replace(`${parsed.pathname}${parsed.search}`, { scroll: false });
+            return;
+          }
+        } catch {
+          // fallback to router.push below
+        }
+      }
       router.push(targetUrl);
     }
   };

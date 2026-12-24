@@ -239,8 +239,15 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const deepLinkProjectId = searchParams.get("projectId");
   const deepLinkSubtaskId = searchParams.get("subtaskId");
   const deepLinkTaskId = searchParams.get("taskId");
+  const deepLinkNonce = searchParams.get("_dl");
+  const deepLinkProjectIdRef = useRef<string | null>(deepLinkProjectId);
+  deepLinkProjectIdRef.current = deepLinkProjectId;
+  const projectsRef = useRef<Project[]>([]);
+  const selectedProjectIdRef = useRef<string | null>(null);
   const handledDeepLinkRef = useRef<string | null>(null);
+  const deepLinkRefreshRef = useRef<{ key: string; done: boolean } | null>(null);
   const loadedSubtasksProjectIdRef = useRef<string | null>(null);
+  const [deepLinkSyncTick, setDeepLinkSyncTick] = useState(0);
 
   // ── Data ─────────────────────────────────────────────
   const [projects, setProjects] = useState<Project[]>([]);
@@ -248,6 +255,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
+  projectsRef.current = projects;
+  selectedProjectIdRef.current = selectedProject?.id ?? null;
 
   // ── UI ───────────────────────────────────────────────
   const [showCreateProject, setShowCreateProject] = useState(false);
@@ -361,23 +370,38 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   /* ================================================================
      DATA FETCHING
      ================================================================ */
-  const fetchProjects = useCallback(async () => {
+  const fetchProjects = useCallback(async (): Promise<Project[]> => {
     try {
       const res = await fetch(`/api/tasks/hierarchy/group/${groupId}/projects`);
       if (res.ok) {
         const data = await res.json();
-        const list = Array.isArray(data) ? data : data.data || [];
+        const list: Project[] = Array.isArray(data) ? data : data.data || [];
+        projectsRef.current = list;
         setProjects(list);
-        if (list.length > 0) {
-          const matched = deepLinkProjectId ? list.find((p: Project) => p.id === deepLinkProjectId) : null;
-          if (matched) setSelectedProject(matched);
-          else if (!selectedProject) setSelectedProject(list[0]);
-        }
+        setSelectedProject((prev) => {
+          if (list.length === 0) return null;
+          const targetId = deepLinkProjectIdRef.current;
+          if (targetId) {
+            const matched = list.find((p) => p.id === targetId);
+            if (matched) {
+              return prev?.id === matched.id && prev?.title === matched.title ? prev : matched;
+            }
+          }
+          if (prev) {
+            const current = list.find((p) => p.id === prev.id);
+            if (current) {
+              return prev.title === current.title ? prev : current;
+            }
+          }
+          return list[0] ?? null;
+        });
+        return list;
       }
     } catch { /* silent */ }
-  }, [groupId, selectedProject, deepLinkProjectId]);
+    return projectsRef.current;
+  }, [groupId]);
 
-  const fetchSubtasks = useCallback(async (projectId: string) => {
+  const fetchSubtasks = useCallback(async (projectId: string): Promise<Subtask[]> => {
     try {
       const res = await fetch(`/api/tasks/hierarchy/projects/${projectId}/shared-tasks`);
       if (res.ok) {
@@ -438,10 +462,28 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
             return { ...normalizedSt, individualTasks: [] };
           })
         );
-        setSubtasks(enriched);
-        loadedSubtasksProjectIdRef.current = projectId;
+        if (
+          !selectedProjectIdRef.current ||
+          selectedProjectIdRef.current === projectId ||
+          deepLinkProjectIdRef.current === projectId
+        ) {
+          setSubtasks(enriched);
+          loadedSubtasksProjectIdRef.current = projectId;
+          setSelectedIndividualTask((prev) => {
+            if (!prev) return null;
+            for (const st of enriched) {
+              const updated = (st.individualTasks || []).find((it) => it.id === prev.id);
+              if (updated) {
+                return { ...updated, subtaskId: st.id };
+              }
+            }
+            return prev;
+          });
+        }
+        return enriched;
       }
     } catch { /* silent */ }
+    return [];
   }, []);
 
   const fetchMembers = useCallback(async () => {
@@ -465,57 +507,143 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   }, [groupId]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    Promise.all([fetchProjects(), fetchMembers()]).finally(() => setLoading(false));
-  }, [fetchProjects, fetchMembers]);
+    Promise.all([fetchProjects(), fetchMembers()]).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId, fetchProjects, fetchMembers]);
+
+  const selectedProjectId = selectedProject?.id ?? null;
 
   useEffect(() => {
-    if (selectedProject) fetchSubtasks(selectedProject.id);
-  }, [selectedProject, fetchSubtasks]);
+    if (selectedProjectId) {
+      void fetchSubtasks(selectedProjectId);
+    }
+  }, [selectedProjectId, fetchSubtasks]);
 
   useEffect(() => {
+    if (!deepLinkProjectId && !deepLinkSubtaskId && !deepLinkTaskId) {
+      handledDeepLinkRef.current = null;
+      deepLinkRefreshRef.current = null;
+      return;
+    }
+    if (loading) return;
+
+    const deepLinkKey = `${deepLinkProjectId || ""}:${deepLinkSubtaskId || ""}:${deepLinkTaskId || ""}:${deepLinkNonce || ""}`;
+    if (handledDeepLinkRef.current === deepLinkKey) return;
+
+    // Silent background sync once per deep-link click (NO setLoading(true), no skeleton flash)
+    if (deepLinkRefreshRef.current?.key !== deepLinkKey) {
+      deepLinkRefreshRef.current = { key: deepLinkKey, done: false };
+      void (async () => {
+        let currentProjects = projectsRef.current;
+        if (
+          currentProjects.length === 0 ||
+          (deepLinkProjectId && !currentProjects.some((p) => p.id === deepLinkProjectId))
+        ) {
+          currentProjects = await fetchProjects();
+        }
+        const targetProj = deepLinkProjectId
+          ? currentProjects.find((p) => p.id === deepLinkProjectId) ?? null
+          : null;
+        if (targetProj) {
+          selectedProjectIdRef.current = targetProj.id;
+          setSelectedProject((prev) => (prev?.id === targetProj.id ? prev : targetProj));
+        }
+        const projIdToRefresh =
+          targetProj?.id || selectedProjectIdRef.current || currentProjects[0]?.id || null;
+        if (projIdToRefresh) {
+          await fetchSubtasks(projIdToRefresh);
+        }
+        if (deepLinkRefreshRef.current?.key === deepLinkKey) {
+          deepLinkRefreshRef.current = { key: deepLinkKey, done: true };
+          setDeepLinkSyncTick((n) => n + 1);
+        }
+      })();
+      return;
+    }
+
+    if (!deepLinkRefreshRef.current.done) return;
+
     if (deepLinkProjectId && projects.length > 0) {
       const targetProj = projects.find((p) => p.id === deepLinkProjectId);
-      if (targetProj && selectedProject?.id !== targetProj.id) setSelectedProject(targetProj);
+      if (targetProj && selectedProject?.id !== targetProj.id) {
+        setSelectedProject(targetProj);
+        return;
+      }
     }
-  }, [deepLinkProjectId, projects]);
 
-  useEffect(() => {
-    if (!selectedProject) return;
-    if (deepLinkProjectId && selectedProject.id !== deepLinkProjectId) return;
+    if (!selectedProject) {
+      handledDeepLinkRef.current = deepLinkKey;
+      router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
+      return;
+    }
+
     if (loadedSubtasksProjectIdRef.current !== selectedProject.id) return;
-    if (!deepLinkSubtaskId && !deepLinkTaskId) return;
-    const deepLinkKey = `${deepLinkProjectId || ""}:${deepLinkSubtaskId || ""}:${deepLinkTaskId || ""}`;
-    if (handledDeepLinkRef.current === deepLinkKey) return;
-    if (deepLinkSubtaskId && subtasks.some((st) => st.id === deepLinkSubtaskId)) setFilterSubtaskId(deepLinkSubtaskId);
+
+    if (deepLinkSubtaskId && subtasks.some((st) => st.id === deepLinkSubtaskId)) {
+      setFilterSubtaskId(deepLinkSubtaskId);
+    }
+
     if (deepLinkTaskId) {
-      const allTasks = subtasks.flatMap((st) => (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })));
+      const allTasks = subtasks.flatMap((st) =>
+        (st.individualTasks || []).map((it) => ({ ...it, subtaskId: st.id })),
+      );
       const found = allTasks.find((t) => t.id === deepLinkTaskId);
       if (found) {
-        handledDeepLinkRef.current = deepLinkKey;
+        if (!deepLinkSubtaskId) {
+          setFilterSubtaskId((prev) => (prev && prev !== found.subtaskId ? null : prev));
+        }
+        setShowRejectBox(false);
+        setRejectReason("");
+        setShowReassignBox(false);
+        setReassignTargetId("");
         setSelectedIndividualTask(found);
         setShowDetailPanel(true);
         setActiveMobileTab(found.status);
-        setTimeout(() => document.querySelector(`[data-task-id="${found.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
-        router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
+        setTimeout(
+          () =>
+            document
+              .querySelector(`[data-task-id="${found.id}"]`)
+              ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+          150,
+        );
       }
-    } else if (deepLinkSubtaskId && subtasks.some((st) => st.id === deepLinkSubtaskId)) {
-      handledDeepLinkRef.current = deepLinkKey;
-      router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
     }
-  }, [subtasks, selectedProject, deepLinkProjectId, deepLinkSubtaskId, deepLinkTaskId, groupId, router]);
+
+    handledDeepLinkRef.current = deepLinkKey;
+    router.replace(`/dashboard/groups/${groupId}`, { scroll: false });
+  }, [
+    loading,
+    deepLinkSyncTick,
+    subtasks,
+    projects,
+    selectedProject,
+    deepLinkProjectId,
+    deepLinkSubtaskId,
+    deepLinkTaskId,
+    deepLinkNonce,
+    groupId,
+    router,
+    fetchProjects,
+    fetchSubtasks,
+  ]);
 
   /* ── Real-time polling for live updates ──────────────*/
   useEffect(() => {
-    if (!selectedProject) return;
-    
+    if (!selectedProjectId) return;
+
     // Poll every 5 seconds for updates
     const interval = setInterval(() => {
-      fetchSubtasks(selectedProject.id);
+      void fetchSubtasks(selectedProjectId);
     }, 5000);
-    
+
     return () => clearInterval(interval);
-  }, [selectedProject, fetchSubtasks]);
+  }, [selectedProjectId, fetchSubtasks]);
 
   /* ================================================================
      HANDLERS
