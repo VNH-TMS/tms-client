@@ -63,6 +63,7 @@ export default function TasksBoard() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newStartDate, setNewStartDate] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
@@ -290,17 +291,23 @@ export default function TasksBoard() {
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
+    if (newStartDate && newDueDate && newDueDate < newStartDate) {
+      setError("Ngày kết thúc (deadline) không được nhỏ hơn ngày bắt đầu");
+      return;
+    }
     try {
       setIsCreating(true);
       setError(null);
       const created = await createTask({
         title: newTitle.trim(),
         description: newDescription.trim() || undefined,
+        startDate: newStartDate ? new Date(`${newStartDate}T00:00:00`).toISOString() : undefined,
         dueDate: newDueDate ? new Date(`${newDueDate}T23:59:59`).toISOString() : undefined,
       });
       setTasks((prev) => [created, ...prev]);
       setNewTitle("");
       setNewDescription("");
+      setNewStartDate("");
       setNewDueDate("");
       setShowCreateForm(false);
     } catch (err) {
@@ -448,16 +455,119 @@ export default function TasksBoard() {
               onChange={(e) => setNewDescription(e.target.value)}
               className={styles.textarea} rows={3}
             />
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
-                Hạn hoàn thành (tùy chọn)
-              </label>
-              <input
-                type="date"
-                value={newDueDate}
-                onChange={(e) => setNewDueDate(e.target.value)}
-                className={styles.input}
-              />
+            <div
+              style={{
+                padding: "12px",
+                borderRadius: 10,
+                background: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#0F172A", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0D9488" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  Khung lịch trình (tùy chọn)
+                </span>
+                <div style={{ display: "flex", gap: 4 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const today = new Date();
+                      const end = new Date(today.getTime() + 3 * 86400000);
+                      setNewStartDate(today.toISOString().slice(0, 10));
+                      setNewDueDate(end.toISOString().slice(0, 10));
+                    }}
+                    style={{
+                      padding: "2px 7px",
+                      borderRadius: 6,
+                      border: "1px solid #CBD5E1",
+                      background: "#FFFFFF",
+                      color: "#334155",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    +3 ngày
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const today = new Date();
+                      const end = new Date(today.getTime() + 7 * 86400000);
+                      setNewStartDate(today.toISOString().slice(0, 10));
+                      setNewDueDate(end.toISOString().slice(0, 10));
+                    }}
+                    style={{
+                      padding: "2px 7px",
+                      borderRadius: 6,
+                      border: "1px solid #CBD5E1",
+                      background: "#FFFFFF",
+                      color: "#334155",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    +7 ngày
+                  </button>
+                  {(newStartDate || newDueDate) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewStartDate("");
+                        setNewDueDate("");
+                      }}
+                      style={{
+                        padding: "2px 7px",
+                        borderRadius: 6,
+                        border: "1px solid #FECACA",
+                        background: "#FEF2F2",
+                        color: "#DC2626",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Xóa
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: 11.5, fontWeight: 600, color: "#475569" }}>
+                    Ngày bắt đầu
+                  </label>
+                  <input
+                    type="date"
+                    value={newStartDate}
+                    max={newDueDate || undefined}
+                    onChange={(e) => setNewStartDate(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <label style={{ fontSize: 11.5, fontWeight: 600, color: "#475569" }}>
+                    Ngày kết thúc (Deadline)
+                  </label>
+                  <input
+                    type="date"
+                    value={newDueDate}
+                    min={newStartDate || undefined}
+                    onChange={(e) => setNewDueDate(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+              </div>
             </div>
             <div className={styles.formActions}>
               <button type="button" onClick={() => setShowCreateForm(false)} className={styles.cancelBtn}>Hủy</button>

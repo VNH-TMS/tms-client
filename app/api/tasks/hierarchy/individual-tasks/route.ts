@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     };
     if (body.description !== undefined) backendBody.description = body.description;
     if (body.requiresEvidence !== undefined) backendBody.requiresEvidence = body.requiresEvidence;
+    if (body.startDate !== undefined) backendBody.startDate = body.startDate || null;
     if (body.dueDate !== undefined) backendBody.dueDate = body.dueDate || null;
 
     const res = await fetchWithTimeout(`${TASK_API}/tasks/hierarchy/individual-tasks`, {

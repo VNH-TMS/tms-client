@@ -79,24 +79,44 @@ export default function TaskCard({ task, onStatusChange, onDelete, isLoading = f
           </span>
         </div>
         {task.description && <p className={styles.description}>{task.description}</p>}
-        {task.dueDate && (() => {
-          const due = new Date(task.dueDate);
-          if (Number.isNaN(due.getTime())) return null;
+        {(task.startDate || task.dueDate) && (() => {
+          const start = task.startDate ? new Date(task.startDate) : null;
+          const due = task.dueDate ? new Date(task.dueDate) : null;
+          const validStart = start && !Number.isNaN(start.getTime()) ? start : null;
+          const validDue = due && !Number.isNaN(due.getTime()) ? due : null;
+          if (!validStart && !validDue) return null;
           const now = new Date();
           const isFinished = task.executionStatus === "done";
-          const isOverdue = !isFinished && due < now;
-          const isSoon = !isFinished && !isOverdue && due.getTime() - now.getTime() <= 48 * 3600 * 1000;
-          const labelDate = due.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+          const isOverdue = Boolean(validDue && !isFinished && validDue < now);
+          const isSoon = Boolean(
+            validDue &&
+              !isFinished &&
+              !isOverdue &&
+              validDue.getTime() - now.getTime() <= 48 * 3600 * 1000,
+          );
+          const startLabel = validStart
+            ? validStart.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })
+            : null;
+          const dueLabel = validDue
+            ? validDue.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })
+            : null;
           const bg = isOverdue ? "#FEF2F2" : isSoon ? "#FFFBEB" : "#F8FAFC";
           const color = isOverdue ? "#DC2626" : isSoon ? "#B45309" : "#475569";
           const border = isOverdue ? "#FECACA" : isSoon ? "#FDE68A" : "#E2E8F0";
-          const prefix = isOverdue ? "Quá hạn · " : isSoon ? "Sắp hạn · " : "Hạn ";
+          const rangeText =
+            startLabel && dueLabel
+              ? `${startLabel} → ${dueLabel}`
+              : dueLabel
+                ? `Hạn ${dueLabel}`
+                : `Bắt đầu ${startLabel}`;
+          const prefix = isOverdue ? "Quá hạn · " : isSoon ? "Sắp hạn · " : "";
           return (
             <div style={{ marginTop: 6 }}>
               <span
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
+                  gap: 4,
                   padding: "2px 8px",
                   borderRadius: 999,
                   fontSize: 10.5,
@@ -107,7 +127,7 @@ export default function TaskCard({ task, onStatusChange, onDelete, isLoading = f
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {prefix}{labelDate}
+                {prefix}{rangeText}
               </span>
             </div>
           );

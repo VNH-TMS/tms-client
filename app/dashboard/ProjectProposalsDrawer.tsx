@@ -21,6 +21,8 @@ export interface ProposalItem {
   description?: string | null;
   proposalType: "subtask" | "individual" | "new_subtask" | "new_individual";
   parentTaskId?: string | null;
+  startDate?: string | null;
+  dueDate?: string | null;
   status: "pending" | "approved" | "rejected";
   reviewedBy?: string | null;
   reviewedAt?: string | null;
@@ -65,6 +67,8 @@ export default function ProjectProposalsDrawer({
   const [targetSubtaskId, setTargetSubtaskId] = useState<string>(subtasks[0]?.id || "");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,6 +119,10 @@ export default function ProjectProposalsDrawer({
       setError("Vui lòng chọn Task chung (hạng mục cha) cho công việc đề xuất.");
       return;
     }
+    if (startDate && dueDate && dueDate < startDate) {
+      setError("Ngày kết thúc (deadline) không được nhỏ hơn ngày bắt đầu.");
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -128,6 +136,8 @@ export default function ProjectProposalsDrawer({
           description: description.trim() || undefined,
           proposalType,
           parentTaskId: proposalType === "individual" ? targetSubtaskId : projectId,
+          startDate: startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined,
+          dueDate: dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -136,6 +146,8 @@ export default function ProjectProposalsDrawer({
       }
       setTitle("");
       setDescription("");
+      setStartDate("");
+      setDueDate("");
       setShowForm(false);
       setFilterStatus("all");
       setNotice("Đã gửi đề xuất tới Trưởng nhóm xét duyệt.");
@@ -512,6 +524,66 @@ export default function ProjectProposalsDrawer({
                 />
               </div>
 
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: "#FFFFFF",
+                  border: "1px solid #E2E8F0",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#0F172A" }}>
+                  Khung lịch trình dự kiến (tùy chọn)
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 3 }}>
+                      Ngày bắt đầu
+                    </label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      max={dueDate || undefined}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "7px 9px",
+                        borderRadius: 7,
+                        border: "1px solid #CBD5E1",
+                        background: "#FFFFFF",
+                        fontSize: isMobile ? 16 : 12.5,
+                        minHeight: 36,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 3 }}>
+                      Ngày kết thúc (Deadline)
+                    </label>
+                    <input
+                      type="date"
+                      value={dueDate}
+                      min={startDate || undefined}
+                      onChange={(e) => setDueDate(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "7px 9px",
+                        borderRadius: 7,
+                        border: "1px solid #CBD5E1",
+                        background: "#FFFFFF",
+                        fontSize: isMobile ? 16 : 12.5,
+                        minHeight: 36,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                 <button
                   type="button"
@@ -639,6 +711,23 @@ export default function ProjectProposalsDrawer({
                     {parentSubtask && <span>· Hạng mục: {parentSubtask.title}</span>}
                     <span>· Đề xuất bởi <strong>{getUserLabel(item.proposedBy)}</strong></span>
                     <span>· {new Date(item.createdAt).toLocaleDateString("vi-VN")}</span>
+                    {(item.startDate || item.dueDate) && (
+                      <span
+                        style={{
+                          padding: "1px 7px",
+                          borderRadius: 6,
+                          background: "#F0FDFA",
+                          color: "#0F766E",
+                          border: "1px solid #99F6E4",
+                          fontWeight: 600,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {item.startDate ? new Date(item.startDate).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }) : "..."}
+                        {" → "}
+                        {item.dueDate ? new Date(item.dueDate).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }) : "..."}
+                      </span>
+                    )}
                   </div>
 
                   {item.feedback && (

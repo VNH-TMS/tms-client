@@ -18,6 +18,8 @@ export default function CreateSubtaskModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [requiresEvidence, setRequiresEvidence] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
@@ -33,6 +35,11 @@ export default function CreateSubtaskModal({
     e.preventDefault();
     if (!title.trim()) return;
 
+    if (startDate && dueDate && dueDate < startDate) {
+      setError("Ngày kết thúc (deadline) không được nhỏ hơn ngày bắt đầu");
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
@@ -41,6 +48,8 @@ export default function CreateSubtaskModal({
         title: title.trim(),
         description: description.trim() || undefined,
         requiresEvidence,
+        startDate: startDate ? new Date(`${startDate}T00:00:00`).toISOString() : undefined,
+        dueDate: dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined,
       });
       onSuccess();
       onClose();
@@ -168,6 +177,52 @@ export default function CreateSubtaskModal({
             >
               Thành viên cần đính kèm hình ảnh kết quả trước khi gửi duyệt hoàn thành.
             </p>
+          </div>
+
+          <div
+            style={{
+              marginBottom: "20px",
+              padding: "12px",
+              borderRadius: "10px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a", marginBottom: "8px" }}>
+              Khung lịch trình hạng mục (tùy chọn)
+            </div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <label style={{ display: "block", fontSize: "11.5px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>
+                  Ngày bắt đầu
+                </label>
+                <input
+                  type="date"
+                  value={startDate}
+                  max={dueDate || undefined}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "11.5px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>
+                  Ngày kết thúc (Deadline)
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  min={startDate || undefined}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+            </div>
           </div>
 
           <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>

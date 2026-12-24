@@ -25,6 +25,8 @@ interface BaseTaskFields {
   requiresEvidence: boolean;
   evidenceUrl?: string;
   orderIndex?: number;
+  startDate?: string | null;
+  dueDate?: string | null;
   createdBy: string;
   updatedBy?: string;
   createdAt: string;
@@ -135,6 +137,8 @@ export interface CreateProjectDto {
   groupId: string;
   title: string;
   description?: string;
+  startDate?: string | null;
+  dueDate?: string | null;
 }
 
 export interface CreateSharedTaskDto {
@@ -142,6 +146,8 @@ export interface CreateSharedTaskDto {
   title: string;
   description?: string;
   requiresEvidence?: boolean;
+  startDate?: string | null;
+  dueDate?: string | null;
 }
 
 export interface CreateSubtaskDto {
@@ -150,6 +156,8 @@ export interface CreateSubtaskDto {
   description?: string;
   requiresEvidence?: boolean;
   orderIndex?: number;
+  startDate?: string | null;
+  dueDate?: string | null;
 }
 
 export interface CreateIndividualTaskDto {
@@ -158,6 +166,8 @@ export interface CreateIndividualTaskDto {
   description?: string;
   assignedTo: string;
   requiresEvidence?: boolean;
+  startDate?: string | null;
+  dueDate?: string | null;
 }
 
 export interface UploadEvidenceDto {
