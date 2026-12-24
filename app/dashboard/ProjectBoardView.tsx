@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CreateSubtaskModal from "./CreateSubtaskModal";
-import CreateProposalModal from "./CreateProposalModal";
+import ProjectProposalsDrawer from "./ProjectProposalsDrawer";
+import ProjectStatsModal from "./ProjectStatsModal";
 import { NotificationBell } from "../components/NotificationBell";
 import { ChatPanel } from "../components/ChatPanel";
 import InviteMemberModal from "./InviteMemberModal";
@@ -48,6 +49,7 @@ interface Subtask {
   executionStatus?: string;
   priority?: string;
   requiresEvidence?: boolean;
+  dueDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
   members?: SubtaskMember[];
@@ -70,6 +72,7 @@ interface IndividualTask {
   requiresEvidence?: boolean;
   evidenceUrl?: string;
   evidenceSubmittedAt?: string;
+  dueDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
   badge?: { // ✅ Add badge field for pending_assignment & assignment_failed
@@ -173,6 +176,9 @@ const Icons = {
   Send: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13" /><path d="M22 2L15 22l-4-9-9-4 20-7z" /></svg>,
   Paperclip: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" /></svg>,
   AlertTriangle: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>,
+  Chart: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>,
+  Lightbulb: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></svg>,
+  Calendar: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>,
 };
 
 /* ================================================================
@@ -263,13 +269,17 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const [newProjectTitle, setNewProjectTitle] = useState("");
   const [creatingProject, setCreatingProject] = useState(false);
   const [showCreateSubtask, setShowCreateSubtask] = useState(false);
-  const [showCreateProposal, setShowCreateProposal] = useState(false);
+  const [showProposalsDrawer, setShowProposalsDrawer] = useState(false);
+  const [showStatsModal, setShowStatsModal] = useState(false);
+  const [pendingProposalsCount, setPendingProposalsCount] = useState(0);
   const [showCreateIndividual, setShowCreateIndividual] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedSubtaskForIndividual, setSelectedSubtaskForIndividual] = useState<Subtask | null>(null);
   const [newIndividualTitle, setNewIndividualTitle] = useState("");
   const [newIndividualAssignee, setNewIndividualAssignee] = useState("");
+  const [newIndividualDueDate, setNewIndividualDueDate] = useState("");
   const [creatingIndividual, setCreatingIndividual] = useState(false);
+  const [updatingDueDate, setUpdatingDueDate] = useState(false);
   const [filterSubtaskId, setFilterSubtaskId] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
@@ -496,6 +506,19 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     } catch { /* silent */ }
   }, [groupId]);
 
+  const fetchPendingProposalsCount = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/tasks/proposals/group/${groupId}?status=pending`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : data.data || [];
+        setPendingProposalsCount(list.length);
+      }
+    } catch { /* silent */ }
+  }, [groupId]);
+
   const fetchInviteLink = useCallback(async () => {
     try {
       const res = await fetch(`/api/groups/${groupId}/invite`, { method: "POST" });
@@ -509,13 +532,13 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([fetchProjects(), fetchMembers()]).finally(() => {
+    Promise.all([fetchProjects(), fetchMembers(), fetchPendingProposalsCount()]).finally(() => {
       if (!cancelled) setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [groupId, fetchProjects, fetchMembers]);
+  }, [groupId, fetchProjects, fetchMembers, fetchPendingProposalsCount]);
 
   const selectedProjectId = selectedProject?.id ?? null;
 
@@ -640,10 +663,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     // Poll every 5 seconds for updates
     const interval = setInterval(() => {
       void fetchSubtasks(selectedProjectId);
+      void fetchPendingProposalsCount();
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [selectedProjectId, fetchSubtasks]);
+  }, [selectedProjectId, fetchSubtasks, fetchPendingProposalsCount]);
 
   /* ================================================================
      HANDLERS
@@ -776,17 +800,42 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
     try {
       const body: Record<string, unknown> = { title: newIndividualTitle.trim(), subtaskId: selectedSubtaskForIndividual.id };
       if (newIndividualAssignee) body.assignedTo = newIndividualAssignee;
+      if (newIndividualDueDate) body.dueDate = new Date(`${newIndividualDueDate}T23:59:59`).toISOString();
       const res = await fetch(`/api/tasks/hierarchy/subtasks/${selectedSubtaskForIndividual.id}/individual-tasks`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (res.ok) {
         showToast("Đã tạo task cá nhân", "success");
-        setNewIndividualTitle(""); setNewIndividualAssignee("");
+        setNewIndividualTitle(""); setNewIndividualAssignee(""); setNewIndividualDueDate("");
         setShowCreateIndividual(false); setSelectedSubtaskForIndividual(null);
         if (selectedProject) await fetchSubtasks(selectedProject.id);
       } else showToast("Không thể tạo task", "error");
     } catch { showToast("Lỗi kết nối", "error"); }
     finally { setCreatingIndividual(false); }
+  };
+
+  const handleUpdateTaskDueDate = async (taskId: string, nextDateValue: string) => {
+    setUpdatingDueDate(true);
+    try {
+      const nextIso = nextDateValue ? new Date(`${nextDateValue}T23:59:59`).toISOString() : null;
+      const res = await fetch(`/api/tasks/hierarchy/individual-tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dueDate: nextIso }),
+      });
+      if (res.ok) {
+        showToast(nextIso ? "Đã cập nhật hạn hoàn thành" : "Đã xóa hạn hoàn thành", "success");
+        setSelectedIndividualTask((prev) => (prev && prev.id === taskId ? { ...prev, dueDate: nextIso } : prev));
+        if (selectedProject) await fetchSubtasks(selectedProject.id);
+      } else {
+        const err = await res.json().catch(() => null);
+        showToast(err?.message || "Không thể cập nhật hạn hoàn thành", "error");
+      }
+    } catch {
+      showToast("Lỗi kết nối", "error");
+    } finally {
+      setUpdatingDueDate(false);
+    }
   };
 
   const handleStatusChange = async (taskId: string, newStatus: string) => {
@@ -1074,13 +1123,23 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const isTaskUnassigned = (t: IndividualTask): boolean =>
     !t.assigneeId && t.executionStatus !== "pending_assignment";
 
+  const isTaskOverdue = (t: IndividualTask): boolean => {
+    if (!t.dueDate || t.status === "done") return false;
+    const due = new Date(t.dueDate);
+    return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
+  };
+
   const getUnassignedTasks = (): IndividualTask[] =>
     getAllIndividualTasks().filter(isTaskUnassigned);
+
+  const getOverdueTasks = (): IndividualTask[] =>
+    getAllIndividualTasks().filter(isTaskOverdue);
 
   const getFilteredTasks = (): IndividualTask[] => {
     const all = getAllIndividualTasks();
     if (!filterSubtaskId) return all;
     if (filterSubtaskId === "__UNASSIGNED__") return all.filter(isTaskUnassigned);
+    if (filterSubtaskId === "__OVERDUE__") return all.filter(isTaskOverdue);
     return all.filter((t) => t.subtaskId === filterSubtaskId);
   };
 
@@ -1195,13 +1254,43 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
         {/* Meta */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
             <PriorityBadge priority={task.priority} />
             {task.requiresEvidence && (
               <span style={{ fontSize: 10, color: T.primaryDark, background: T.primaryLight, border: "1px solid #99F6E4", padding: "2px 6px", borderRadius: 6, fontWeight: 600 }}>
                 Minh chứng
               </span>
             )}
+            {task.dueDate && (() => {
+              const due = new Date(task.dueDate);
+              if (Number.isNaN(due.getTime())) return null;
+              const now = Date.now();
+              const isFinished = task.status === "done";
+              const overdue = !isFinished && due.getTime() < now;
+              const soon = !isFinished && !overdue && due.getTime() - now <= 48 * 3600 * 1000;
+              const label = due.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+              return (
+                <span
+                  title={`Hạn hoàn thành: ${due.toLocaleDateString("vi-VN")}`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 3,
+                    fontSize: 10,
+                    fontWeight: 600,
+                    padding: "2px 6px",
+                    borderRadius: 6,
+                    background: overdue ? "#FEF2F2" : soon ? "#FFFBEB" : "#F8FAFC",
+                    color: overdue ? "#DC2626" : soon ? "#B45309" : "#475569",
+                    border: `1px solid ${overdue ? "#FECACA" : soon ? "#FDE68A" : "#E2E8F0"}`,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  <Icons.Calendar />
+                  {overdue ? `Quá hạn · ${label}` : soon ? `Sắp hạn · ${label}` : label}
+                </span>
+              );
+            })()}
           </div>
           {assignee ? (
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -1679,6 +1768,29 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                     </button>
                   )}
 
+                  {getOverdueTasks().length > 0 && (
+                    <button
+                      className="pbv-btn"
+                      onClick={() => setFilterSubtaskId(filterSubtaskId === "__OVERDUE__" ? null : "__OVERDUE__")}
+                      title="Các công việc đã quá hạn hoàn thành"
+                      style={{
+                        padding: isMobile ? "7px 12px" : "5px 11px",
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        background: filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "#FEF2F2",
+                        color: filterSubtaskId === "__OVERDUE__" ? "#FFFFFF" : "#DC2626",
+                        border: `1px solid ${filterSubtaskId === "__OVERDUE__" ? "#DC2626" : "#FECACA"}`,
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                        fontVariantNumeric: "tabular-nums",
+                        ...(isMobile ? { minHeight: 36 } : {}),
+                      }}
+                    >
+                      Quá hạn · {getOverdueTasks().length}
+                    </button>
+                  )}
+
                   {subtasks.map((st) => {
                     const active = filterSubtaskId === st.id;
                     return (
@@ -1697,49 +1809,115 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   })}
                 </div>
 
-                {/* Right: Action buttons — strict 1 primary CTA + quiet outline secondaries */}
-                {isOwner && (
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, ...(isMobile ? { width: "100%", justifyContent: "flex-end" } : {}) }}>
-                    <button className="pbv-btn pbv-outline-btn" onClick={() => setShowImportModal(true)} title="Nhập danh sách công việc từ Excel" style={{
-                      padding: isMobile ? "8px 11px" : "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                      background: "#FFFFFF", color: "#334155", display: "inline-flex", alignItems: "center", gap: 5,
-                      border: "1px solid #CBD5E1", whiteSpace: "nowrap",
+                {/* Right: Action buttons — Stats + Proposals (for both Owner & Staff) + Owner management CTAs */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, ...(isMobile ? { width: "100%", justifyContent: "flex-end", overflowX: "auto" } : {}) }}>
+                  <button
+                    className="pbv-btn pbv-outline-btn"
+                    onClick={() => setShowStatsModal(true)}
+                    title="Thống kê tiến độ & khối lượng công việc dự án"
+                    style={{
+                      padding: isMobile ? "8px 10px" : "6px 11px",
+                      borderRadius: T.radiusSm,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: "#FFFFFF",
+                      color: "#334155",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      border: "1px solid #CBD5E1",
+                      whiteSpace: "nowrap",
                       ...(isMobile ? { minHeight: 38 } : {}),
-                    }}>
-                      <Icons.Upload /> {isMobile ? "Excel" : "Nhập Excel"}
-                    </button>
+                    }}
+                  >
+                    <Icons.Chart /> {isMobile ? "Tiến độ" : "Thống kê"}
+                  </button>
 
-                    <button
-                      className={`pbv-btn ${subtasks.length > 0 ? "pbv-outline-btn" : ""}`}
-                      onClick={() => setShowCreateSubtask(true)}
-                      style={{
-                        padding: isMobile ? "8px 11px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                        background: subtasks.length === 0 ? T.primary : "#FFFFFF",
-                        color: subtasks.length === 0 ? "#FFFFFF" : "#334155",
-                        border: subtasks.length === 0 ? `1px solid ${T.primary}` : "1px solid #CBD5E1",
-                        display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
-                        ...(isMobile ? { minHeight: 38 } : {}),
-                      }}
-                    >
-                      <Icons.Plus /> Task chung
-                    </button>
+                  <button
+                    className={`pbv-btn ${!isOwner ? "" : "pbv-outline-btn"}`}
+                    onClick={() => setShowProposalsDrawer(true)}
+                    title={isOwner ? "Xem và phê duyệt đề xuất công việc từ thành viên" : "Đề xuất thêm công việc mới cho dự án"}
+                    style={{
+                      padding: isMobile ? "8px 11px" : "6px 11px",
+                      borderRadius: T.radiusSm,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: !isOwner ? T.primary : pendingProposalsCount > 0 ? "#F0FDFA" : "#FFFFFF",
+                      color: !isOwner ? "#FFFFFF" : pendingProposalsCount > 0 ? "#0F766E" : "#334155",
+                      border: !isOwner
+                        ? `1px solid ${T.primary}`
+                        : pendingProposalsCount > 0
+                          ? "1px solid #99F6E4"
+                          : "1px solid #CBD5E1",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      whiteSpace: "nowrap",
+                      ...(isMobile ? { minHeight: 38 } : {}),
+                    }}
+                  >
+                    <Icons.Lightbulb />
+                    <span>{!isOwner ? "Đề xuất việc" : "Đề xuất"}</span>
+                    {pendingProposalsCount > 0 && (
+                      <span
+                        style={{
+                          padding: "1px 6px",
+                          borderRadius: 999,
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          background: !isOwner ? "rgba(255,255,255,0.22)" : "#0D9488",
+                          color: "#FFFFFF",
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {pendingProposalsCount}
+                      </span>
+                    )}
+                  </button>
 
-                    {subtasks.length > 0 && (
-                      <button className="pbv-btn" onClick={() => {
-                        const preselected = subtasks.find((s) => s.id === filterSubtaskId) || subtasks[0];
-                        if (preselected) setSelectedSubtaskForIndividual(preselected);
-                        setShowCreateIndividual(true);
-                      }} style={{
-                        padding: isMobile ? "8px 12px" : "6px 13px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
-                        background: T.primary, color: "#FFFFFF", border: `1px solid ${T.primary}`,
-                        display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
+                  {isOwner && (
+                    <>
+                      <button className="pbv-btn pbv-outline-btn" onClick={() => setShowImportModal(true)} title="Nhập danh sách công việc từ Excel" style={{
+                        padding: isMobile ? "8px 11px" : "6px 11px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                        background: "#FFFFFF", color: "#334155", display: "inline-flex", alignItems: "center", gap: 5,
+                        border: "1px solid #CBD5E1", whiteSpace: "nowrap",
                         ...(isMobile ? { minHeight: 38 } : {}),
                       }}>
-                        <Icons.Plus /> Giao việc
+                        <Icons.Upload /> {isMobile ? "Excel" : "Nhập Excel"}
                       </button>
-                    )}
-                  </div>
-                )}
+
+                      <button
+                        className={`pbv-btn ${subtasks.length > 0 ? "pbv-outline-btn" : ""}`}
+                        onClick={() => setShowCreateSubtask(true)}
+                        style={{
+                          padding: isMobile ? "8px 11px" : "6px 12px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                          background: subtasks.length === 0 ? T.primary : "#FFFFFF",
+                          color: subtasks.length === 0 ? "#FFFFFF" : "#334155",
+                          border: subtasks.length === 0 ? `1px solid ${T.primary}` : "1px solid #CBD5E1",
+                          display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
+                          ...(isMobile ? { minHeight: 38 } : {}),
+                        }}
+                      >
+                        <Icons.Plus /> Task chung
+                      </button>
+
+                      {subtasks.length > 0 && (
+                        <button className="pbv-btn" onClick={() => {
+                          const preselected = subtasks.find((s) => s.id === filterSubtaskId) || subtasks[0];
+                          if (preselected) setSelectedSubtaskForIndividual(preselected);
+                          setShowCreateIndividual(true);
+                        }} style={{
+                          padding: isMobile ? "8px 12px" : "6px 13px", borderRadius: T.radiusSm, fontSize: 12, fontWeight: 600,
+                          background: T.primary, color: "#FFFFFF", border: `1px solid ${T.primary}`,
+                          display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap",
+                          ...(isMobile ? { minHeight: 38 } : {}),
+                        }}>
+                          <Icons.Plus /> Giao việc
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
 
               {/* ── Kanban Board ── */}
@@ -2080,6 +2258,67 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               );
             })()}
 
+            {/* Deadline / Due Date */}
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 6, textTransform: "uppercase" }}>
+                Hạn hoàn thành
+              </div>
+              {isOwner ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="date"
+                    disabled={updatingDueDate}
+                    value={
+                      selectedIndividualTask.dueDate
+                        ? new Date(selectedIndividualTask.dueDate).toISOString().slice(0, 10)
+                        : ""
+                    }
+                    onChange={(e) => handleUpdateTaskDueDate(selectedIndividualTask.id, e.target.value)}
+                    style={{
+                      flex: 1,
+                      padding: "7px 10px",
+                      borderRadius: 7,
+                      border: `1px solid ${T.border}`,
+                      fontSize: isMobile ? 16 : 13,
+                      color: T.text,
+                      background: "#FFFFFF",
+                      minHeight: 36,
+                    }}
+                  />
+                  {selectedIndividualTask.dueDate && (
+                    <button
+                      type="button"
+                      className="pbv-btn"
+                      disabled={updatingDueDate}
+                      onClick={() => handleUpdateTaskDueDate(selectedIndividualTask.id, "")}
+                      style={{
+                        padding: "6px 10px",
+                        borderRadius: 7,
+                        border: `1px solid ${T.border}`,
+                        background: "#F8FAFC",
+                        color: T.textSecondary,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        minHeight: 36,
+                      }}
+                    >
+                      Xóa hạn
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: 13, fontWeight: 500, color: selectedIndividualTask.dueDate ? T.text : T.textMuted }}>
+                  {selectedIndividualTask.dueDate
+                    ? new Date(selectedIndividualTask.dueDate).toLocaleDateString("vi-VN", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })
+                    : "Chưa đặt hạn hoàn thành"}
+                </div>
+              )}
+            </div>
+
             {/* Priority */}
             {selectedIndividualTask.priority && (
               <div style={{ marginBottom: 16 }}>
@@ -2282,19 +2521,34 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         />
       )}
 
-      {/* FEATURE DISABLED: Create Proposal (for staff) - kept for future use */}
-      {/* {showCreateProposal && selectedProject && (
-        <CreateProposalModal
+      {/* Proposals Drawer (Staff propose & Owner review) */}
+      {showProposalsDrawer && selectedProject && (
+        <ProjectProposalsDrawer
           groupId={groupId}
           projectId={selectedProject.id}
+          projectTitle={selectedProject.title}
           subtasks={subtasks}
-          onClose={() => setShowCreateProposal(false)}
-          onSuccess={() => { 
-            setShowCreateProposal(false); 
-            showToast("Đã gửi đề xuất thành công! Vui lòng đợi Leader phê duyệt.", "success"); 
+          members={members}
+          isOwner={isOwner}
+          currentUserId={currentUserId}
+          isMobile={isMobile}
+          onClose={() => setShowProposalsDrawer(false)}
+          onChanged={() => {
+            void fetchPendingProposalsCount();
+            void fetchSubtasks(selectedProject.id);
           }}
         />
-      )} */}
+      )}
+
+      {/* Project Statistics & Deadline Modal */}
+      {showStatsModal && selectedProject && (
+        <ProjectStatsModal
+          projectId={selectedProject.id}
+          projectTitle={selectedProject.title}
+          members={members}
+          onClose={() => setShowStatsModal(false)}
+        />
+      )}
 
       {/* Create Individual Task */}
       {showCreateIndividual && selectedSubtaskForIndividual && (
@@ -2344,7 +2598,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               />
             </div>
 
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 12 }}>
               <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>Giao cho</label>
               <select
                 value={newIndividualAssignee}
@@ -2360,6 +2614,23 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                   <option key={m.userId} value={m.userId}>{m.username || m.userId}</option>
                 ))}
               </select>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: T.textSecondary, display: "block", marginBottom: 4 }}>
+                Hạn hoàn thành (tùy chọn)
+              </label>
+              <input
+                type="date"
+                className="pbv-input"
+                value={newIndividualDueDate}
+                onChange={(e) => setNewIndividualDueDate(e.target.value)}
+                style={{
+                  width: "100%", padding: "8px 12px", borderRadius: T.radiusSm,
+                  border: `1px solid ${T.border}`, fontSize: isMobile ? 16 : 13, outline: "none", boxSizing: "border-box",
+                  minHeight: isMobile ? 44 : "auto",
+                }}
+              />
             </div>
 
             <button className="pbv-btn" onClick={handleCreateIndividualTask} disabled={creatingIndividual || !newIndividualTitle.trim()}

@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     };
     if (body.description !== undefined) backendBody.description = body.description;
     if (body.requiresEvidence !== undefined) backendBody.requiresEvidence = body.requiresEvidence;
-    // Strip: priority, assigneeId, dueDate — not accepted by backend DTO
+    if (body.dueDate !== undefined) backendBody.dueDate = body.dueDate || null;
 
     const res = await fetchWithTimeout(`${TASK_API}/tasks/hierarchy/individual-tasks`, {
       method: "POST",

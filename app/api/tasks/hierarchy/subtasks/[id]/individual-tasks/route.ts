@@ -47,6 +47,7 @@ export async function POST(
     };
     if (body.description !== undefined) backendBody.description = body.description;
     if (body.requiresEvidence !== undefined) backendBody.requiresEvidence = body.requiresEvidence;
+    if (body.dueDate !== undefined) backendBody.dueDate = body.dueDate || null;
     const upstreamStart = Date.now();
     const res = await fetch(url, {
       method: 'POST',

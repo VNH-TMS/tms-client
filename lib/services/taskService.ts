@@ -8,6 +8,7 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
+  dueDate?: string | null;
   context: string;
   executionStatus: "todo" | "processing" | "done";
   ownerId: string;
@@ -25,6 +26,7 @@ export interface TaskResponse {
 export interface CreateTaskDto {
   title: string;
   description?: string;
+  dueDate?: string | null;
 }
 
 /**

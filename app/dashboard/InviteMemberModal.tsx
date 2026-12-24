@@ -101,11 +101,13 @@ export default function InviteMemberModal({
   const [loadingApprovals, setLoadingApprovals] = useState(false);
   const [processingApproval, setProcessingApproval] = useState<string | null>(null);
 
-  // Active group members (view & remove/kick)
+  // Active group members (view, transfer ownership & remove/kick)
   const [groupMembers, setGroupMembers] = useState<GroupMemberItem[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [confirmRemoveUserId, setConfirmRemoveUserId] = useState<string | null>(null);
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
+  const [confirmTransferUserId, setConfirmTransferUserId] = useState<string | null>(null);
+  const [transferringUserId, setTransferringUserId] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -159,6 +161,37 @@ export default function InviteMemberModal({
       setError(err.message || 'Không thể xóa thành viên');
     } finally {
       setRemovingUserId(null);
+    }
+  };
+
+  const handleTransferOwnership = async (member: GroupMemberItem) => {
+    setTransferringUserId(member.userId);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch(`/api/groups/${groupId}/transfer-ownership`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newOwnerId: member.userId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Không thể chuyển quyền Trưởng nhóm');
+      }
+      setConfirmTransferUserId(null);
+      setSuccess(
+        `Đã chuyển quyền Trưởng nhóm cho ${member.username || 'thành viên'}. Đang cập nhật quyền hạn...`,
+      );
+      onMembersChanged?.();
+      setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          window.location.reload();
+        }
+      }, 900);
+    } catch (err: any) {
+      setError(err.message || 'Không thể chuyển quyền Trưởng nhóm');
+    } finally {
+      setTransferringUserId(null);
     }
   };
 
@@ -636,14 +669,21 @@ export default function InviteMemberModal({
                   const isLeader = member.role === 'owner';
                   const isMe = Boolean(currentUserId && member.userId === currentUserId);
                   const isConfirming = confirmRemoveUserId === member.userId;
+                  const isConfirmingTransfer = confirmTransferUserId === member.userId;
                   return (
                     <div
                       key={member.id || member.userId}
                       style={{
                         padding: '10px 12px',
                         borderRadius: T.radiusSm,
-                        border: `1px solid ${isConfirming ? '#FECACA' : T.border}`,
-                        background: isConfirming ? '#FEF2F2' : '#FFFFFF',
+                        border: `1px solid ${
+                          isConfirming ? '#FECACA' : isConfirmingTransfer ? '#99F6E4' : T.border
+                        }`,
+                        background: isConfirming
+                          ? '#FEF2F2'
+                          : isConfirmingTransfer
+                            ? '#F0FDFA'
+                            : '#FFFFFF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -694,12 +734,57 @@ export default function InviteMemberModal({
                               Công việc chưa xong của thành viên này sẽ chuyển về cột &ldquo;Chờ xử lý&rdquo; để bàn giao lại.
                             </div>
                           )}
+                          {isConfirmingTransfer && (
+                            <div style={{ fontSize: 11.5, color: '#0F766E', marginTop: 3 }}>
+                              Bạn sẽ chuyển thành Thành viên thường và nhường toàn quyền Trưởng nhóm cho người này.
+                            </div>
+                          )}
                         </div>
                       </div>
 
                       {isOwner && !isLeader && !isMe && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          {isConfirming ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {isConfirmingTransfer ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmTransferUserId(null)}
+                                disabled={transferringUserId === member.userId}
+                                style={{
+                                  padding: '6px 10px',
+                                  borderRadius: 6,
+                                  border: '1px solid #CBD5E1',
+                                  background: '#FFFFFF',
+                                  color: '#475569',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                }}
+                              >
+                                Hủy
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleTransferOwnership(member)}
+                                disabled={transferringUserId === member.userId}
+                                style={{
+                                  padding: '6px 11px',
+                                  borderRadius: 6,
+                                  border: '1px solid #0D9488',
+                                  background: '#0D9488',
+                                  color: '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                  opacity: transferringUserId === member.userId ? 0.6 : 1,
+                                }}
+                              >
+                                {transferringUserId === member.userId ? 'Đang chuyển...' : 'Xác nhận chuyển quyền'}
+                              </button>
+                            </>
+                          ) : isConfirming ? (
                             <>
                               <button
                                 type="button"
@@ -740,23 +825,48 @@ export default function InviteMemberModal({
                               </button>
                             </>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmRemoveUserId(member.userId)}
-                              style={{
-                                padding: '5px 10px',
-                                borderRadius: 6,
-                                border: '1px solid #FECACA',
-                                background: '#FFFFFF',
-                                color: '#DC2626',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                minHeight: isMobile ? 38 : 30,
-                              }}
-                            >
-                              Xóa khỏi nhóm
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmRemoveUserId(null);
+                                  setConfirmTransferUserId(member.userId);
+                                }}
+                                style={{
+                                  padding: '5px 10px',
+                                  borderRadius: 6,
+                                  border: '1px solid #99F6E4',
+                                  background: '#F0FDFA',
+                                  color: '#0F766E',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                }}
+                              >
+                                Chuyển quyền
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmTransferUserId(null);
+                                  setConfirmRemoveUserId(member.userId);
+                                }}
+                                style={{
+                                  padding: '5px 10px',
+                                  borderRadius: 6,
+                                  border: '1px solid #FECACA',
+                                  background: '#FFFFFF',
+                                  color: '#DC2626',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  minHeight: isMobile ? 38 : 30,
+                                }}
+                              >
+                                Xóa khỏi nhóm
+                              </button>
+                            </>
                           )}
                         </div>
                       )}

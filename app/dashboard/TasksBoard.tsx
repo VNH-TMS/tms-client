@@ -63,6 +63,7 @@ export default function TasksBoard() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newDueDate, setNewDueDate] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
   // Detect mobile (aligned with 768px BottomNav & App Shell breakpoint)
@@ -295,10 +296,12 @@ export default function TasksBoard() {
       const created = await createTask({
         title: newTitle.trim(),
         description: newDescription.trim() || undefined,
+        dueDate: newDueDate ? new Date(`${newDueDate}T23:59:59`).toISOString() : undefined,
       });
       setTasks((prev) => [created, ...prev]);
       setNewTitle("");
       setNewDescription("");
+      setNewDueDate("");
       setShowCreateForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể tạo task");
@@ -445,6 +448,17 @@ export default function TasksBoard() {
               onChange={(e) => setNewDescription(e.target.value)}
               className={styles.textarea} rows={3}
             />
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
+                Hạn hoàn thành (tùy chọn)
+              </label>
+              <input
+                type="date"
+                value={newDueDate}
+                onChange={(e) => setNewDueDate(e.target.value)}
+                className={styles.input}
+              />
+            </div>
             <div className={styles.formActions}>
               <button type="button" onClick={() => setShowCreateForm(false)} className={styles.cancelBtn}>Hủy</button>
               <button type="submit" disabled={isCreating || !newTitle.trim()} className={styles.submitBtn}>
