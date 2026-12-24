@@ -65,10 +65,21 @@ export async function GET(request: NextRequest) {
 
   console.log("[Callback] Authentication successful, setting cookies and redirecting");
 
-  // Redirect directly to dashboard (no flash of login page)
+  const savedRedirect = request.cookies.get("tms_post_login_redirect")?.value || "";
+  const safeRedirectPath =
+    savedRedirect.startsWith("/dashboard") ||
+    savedRedirect.startsWith("/chat") ||
+    savedRedirect.startsWith("/notifications")
+      ? savedRedirect
+      : "/dashboard";
+
+  // Redirect directly to target destination or dashboard (no flash of login page)
   const response = NextResponse.redirect(
-    new URL("/dashboard", baseUrl)
+    new URL(safeRedirectPath, baseUrl)
   );
+  if (savedRedirect) {
+    response.cookies.set("tms_post_login_redirect", "", { path: "/", maxAge: 0 });
+  }
 
   // Set session cookies
   const tokens = result.tokens as Record<string, unknown>;

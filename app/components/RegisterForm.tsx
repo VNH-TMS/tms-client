@@ -7,12 +7,13 @@ import styles from "../page.module.css";
 interface RegisterFormProps {
   onSuccess?: () => void;
   onError?: (message: string) => void;
+  onRegisteredNotice?: (message: string) => void;
   onSwitchToLogin?: () => void;
 }
 
 export default function RegisterForm({
   onSuccess,
-  onError,
+  onRegisteredNotice,
   onSwitchToLogin,
 }: RegisterFormProps) {
   const { t } = useThemeLocale();
@@ -50,20 +51,21 @@ export default function RegisterForm({
         const errorMessage =
           data.message || t("Đăng ký không thành công", "Registration failed");
         setError(errorMessage);
-        if (onError) onError(errorMessage);
         return;
       }
 
       if (data.autoLogin) {
         if (onSuccess) onSuccess();
-        window.location.href = "/?success=Registration%20successful";
+        window.location.href = typeof data.redirectTo === "string" && data.redirectTo.startsWith("/")
+          ? data.redirectTo
+          : "/dashboard";
       } else {
         if (onSwitchToLogin) onSwitchToLogin();
-        if (onError) {
-          onError(
+        if (onRegisteredNotice) {
+          onRegisteredNotice(
             t(
-              "Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.",
-              "Registration successful! Please sign in with your new account.",
+              "Đăng ký thành công! Vui lòng bấm Đăng nhập qua SSO bằng tài khoản vừa tạo.",
+              "Registration successful! Please click Sign in with SSO using your new account.",
             ),
           );
         }
@@ -74,7 +76,6 @@ export default function RegisterForm({
           ? err.message
           : t("Lỗi kết nối mạng", "Network connection error");
       setError(errorMessage);
-      if (onError) onError(errorMessage);
     } finally {
       setLoading(false);
     }

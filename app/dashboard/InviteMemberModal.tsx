@@ -132,7 +132,11 @@ export default function InviteMemberModal({
 
   useEffect(() => {
     loadGroupMembers();
-  }, [groupId]);
+    if (isOwner) {
+      loadSentInvitations();
+      loadPendingApprovals();
+    }
+  }, [groupId, isOwner]);
 
   useEffect(() => {
     if (activeTab === 'members') {
@@ -275,17 +279,20 @@ export default function InviteMemberModal({
   };
 
   const searchUsers = async (query: string) => {
-    if (query.length < 2) {
+    const trimmed = query.trim();
+    if (trimmed.length < 1) {
       setSearchResults([]);
       return;
     }
 
     setSearching(true);
     try {
-      const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+      const res = await fetch(`/api/users/search?q=${encodeURIComponent(trimmed)}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         const data = await res.json();
-        setSearchResults(data);
+        setSearchResults(Array.isArray(data) ? data : []);
       }
     } catch (err) {
       console.error('Search failed:', err);
@@ -408,8 +415,12 @@ export default function InviteMemberModal({
         throw new Error(data.error || `Failed to ${action} invitation`);
       }
 
-      setSuccess(action === 'approve' ? 'Đã chấp nhận!' : 'Đã từ chối');
+      setSuccess(action === 'approve' ? 'Đã chấp nhận thành viên vào nhóm!' : 'Đã từ chối yêu cầu');
       loadPendingApprovals();
+      if (action === 'approve') {
+        loadGroupMembers();
+        onMembersChanged?.();
+      }
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: any) {
       setError(err.message);
@@ -914,49 +925,86 @@ export default function InviteMemberModal({
 
             {!searching && searchResults.length > 0 && (
               <div style={{ maxHeight: 300, overflow: 'auto' }}>
-                {searchResults.map((user) => (
-                  <div
-                    key={user.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: 12,
-                      borderRadius: T.radiusSm,
-                      border: `1px solid ${T.border}`,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{user.displayName}</div>
-                      <div style={{ fontSize: 12, color: T.textSecondary }}>@{user.username}</div>
-                    </div>
-                    <button
-                      onClick={() => handleInviteUser(user)}
-                      disabled={inviting}
+                {searchResults.map((user) => {
+                  const alreadyInGroup = groupMembers.some((m) => m.userId === user.id);
+                  const alreadyInvited = sentInvitations.some((inv) => inv.inviteeId === user.id);
+                  const labelName = user.displayName || user.name || user.username;
+                  return (
+                    <div
+                      key={user.id}
                       style={{
-                        padding: isMobile ? '10px 16px' : '6px 12px',
-                        minHeight: isMobile ? 44 : 'auto',
-                        background: T.primary,
-                        color: '#fff',
-                        border: 'none',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: 12,
                         borderRadius: T.radiusSm,
-                        fontSize: isMobile ? 16 : 12,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        opacity: inviting ? 0.6 : 1,
+                        border: `1px solid ${T.border}`,
+                        marginBottom: 8,
+                        gap: 10,
                       }}
                     >
-                      Mời
-                    </button>
-                  </div>
-                ))}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{labelName}</div>
+                        <div style={{ fontSize: 12, color: T.textSecondary }}>
+                          @{user.username}{user.email ? ` · ${user.email}` : ''}
+                        </div>
+                      </div>
+                      {alreadyInGroup ? (
+                        <span style={{
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          background: 'var(--tms-surface-muted)',
+                          color: T.textSecondary,
+                          border: `1px solid ${T.border}`,
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {t('Đã trong nhóm', 'In group')}
+                        </span>
+                      ) : alreadyInvited ? (
+                        <span style={{
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          background: 'var(--tms-warning-soft)',
+                          color: 'var(--tms-warning-text)',
+                          border: '1px solid var(--tms-warning-border)',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {t('Đã gửi lời mời', 'Invited')}
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleInviteUser(user)}
+                          disabled={inviting}
+                          style={{
+                            padding: isMobile ? '10px 16px' : '6px 14px',
+                            minHeight: isMobile ? 44 : 'auto',
+                            background: T.primary,
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: T.radiusSm,
+                            fontSize: isMobile ? 16 : 12.5,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            opacity: inviting ? 0.6 : 1,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {t('Mời', 'Invite')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
-            {!searching && searchQuery.length >= 2 && searchResults.length === 0 && (
+            {!searching && searchQuery.trim().length >= 1 && searchResults.length === 0 && (
               <div style={{ textAlign: 'center', padding: 20, color: T.textSecondary }}>
-                Không tìm thấy người dùng &ldquo;{searchQuery}&rdquo;
+                {t(`Không tìm thấy người dùng "${searchQuery.trim()}"`, `No users found matching "${searchQuery.trim()}"`)}
               </div>
             )}
           </div>

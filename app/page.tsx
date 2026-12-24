@@ -173,7 +173,7 @@ function LoginPage() {
         </div>
 
         <div className={styles.formShell}>
-          {banner.kind !== "idle" ? (
+          {mode === "oauth" && banner.kind !== "idle" ? (
             <div className={bannerClassName} role="status" aria-live="polite">
               {banner.message}
             </div>
@@ -215,7 +215,10 @@ function LoginPage() {
 
                 <button
                   type="button"
-                  onClick={() => setMode("register")}
+                  onClick={() => {
+                    setBanner({ kind: "idle", message: "" });
+                    setMode("register");
+                  }}
                   className={styles.secondaryButton}
                   disabled={isLoading}
                 >
@@ -235,8 +238,8 @@ function LoginPage() {
               onSuccess={() => {
                 setMode("oauth");
               }}
-              onError={(msg) => {
-                setBanner({ kind: "error", message: msg });
+              onRegisteredNotice={(msg) => {
+                setBanner({ kind: "success", message: msg });
               }}
               onSwitchToLogin={() => {
                 setMode("oauth");

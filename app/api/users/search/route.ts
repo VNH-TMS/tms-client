@@ -12,14 +12,24 @@ import { getUserIdFromCookie } from '@/lib/proxyUtils';
  *      KEYCLOAK_ADMIN_CLIENT_SECRET is set to a real value.
  */
 
-const KEYCLOAK_URL =
+const KEYCLOAK_URL = (
   process.env.KEYCLOAK_INTERNAL_URL ||
   process.env.NEXT_PUBLIC_KEYCLOAK_URL ||
-  'http://localhost:8081/auth';
+  (process.env.KEYCLOAK_ISSUER
+    ? process.env.KEYCLOAK_ISSUER.replace(/\/realms\/[^/]+\/?$/, '')
+    : 'https://auth.clound.io.vn/auth')
+).replace(/\/$/, '');
 const KEYCLOAK_REALM =
   process.env.KEYCLOAK_REALM || process.env.NEXT_PUBLIC_KEYCLOAK_REALM || 'tms';
-const ADMIN_CLIENT_ID = process.env.KEYCLOAK_ADMIN_CLIENT_ID || 'tms-admin-cli';
-const ADMIN_CLIENT_SECRET = process.env.KEYCLOAK_ADMIN_CLIENT_SECRET || '';
+const ADMIN_CLIENT_ID =
+  process.env.KEYCLOAK_ADMIN_CLIENT_ID ||
+  process.env.KEYCLOAK_CLIENT_ID ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID ||
+  'tms-client';
+const ADMIN_CLIENT_SECRET =
+  process.env.KEYCLOAK_ADMIN_CLIENT_SECRET ||
+  process.env.KEYCLOAK_CLIENT_SECRET ||
+  '';
 
 // ── Service-account token cache ──────────────────────────────────────────────
 let cachedAdminToken: string | null = null;
@@ -83,27 +93,39 @@ async function searchKeycloakUsers(
 
 // ── Map Keycloak representation → slim object ─────────────────────────────────
 function mapKeycloakUsers(raw: Array<Record<string, unknown>>) {
-  return raw.map((u) => ({
-    id: u.id,
-    username: u.username,
-    firstName: u.firstName || '',
-    lastName: u.lastName || '',
-    email: u.email || '',
-    name:
-      [u.firstName, u.lastName].filter(Boolean).join(' ') ||
-      (u.username as string),
-    enabled: u.enabled,
-  }));
+  return raw
+    .filter((u) => {
+      const uname = typeof u.username === 'string' ? u.username : '';
+      if (!uname || uname.startsWith('service-account-')) return false;
+      if (u.enabled === false) return false;
+      return true;
+    })
+    .map((u) => {
+      const fullName =
+        [u.firstName, u.lastName].filter(Boolean).join(' ').trim() ||
+        (u.username as string);
+      return {
+        id: u.id,
+        username: u.username,
+        firstName: u.firstName || '',
+        lastName: u.lastName || '',
+        email: u.email || '',
+        name: fullName,
+        displayName: fullName,
+        enabled: u.enabled,
+      };
+    });
 }
 
 // ── Route handler ─────────────────────────────────────────────────────────────
 export async function GET(request: NextRequest) {
-  const query =
+  const query = (
     request.nextUrl.searchParams.get('q') ||
     request.nextUrl.searchParams.get('query') ||
-    '';
+    ''
+  ).trim();
 
-  if (!query || query.trim().length < 2) {
+  if (!query || query.length < 1) {
     return NextResponse.json([], { status: 200 });
   }
 

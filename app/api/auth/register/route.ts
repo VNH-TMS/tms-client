@@ -71,6 +71,14 @@ export async function POST(request: NextRequest) {
       password,
     });
 
+    const rawRedirect = request.cookies.get("tms_post_login_redirect")?.value || "";
+    const safeRedirect =
+      rawRedirect.startsWith("/dashboard") ||
+      rawRedirect.startsWith("/chat") ||
+      rawRedirect.startsWith("/notifications")
+        ? rawRedirect
+        : "/dashboard";
+
     if (loginResult.ok && loginResult.tokens) {
       // Create response with tokens
       const response = NextResponse.json(
@@ -78,9 +86,14 @@ export async function POST(request: NextRequest) {
           ok: true,
           message: "Registration and login successful",
           autoLogin: true,
+          redirectTo: safeRedirect,
         },
         { status: 201 }
       );
+
+      if (rawRedirect) {
+        response.cookies.set("tms_post_login_redirect", "", { path: "/", maxAge: 0 });
+      }
 
       // Set session cookies
       const cookiePrefix = "tms_";

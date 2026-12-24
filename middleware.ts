@@ -91,7 +91,17 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/chat") || pathname.startsWith("/notifications")) {
     if (!tokenValid) {
       if (request.cookies.get("tms_refresh_token")?.value) return NextResponse.next();
-      const response = NextResponse.redirect(new URL("/", request.url)); clearAuthCookies(response); return response;
+      const response = NextResponse.redirect(new URL("/", request.url));
+      clearAuthCookies(response);
+      const returnPath = `${pathname}${request.nextUrl.search || ""}`;
+      response.cookies.set("tms_post_login_redirect", returnPath, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 900,
+      });
+      return response;
     }
   }
   if (pathname === "/" && tokenValid) return NextResponse.redirect(new URL("/dashboard", request.url));

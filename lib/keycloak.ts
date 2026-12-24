@@ -1,9 +1,26 @@
-const KEYCLOAK_URL = process.env.NEXT_PUBLIC_KEYCLOAK_URL || "https://auth.clound.io.vn/auth";
-const KEYCLOAK_REALM = process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "tms";
-const KEYCLOAK_CLIENT_ID = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "tms-client";
+const KEYCLOAK_URL = (
+  process.env.KEYCLOAK_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_URL ||
+  (process.env.KEYCLOAK_ISSUER
+    ? process.env.KEYCLOAK_ISSUER.replace(/\/realms\/[^/]+\/?$/, "")
+    : "https://auth.clound.io.vn/auth")
+).replace(/\/$/, "");
+const KEYCLOAK_REALM =
+  process.env.KEYCLOAK_REALM || process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "tms";
+const KEYCLOAK_CLIENT_ID =
+  process.env.KEYCLOAK_CLIENT_ID ||
+  process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID ||
+  "tms-client";
 const KEYCLOAK_CLIENT_SECRET = process.env.KEYCLOAK_CLIENT_SECRET || "";
+const KEYCLOAK_ADMIN_CLIENT_ID =
+  process.env.KEYCLOAK_ADMIN_CLIENT_ID || KEYCLOAK_CLIENT_ID;
+const KEYCLOAK_ADMIN_CLIENT_SECRET =
+  process.env.KEYCLOAK_ADMIN_CLIENT_SECRET || KEYCLOAK_CLIENT_SECRET;
 const KEYCLOAK_ADMIN_USERNAME = process.env.KEYCLOAK_ADMIN_USERNAME || "";
 const KEYCLOAK_ADMIN_PASSWORD = process.env.KEYCLOAK_ADMIN_PASSWORD || "";
+
+let cachedServiceAdminToken: string | null = null;
+let cachedServiceAdminTokenExpiresAt = 0;
 
 type TokenExchangeResult = {
   ok: boolean;
@@ -218,37 +235,84 @@ export async function loginWithPassword({
 }
 
 /**
- * Get admin access token from Keycloak master realm
+ * Get Keycloak service-account admin token on realm `tms` via client_credentials
+ * (falls back to master realm password grant only if explicitly configured).
  */
 async function getAdminAccessToken(): Promise<string | null> {
-  try {
-    const tokenEndpoint = `${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token`;
-
-    const params = new URLSearchParams();
-    params.append("grant_type", "password");
-    params.append("client_id", "admin-cli");
-    params.append("username", KEYCLOAK_ADMIN_USERNAME);
-    params.append("password", KEYCLOAK_ADMIN_PASSWORD);
-
-    const response = await fetch(tokenEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: params.toString(),
-    });
-
-    if (!response.ok) {
-      console.error("[Keycloak] Failed to get admin token:", response.status);
-      return null;
-    }
-
-    const tokens = await response.json();
-    return tokens.access_token;
-  } catch (error) {
-    console.error("[Keycloak] Error getting admin token:", error);
-    return null;
+  if (
+    cachedServiceAdminToken &&
+    Date.now() < cachedServiceAdminTokenExpiresAt - 30_000
+  ) {
+    return cachedServiceAdminToken;
   }
+
+  if (KEYCLOAK_ADMIN_CLIENT_SECRET) {
+    try {
+      const tokenEndpoint = `${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token`;
+      const params = new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: KEYCLOAK_ADMIN_CLIENT_ID,
+        client_secret: KEYCLOAK_ADMIN_CLIENT_SECRET,
+      });
+
+      const response = await fetch(tokenEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: params.toString(),
+        cache: "no-store",
+      });
+
+      if (response.ok) {
+        const tokens = await response.json();
+        if (tokens.access_token) {
+          cachedServiceAdminToken = tokens.access_token;
+          cachedServiceAdminTokenExpiresAt =
+            Date.now() + (Number(tokens.expires_in) || 300) * 1000;
+          return cachedServiceAdminToken;
+        }
+      } else {
+        console.error(
+          "[Keycloak] Service-account client_credentials failed:",
+          response.status,
+        );
+      }
+    } catch (error) {
+      console.error("[Keycloak] Service-account token error:", error);
+    }
+  }
+
+  if (KEYCLOAK_ADMIN_USERNAME && KEYCLOAK_ADMIN_PASSWORD) {
+    try {
+      const tokenEndpoint = `${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token`;
+      const params = new URLSearchParams({
+        grant_type: "password",
+        client_id: "admin-cli",
+        username: KEYCLOAK_ADMIN_USERNAME,
+        password: KEYCLOAK_ADMIN_PASSWORD,
+      });
+
+      const response = await fetch(tokenEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: params.toString(),
+        cache: "no-store",
+      });
+
+      if (response.ok) {
+        const tokens = await response.json();
+        return tokens.access_token || null;
+      }
+      console.error("[Keycloak] Master admin token failed:", response.status);
+    } catch (error) {
+      console.error("[Keycloak] Error getting master admin token:", error);
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -288,6 +352,7 @@ export async function registerKeycloakUser({
       firstName,
       lastName,
       enabled: true,
+      emailVerified: true,
       credentials: [
         {
           type: "password",
