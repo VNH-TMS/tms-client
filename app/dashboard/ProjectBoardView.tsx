@@ -1275,8 +1275,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           position:fixed; pointer-events:none; z-index:9999;
           width:${Math.min(taskEl.offsetWidth, 200)}px; opacity:0.9;
           transform:rotate(3deg) scale(1.05); box-shadow:0 20px 50px rgba(0,0,0,0.2);
-          border-radius:14px; overflow:hidden; background:#fff; padding:8px 12px;
-          font-size:12px; font-weight:600; color:#1E293B;
+          border-radius:14px; overflow:hidden; background:var(--tms-surface, #FFFFFF); padding:8px 12px;
+          border:1px solid var(--tms-primary, #4F46E5); font-size:12px; font-weight:600; color:var(--tms-text, #0F172A);
         `;
         ghost.textContent = taskEl.querySelector("[data-task-title]")?.textContent || taskEl.textContent?.slice(0, 30) || "Task";
         document.body.appendChild(ghost);
@@ -1301,21 +1301,49 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMobile]);
 
-  const handleTouchEnd = useCallback(async () => {
+  const resetTouchDrag = useCallback(() => {
     const state = touchDragRef.current;
-    if (!state) return;
-    if (state.ghostEl) { state.ghostEl.remove(); state.ghostEl = null; }
-    const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement;
-    if (taskEl) { taskEl.style.opacity = ""; taskEl.style.transform = ""; }
-    if (state.isDragging && state.currentZone && state.currentZone !== state.fromStatus) {
-      await handleSmartStatusChange(state.taskId, state.fromStatus, state.currentZone);
+    if (state?.ghostEl) state.ghostEl.remove();
+    if (state) {
+      const taskEl = document.querySelector(`[data-task-id="${state.taskId}"]`) as HTMLElement | null;
+      if (taskEl) { taskEl.style.opacity = ""; taskEl.style.transform = ""; }
     }
+    touchDragRef.current = null;
     setTouchDragging(false);
     setHoverDropZone(null);
     setDragOverStatus(null);
-    touchDragRef.current = null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const cleanup = () => resetTouchDrag();
+    window.addEventListener("touchend", cleanup);
+    window.addEventListener("touchcancel", cleanup);
+    window.addEventListener("pointerup", cleanup);
+    window.addEventListener("pointercancel", cleanup);
+    window.addEventListener("dragend", cleanup);
+    window.addEventListener("blur", cleanup);
+    document.addEventListener("visibilitychange", cleanup);
+    return () => {
+      window.removeEventListener("touchend", cleanup);
+      window.removeEventListener("touchcancel", cleanup);
+      window.removeEventListener("pointerup", cleanup);
+      window.removeEventListener("pointercancel", cleanup);
+      window.removeEventListener("dragend", cleanup);
+      window.removeEventListener("blur", cleanup);
+      document.removeEventListener("visibilitychange", cleanup);
+    };
+  }, [resetTouchDrag]);
+
+  const handleTouchEnd = useCallback(async () => {
+    const state = touchDragRef.current;
+    if (!state) return;
+    const { taskId, fromStatus, currentZone, isDragging } = state;
+    resetTouchDrag();
+    if (isDragging && currentZone && currentZone !== fromStatus) {
+      await handleSmartStatusChange(taskId, fromStatus, currentZone);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetTouchDrag]);
 
   /* ================================================================
      HELPERS
@@ -1872,7 +1900,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           <ChatPanel userName={members.find((m) => m.userId === currentUserId)?.username || t("Thành viên", "Member")} />
 
           {isOwner ? (
-            <button className="pbv-btn" onClick={() => { setInviteModalTab("username"); setShowInviteModal(true); fetchInviteLink(); }} style={{
+            <button className="pbv-btn" onClick={() => { resetTouchDrag(); setInviteModalTab("username"); setShowInviteModal(true); fetchInviteLink(); }} style={{
               padding: isMobile ? "6px 10px" : "6px 14px", 
               borderRadius: T.radiusSm, background: T.primaryLight,
               color: T.primaryDark, fontSize: 12, fontWeight: 600, 
@@ -2351,7 +2379,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                         <button
                           key={status}
                           ref={(el) => { if (el) tabButtonRefs.current.set(status, el); }}
-                          onClick={() => setActiveMobileTab(status)}
+                          onClick={() => { resetTouchDrag(); setActiveMobileTab(status); }}
                           style={{
                             flex: "1 1 0", minWidth: 0, minHeight: 48, display: "flex", flexDirection: "column", 
                             alignItems: "center", justifyContent: "center",
@@ -2497,12 +2525,20 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
                 {t("Chọn một dự án để xem bảng công việc", "Select a project to view the Kanban board")}
               </div>
               {projects.length === 0 && isOwner && (
-                <button className="pbv-btn" onClick={() => setShowCreateProject(true)} style={{
-                  padding: "10px 20px", borderRadius: T.radiusSm, background: "#0D9488",
-                  color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
-                }}>
-                  <Icons.Plus /> {t("Tạo dự án đầu tiên", "Create First Project")}
-                </button>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+                  <button className="pbv-btn" onClick={() => { resetTouchDrag(); setShowCreateProject(true); }} style={{
+                    padding: "10px 20px", borderRadius: T.radiusSm, background: "#0D9488",
+                    color: "#fff", fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+                  }}>
+                    <Icons.Plus /> {t("Tạo dự án đầu tiên", "Create First Project")}
+                  </button>
+                  <button className="pbv-btn pbv-outline-btn" onClick={() => { resetTouchDrag(); setShowImportModal(true); }} style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.surface, color: T.text, border: `1px solid ${T.border}`, fontSize: 13.5, fontWeight: 600 }}>
+                    {t("Nhập Excel", "Import Excel")}
+                  </button>
+                  <button className="pbv-btn" onClick={() => { resetTouchDrag(); setInviteModalTab("username"); setShowInviteModal(true); fetchInviteLink(); }} style={{ padding: "10px 16px", borderRadius: T.radiusSm, background: T.primaryLight, color: T.primaryDark, border: "1px solid var(--tms-primary-border)", fontSize: 13.5, fontWeight: 600 }}>
+                    {t("Mời thành viên", "Invite Members")}
+                  </button>
+                </div>
               )}
             </div>
           )}

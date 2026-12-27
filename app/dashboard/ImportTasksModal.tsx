@@ -387,18 +387,18 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     {/* New projects (blue) */}
                     {newProjectTasks.length > 0 && (
                       <>
-                        <div style={{ background: "#EFF6FF", border: "1px solid #93C5FD", borderRadius: 6, padding: "10px 14px", marginBottom: 12 }}>
+                        <div style={{ background: "var(--tms-primary-soft, var(--tms-surface))", border: "1px solid var(--tms-primary-border)", borderRadius: 6, padding: "10px 14px", marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                            <span style={{ color: "#1E40AF", display: "inline-flex" }}><ModalIcon name="plus" size={16} /></span>
-                            <strong style={{ fontSize: 13, color: "#1E40AF" }}>
+                            <span style={{ color: "var(--tms-primary)", display: "inline-flex" }}><ModalIcon name="plus" size={16} /></span>
+                            <strong style={{ fontSize: 13, color: "var(--tms-text)" }}>
                               {newProjectTasks.length} task(s) thuộc dự án mới
                               {currentGroupName && <> (sẽ tạo trong &quot;{currentGroupName}&quot;)</>}
                             </strong>
                           </div>
-                          <p style={{ fontSize: 12, color: "#1E3A5F", marginBottom: 10, lineHeight: 1.5 }}>
+                          <p style={{ fontSize: 12, color: "var(--tms-text-secondary)", marginBottom: 10, lineHeight: 1.5 }}>
                             {"Các dự án dưới đây chưa tồn tại và sẽ được tạo mới tự động khi import."}
                           </p>
-                          <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #BFDBFE", borderRadius: 6, padding: 10, background: "#F0F7FF" }}>
+                          <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #BFDBFE", borderRadius: 6, padding: 10, background: "var(--tms-primary-soft, var(--tms-surface))" }}>
                             {renderTree(newProjectMap, false, true)}
                           </div>
                         </div>
@@ -409,7 +409,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     {sameGroupTasks.length > 0 && (
                       <>
                         <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success, display: "flex", alignItems: "center", gap: 6 }}><ModalIcon name="check" size={14} />{"Tasks thuộc dự án đã có (cùng nhóm):"}</h4>
-                        <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
+                        <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid var(--tms-success-border)", borderRadius: 6, padding: 10, background: "var(--tms-success-soft, var(--tms-surface))" }}>
                           {renderTree(sameGroupMap, false)}
                         </div>
                       </>
@@ -417,21 +417,21 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
 
                     {/* Cross-group warning */}
                     {crossGroupTasks.length > 0 && (
-                      <div style={{ marginTop: 12, background: T.warningLight, border: "1px solid #FDE68A", borderRadius: T.radiusSm, padding: "12px 14px" }}>
+                      <div style={{ marginTop: 12, background: "var(--tms-warning-soft, var(--tms-surface))", border: "1px solid var(--tms-warning-border)", borderRadius: T.radiusSm, padding: "12px 14px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                          <span style={{ color: "#92400E", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
-                          <strong style={{ fontSize: 13, color: "#92400E" }}>
+                          <span style={{ color: "var(--tms-warning-text)", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
+                          <strong style={{ fontSize: 13, color: "var(--tms-warning-text)" }}>
                             {crossGroupTasks.length} task(s) thuộc nhóm khác
                             {currentGroupName && <> (không phải &quot;{currentGroupName}&quot;)</>}
                           </strong>
                         </div>
-                        <p style={{ fontSize: 12, color: "#78350F", marginBottom: 10, lineHeight: 1.5 }}>
+                        <p style={{ fontSize: 12, color: "var(--tms-warning-text)", marginBottom: 10, lineHeight: 1.5 }}>
                           {"Các task dưới đây sẽ được tạo ở dự án thuộc nhóm khác, không phải nhóm bạn đang mở. Bật toggle bên dưới nếu bạn muốn import chúng."}
                         </p>
-                        <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid #FDE68A", borderRadius: 6, padding: 10, background: "#FFFDF5", marginBottom: 10 }}>
+                        <div style={{ maxHeight: 150, overflowY: "auto", border: "1px solid var(--tms-warning-border)", borderRadius: 6, padding: 10, background: "var(--tms-surface)", marginBottom: 10 }}>
                           {renderTree(crossGroupMap, true)}
                         </div>
-                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, fontWeight: 600, color: "#92400E" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, fontWeight: 600, color: "var(--tms-warning-text)" }}>
                           <input
                             type="checkbox"
                             checked={allowCrossGroup}
@@ -498,15 +498,15 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
 
               {/* Empty projects warning */}
               {importResult.emptyProjects && importResult.emptyProjects.length > 0 && (
-                <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", borderRadius: 6, padding: "12px 14px", marginBottom: 16 }}>
+                <div style={{ background: "var(--tms-warning-soft, var(--tms-surface))", border: "1px solid var(--tms-warning-border)", borderRadius: 6, padding: "12px 14px", marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <span style={{ color: "#92400E", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
-                    <strong style={{ fontSize: 13, color: "#92400E" }}>{"Cảnh báo: Dự án trống"}</strong>
+                    <span style={{ color: "var(--tms-warning-text)", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
+                    <strong style={{ fontSize: 13, color: "var(--tms-warning-text)" }}>{"Cảnh báo: Dự án trống"}</strong>
                   </div>
-                  <p style={{ fontSize: 12, color: "#78350F", marginBottom: 8, lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 12, color: "var(--tms-warning-text)", marginBottom: 8, lineHeight: 1.5 }}>
                     {"Các dự án sau đã được tạo nhưng không có task con nào được thêm vào do lỗi. Vui lòng kiểm tra lại hoặc xóa dự án này:"}
                   </p>
-                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "#92400E", fontWeight: 600 }}>
+                  <ul style={{ margin: 0, paddingLeft: 20, fontSize: 12, color: "var(--tms-warning-text)", fontWeight: 600 }}>
                     {importResult.emptyProjects.map((proj, idx) => (
                       <li key={idx} style={{ marginBottom: 4 }}>{proj}</li>
                     ))}
