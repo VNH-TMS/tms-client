@@ -28,9 +28,21 @@ const T = {
   radius: 12, radiusSm: 8,
 };
 
-function ModalIcon({ name, size = 16 }: { name: "file" | "close" | "upload" | "check"; size?: number }) {
-  const paths: Record<string, React.ReactNode> = { file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>, close: <path d="m18 6-12 12M6 6l12 12"/>, upload: <><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 16v4h16v-4"/></>, check: <path d="m5 12 4 4L19 6"/> };
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+function ModalIcon({ name, size = 16 }: { name: "file" | "close" | "upload" | "check" | "alert" | "folder" | "clip" | "list" | "plus" | "clock" | "ban"; size?: number }) {
+  const paths: Record<string, React.ReactNode> = {
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>,
+    close: <path d="m18 6-12 12M6 6l12 12"/>,
+    upload: <><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 16v4h16v-4"/></>,
+    check: <path d="m5 12 4 4L19 6"/>,
+    alert: <><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></>,
+    folder: <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"/>,
+    clip: <path d="M21.4 11.1 12.2 20.3a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a1.5 1.5 0 0 1-2.1-2.1l8.5-8.5"/>,
+    list: <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></>,
+    plus: <><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+    ban: <><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></>,
+  };
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, display: "inline-block", verticalAlign: "middle" }}>{paths[name]}</svg>;
 }
 
 export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, currentGroupName }: ImportTasksModalProps) {
@@ -174,10 +186,10 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               {t("Tạo hàng loạt Task chung & Task cá nhân từ file Excel", "Bulk create Shared Tasks & Individual Tasks from an Excel spreadsheet")}
             </p>
           </div>
-          <button onClick={onClose} style={{
+          <button onClick={onClose} aria-label="Đóng" style={{
             background: "none", border: "none", cursor: "pointer",
-            padding: 6, borderRadius: "50%", color: T.textMuted, fontSize: 18,
-          }}>{"✕"}</button>
+            padding: 6, borderRadius: "50%", color: T.textMuted, display: "inline-flex", alignItems: "center", justifyContent: "center",
+          }}><ModalIcon name="close" size={18} /></button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: isMobile ? "16px" : "20px 24px" }}>
           <details style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, marginBottom: 16 }}>
@@ -200,8 +212,9 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   padding: "8px 16px", background: T.primaryLight, color: T.primary,
                   border: `1px solid ${T.primary}30`, borderRadius: T.radiusSm,
                   fontSize: 13, fontWeight: 600, cursor: "pointer",
+                  display: "inline-flex", alignItems: "center", gap: 6,
                   minHeight: isMobile ? 44 : "auto",
-                }}>{"📄 Tải file mẫu (.xlsx)"}</button>
+                }}><ModalIcon name="file" size={15} />{"Tải file mẫu (.xlsx)"}</button>
                 <span style={{ fontSize: 11, color: T.textMuted }}>
                   {"File mẫu có sẵn dữ liệu ví dụ — xóa trước khi nhập"}
                 </span>
@@ -220,7 +233,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 }}>
                   {file ? (
                     <>
-                      <span style={{ fontSize: 28 }}>{"✅"}</span>
+                      <span style={{ color: T.success, display: "inline-flex" }}><ModalIcon name="check" size={28} /></span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: T.success }}>{file.name}</span>
                       <span style={{ fontSize: 11, color: T.textMuted }}>
                         {`(${(file.size / 1024).toFixed(0)} KB) — Bấm để chọn file khác`}
@@ -228,7 +241,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     </>
                   ) : (
                     <>
-                      <span style={{ fontSize: 28 }}>{"📂"}</span>
+                      <span style={{ color: T.textMuted, display: "inline-flex" }}><ModalIcon name="upload" size={28} /></span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: T.textSecondary }}>
                         {"Bấm để chọn file Excel"}
                       </span>
@@ -243,8 +256,8 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 <div style={{
                   background: T.dangerLight, border: "1px solid #FECACA",
                   borderRadius: 6, padding: "10px 12px", marginBottom: 16,
-                  fontSize: 13, color: "#991B1B",
-                }}>{"❌ "}{error}</div>
+                  fontSize: 13, color: "#991B1B", display: "flex", alignItems: "center", gap: 6,
+                }}><ModalIcon name="close" size={14} /><span>{error}</span></div>
               )}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button onClick={onClose} style={{
@@ -259,7 +272,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   fontSize: 13, fontWeight: 600,
                   cursor: file && !loading ? "pointer" : "not-allowed",
                   minHeight: isMobile ? 44 : "auto",
-                }}>{loading ? "?ang ki?m tra..." : "Xem tr??c & Ki?m tra"}</button>
+                }}>{loading ? "Đang kiểm tra..." : "Xem trước & Kiểm tra"}</button>
               </div>
             </>
           )}
@@ -284,7 +297,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               </div>
               {previewResult.errors.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger }}>{"❌ Chi tiết lỗi:"}</h4>
+                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger, display: "flex", alignItems: "center", gap: 6 }}><ModalIcon name="close" size={14} />{"Chi tiết lỗi:"}</h4>
                   <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid #FECACA", borderRadius: 6, padding: 10, background: T.dangerLight }}>
                     {previewResult.errors.map((err, idx) => (
                       <p key={idx} style={{ fontSize: 12, marginBottom: 5, color: "#991B1B", lineHeight: 1.4 }}>
@@ -331,17 +344,21 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                 const renderTree = (pm: Map<string, ProjectEntry>, isCrossGroup: boolean, isNewProject: boolean = false) =>
                   Array.from(pm.values()).map((project, pIdx) => (
                     <div key={pIdx} style={{ marginBottom: 12 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: isNewProject ? "#2563EB" : isCrossGroup ? T.warning : T.primary, marginBottom: 4 }}>
-                        {isNewProject ? "D? ?n m?i" : "D? ?n"} {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isNewProject ? "#3B82F6" : isCrossGroup ? "#92400E" : T.textSecondary }}>({isNewProject ? "dự án mới" : project.groupName})</span>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: isNewProject ? "#2563EB" : isCrossGroup ? T.warning : T.primary, marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
+                        <ModalIcon name={isNewProject ? "plus" : "folder"} size={14} />
+                        <span>{project.projectName}</span>
+                        <span style={{ fontSize: 11, fontWeight: 500, color: isNewProject ? "#3B82F6" : isCrossGroup ? "#92400E" : T.textSecondary }}>({isNewProject ? "dự án mới" : project.groupName})</span>
                       </div>
                       {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
                         <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
-                          <div style={{ fontSize: 11, color: T.text, marginBottom: 2 }}>
-                            <strong style={{ color: T.primary }}>Dòng {subtask.row}:</strong> 📋 {subtask.taskChungTitle}
+                          <div style={{ fontSize: 11, color: T.text, marginBottom: 2, display: "flex", alignItems: "center", gap: 5 }}>
+                            <strong style={{ color: T.primary }}>Dòng {subtask.row}:</strong>
+                            <ModalIcon name="list" size={12} />
+                            <span>{subtask.taskChungTitle}</span>
                           </div>
                           {subtask.individuals.map((ind, iIdx) => (
-                            <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 1, display: "flex", alignItems: "center", gap: 4 }}>
-                              <span><strong style={{ color: T.success }}>Dòng {ind.row}:</strong> ✅ {ind.taskCaNhanTitle}</span>
+                            <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 2, display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><strong style={{ color: T.success }}>Dòng {ind.row}:</strong><ModalIcon name="check" size={12} />{ind.taskCaNhanTitle}</span>
                               {ind.startDate && <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: "var(--tms-primary-soft, #EEF2FF)", color: T.primary }}>{ind.startDate}</span>}
                               {ind.dueDate && <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: T.bg, color: T.textSecondary }}>{ind.dueDate}</span>}
                               {ind.staffUsername && (
@@ -350,8 +367,8 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                                 </span>
                               )}
                               {ind.requiresEvidence && (
-                                <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: "#FCE7F3", color: "#BE185D", fontWeight: 600 }}>
-                                  📎 Cần BC
+                                <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 3, background: "#FCE7F3", color: "#BE185D", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  <ModalIcon name="clip" size={11} /> Cần BC
                                 </span>
                               )}
                             </div>
@@ -372,7 +389,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                       <>
                         <div style={{ background: "#EFF6FF", border: "1px solid #93C5FD", borderRadius: 6, padding: "10px 14px", marginBottom: 12 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                            <span style={{ fontSize: 16 }}>{"🆕"}</span>
+                            <span style={{ color: "#1E40AF", display: "inline-flex" }}><ModalIcon name="plus" size={16} /></span>
                             <strong style={{ fontSize: 13, color: "#1E40AF" }}>
                               {newProjectTasks.length} task(s) thuộc dự án mới
                               {currentGroupName && <> (sẽ tạo trong &quot;{currentGroupName}&quot;)</>}
@@ -391,7 +408,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     {/* Same-group tasks (green) */}
                     {sameGroupTasks.length > 0 && (
                       <>
-                        <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success }}>{"✅ Tasks thuộc dự án đã có (cùng nhóm):"}</h4>
+                        <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.success, display: "flex", alignItems: "center", gap: 6 }}><ModalIcon name="check" size={14} />{"Tasks thuộc dự án đã có (cùng nhóm):"}</h4>
                         <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #A7F3D0", borderRadius: 6, padding: 10, background: T.successLight }}>
                           {renderTree(sameGroupMap, false)}
                         </div>
@@ -402,7 +419,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     {crossGroupTasks.length > 0 && (
                       <div style={{ marginTop: 12, background: T.warningLight, border: "1px solid #FDE68A", borderRadius: T.radiusSm, padding: "12px 14px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                          <span style={{ fontSize: 16 }}>⚠️</span>
+                          <span style={{ color: "#92400E", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
                           <strong style={{ fontSize: 13, color: "#92400E" }}>
                             {crossGroupTasks.length} task(s) thuộc nhóm khác
                             {currentGroupName && <> (không phải &quot;{currentGroupName}&quot;)</>}
@@ -428,15 +445,16 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
 
                     {/* Edge case: all tasks are cross-group and toggle is OFF */}
                     {sameGroupTasks.length === 0 && crossGroupTasks.length > 0 && !allowCrossGroup && (
-                      <p style={{ fontSize: 12, color: "#991B1B", fontWeight: 600, marginTop: 8 }}>
-                        {"⛔ Không có task nào thuộc nhóm hiện tại. Bật toggle ở trên để cho phép import."}
+                      <p style={{ fontSize: 12, color: "#991B1B", fontWeight: 600, marginTop: 8, display: "flex", alignItems: "center", gap: 5 }}>
+                        <ModalIcon name="ban" size={14} />
+                        <span>{"Không có task nào thuộc nhóm hiện tại. Bật toggle ở trên để cho phép import."}</span>
                       </p>
                     )}
                   </div>
                 );
               })()}
               {error && (
-                <div style={{ background: T.dangerLight, border: "1px solid #FECACA", borderRadius: 6, padding: "10px 12px", marginBottom: 16, fontSize: 13, color: "#991B1B" }}>{"❌ "}{error}</div>
+                <div style={{ background: T.dangerLight, border: "1px solid #FECACA", borderRadius: 6, padding: "10px 12px", marginBottom: 16, fontSize: 13, color: "#991B1B", display: "flex", alignItems: "center", gap: 6 }}><ModalIcon name="close" size={14} /><span>{error}</span></div>
               )}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button onClick={() => setStep("upload")} style={{
@@ -451,15 +469,16 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   color: "#fff", border: "none", borderRadius: T.radiusSm,
                   fontSize: 13, fontWeight: 600,
                   cursor: !loading && effectiveCount > 0 ? "pointer" : "not-allowed",
+                  display: "inline-flex", alignItems: "center", gap: 6,
                   minHeight: isMobile ? 44 : "auto",
-                }}>{loading ? "⏳ \u0110ang import..." : `✅ Import ${effectiveCount} tasks`}</button>
+                }}>{loading ? <><ModalIcon name="clock" size={14} />{"Đang import..."}</> : <><ModalIcon name="check" size={14} />{`Import ${effectiveCount} tasks`}</>}</button>
               </div>
             </>
           )}
 
           {step === "importing" && (
             <div style={{ textAlign: "center", padding: "40px 20px" }}>
-              <p style={{ fontSize: 16, fontWeight: 600, marginBottom: 12, color: T.text }}>{"⏳ \u0110ang import tasks..."}</p>
+              <p style={{ fontSize: 16, fontWeight: 600, marginBottom: 12, color: T.text, display: "inline-flex", alignItems: "center", gap: 8 }}><ModalIcon name="clock" size={18} />{"Đang import tasks..."}</p>
               <p style={{ fontSize: 13, color: T.textSecondary }}>{"Vui lòng đợi, đang tạo tasks và gửi thông báo."}</p>
             </div>
           )}
@@ -467,7 +486,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
           {step === "result" && importResult && (
             <>
               <div style={{ textAlign: "center", marginBottom: 20 }}>
-                <div style={{ fontSize: 48, marginBottom: 12 }}>{"✅"}</div>
+                <div style={{ width: 52, height: 52, borderRadius: "50%", background: T.successLight, color: T.success, display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}><ModalIcon name="check" size={28} /></div>
                 <h3 style={{ fontSize: 18, fontWeight: 700, color: T.success, marginBottom: 8 }}>{"Import thành công!"}</h3>
                 <p style={{ fontSize: 13, color: T.textSecondary }}>
                   {"Đã tạo "}<strong>{importResult.successCount}</strong>{" tasks"}
@@ -481,7 +500,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               {importResult.emptyProjects && importResult.emptyProjects.length > 0 && (
                 <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", borderRadius: 6, padding: "12px 14px", marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <span style={{ fontSize: 18 }}>{"⚠️"}</span>
+                    <span style={{ color: "#92400E", display: "inline-flex" }}><ModalIcon name="alert" size={16} /></span>
                     <strong style={{ fontSize: 13, color: "#92400E" }}>{"Cảnh báo: Dự án trống"}</strong>
                   </div>
                   <p style={{ fontSize: 12, color: "#78350F", marginBottom: 8, lineHeight: 1.5 }}>
@@ -498,7 +517,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
               {/* Show errors if any */}
               {importResult.errors.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger }}>{"❌ Một số task bị lỗi:"}</h4>
+                  <h4 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: T.danger, display: "flex", alignItems: "center", gap: 6 }}><ModalIcon name="close" size={14} />{"Một số task bị lỗi:"}</h4>
                   <div style={{ maxHeight: 160, overflowY: "auto", border: "1px solid #FECACA", borderRadius: 6, padding: 10, background: T.dangerLight }}>
                     {importResult.errors.map((err, idx) => (
                       <p key={idx} style={{ fontSize: 12, marginBottom: 5, color: "#991B1B", lineHeight: 1.4 }}>
