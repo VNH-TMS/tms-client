@@ -1,12 +1,54 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createChatMessage, getChatMessages, getChatRooms, markRoomAsRead } from "@/lib/api/chat";
+import { createChatMessage, createDirectRoom, getChatMessages, getChatRooms, markRoomAsRead } from "@/lib/api/chat";
 import { useChatSocket } from "@/lib/hooks/useChatSocket";
 import type { ChatMessage, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
 import { useThemeLocale } from "./ThemeLocaleContext";
 import styles from "./ChatPanel.module.css";
+
+type ChatTab = "group" | "direct";
+
+interface UserSearchResult {
+  id: string;
+  username?: string;
+  name?: string;
+  displayName?: string;
+  email?: string;
+}
+
+interface GroupMemberItem {
+  id: string;
+  userId: string;
+  username?: string | null;
+  role?: string;
+}
+
+interface DirectMenuState {
+  userId: string;
+  name: string;
+  x: number;
+  y: number;
+}
+
+function isDirectRoom(room: ChatRoom): boolean {
+  return room.roomType === "direct";
+}
+
+function roomLabel(room: ChatRoom): string {
+  return room.displayName || room.peerName || room.name;
+}
+
+function upsertRoom(rooms: ChatRoom[], room: ChatRoom): ChatRoom[] {
+  const exists = rooms.some((item) => item.id === room.id);
+  const next = exists
+    ? rooms.map((item) => (item.id === room.id ? { ...item, ...room } : item))
+    : [room, ...rooms];
+  return next.sort(
+    (first, second) => new Date(second.updatedAt).getTime() - new Date(first.updatedAt).getTime()
+  );
+}
 
 function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
   if (messages.some((existing) => existing.id === message.id)) return messages;
@@ -72,6 +114,16 @@ export function ChatPanel({
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [showMobileRooms, setShowMobileRooms] = useState(true);
   const [isNarrowMobile, setIsNarrowMobile] = useState(false);
+  const [activeTab, setActiveTab] = useState<ChatTab>("group");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [userResults, setUserResults] = useState<UserSearchResult[]>([]);
+  const [isSearchingUsers, setIsSearchingUsers] = useState(false);
+  const [isMembersOpen, setIsMembersOpen] = useState(false);
+  const [members, setMembers] = useState<GroupMemberItem[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState<string | null>(null);
+  const [directMenu, setDirectMenu] = useState<DirectMenuState | null>(null);
+  const [isOpeningDirect, setIsOpeningDirect] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -180,6 +232,11 @@ export function ChatPanel({
 
   const allRoomIds = rooms.map((room) => room.id);
 
+  const loadRoomsRef = useRef<() => Promise<void>>(async () => {});
+  const onRoomUpdated = useCallback(() => {
+    void loadRoomsRef.current();
+  }, []);
+
   const { isConnected, connectionError, isRoomReady, sendMessage, setTyping, markRead } = useChatSocket({
     roomId: selectedRoomId,
     allRoomIds,
@@ -187,6 +244,7 @@ export function ChatPanel({
     onMessage,
     onTyping,
     onMessagesRead,
+    onRoomUpdated,
   });
 
   const loadRooms = useCallback(async () => {
@@ -226,6 +284,10 @@ export function ChatPanel({
       setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách chat");
     }
   }, [fullPage]);
+
+  useEffect(() => {
+    loadRoomsRef.current = loadRooms;
+  }, [loadRooms]);
 
   useEffect(() => {
     void loadRooms();
@@ -369,6 +431,176 @@ export function ChatPanel({
 
   const totalUnread = Object.values(unreadCounts).reduce((sum, n) => sum + n, 0);
 
+  // ── Tabs / search / direct messages ──────────────────────────────────────
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleRooms = useMemo(
+    () =>
+      rooms.filter((room) => {
+        const matchesTab = activeTab === "direct" ? isDirectRoom(room) : !isDirectRoom(room);
+        if (!matchesTab) return false;
+        if (!normalizedQuery) return true;
+        return roomLabel(room).toLowerCase().includes(normalizedQuery);
+      }),
+    [rooms, activeTab, normalizedQuery]
+  );
+
+  const tabUnread = useMemo(() => {
+    const totals: Record<ChatTab, number> = { group: 0, direct: 0 };
+    for (const room of rooms) {
+      totals[isDirectRoom(room) ? "direct" : "group"] += unreadCounts[room.id] || 0;
+    }
+    return totals;
+  }, [rooms, unreadCounts]);
+
+  useEffect(() => {
+    if (activeTab !== "direct" || !normalizedQuery) {
+      setUserResults([]);
+      setIsSearchingUsers(false);
+      return;
+    }
+    const controller = new AbortController();
+    setIsSearchingUsers(true);
+    const timer = setTimeout(() => {
+      void fetch(`/api/users/search?q=${encodeURIComponent(searchQuery.trim())}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then(async (response) => (response.ok ? ((await response.json()) as UserSearchResult[]) : []))
+        .then((users) => {
+          setUserResults(
+            (Array.isArray(users) ? users : []).filter(
+              (user) => user?.id && user.id !== currentUserId
+            )
+          );
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setUserResults([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsSearchingUsers(false);
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeTab, normalizedQuery, searchQuery, currentUserId]);
+
+  const openDirectChat = useCallback(
+    async (targetUserId: string, targetUserName: string) => {
+      setDirectMenu(null);
+      if (!targetUserId || targetUserId === currentUserId || isOpeningDirect) return;
+      setIsOpeningDirect(true);
+      setError(null);
+      try {
+        const room = await createDirectRoom(targetUserId, targetUserName);
+        setRooms((current) => upsertRoom(current, room));
+        setActiveTab("direct");
+        setSearchQuery("");
+        setUserResults([]);
+        setIsMembersOpen(false);
+        setSelectedRoomId(room.id);
+        if (fullPage && window.matchMedia("(max-width: 640px)").matches) {
+          setShowMobileRooms(false);
+        }
+      } catch (directError) {
+        setError(
+          directError instanceof Error
+            ? directError.message
+            : t("Không thể mở cuộc trò chuyện riêng", "Unable to open direct chat")
+        );
+      } finally {
+        setIsOpeningDirect(false);
+      }
+    },
+    [currentUserId, fullPage, isOpeningDirect, t]
+  );
+
+  const openDirectMenu = (
+    event: ReactMouseEvent<HTMLElement>,
+    userId: string,
+    name: string
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!userId || userId === currentUserId) return;
+    setDirectMenu({ userId, name, x: event.clientX, y: event.clientY });
+  };
+
+  useEffect(() => {
+    if (!directMenu) return;
+    const close = () => setDirectMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [directMenu]);
+
+  const selectedGroupId =
+    selectedRoom && !isDirectRoom(selectedRoom) ? selectedRoom.groupId : null;
+
+  useEffect(() => {
+    setIsMembersOpen(false);
+    setMembers([]);
+    setMembersError(null);
+  }, [selectedRoomId]);
+
+  useEffect(() => {
+    if (!isMembersOpen || !selectedGroupId) return;
+    let cancelled = false;
+    setMembersLoading(true);
+    setMembersError(null);
+    void fetch(`/api/groups/${encodeURIComponent(selectedGroupId)}/members`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("members");
+        const data = (await response.json()) as unknown;
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray((data as { members?: unknown })?.members)
+            ? (data as { members: unknown[] }).members
+            : [];
+        return list as GroupMemberItem[];
+      })
+      .then((list) => {
+        if (!cancelled) setMembers(list.filter((member) => member?.userId));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMembersError(t("Không thể tải danh sách thành viên", "Unable to load members"));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setMembersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMembersOpen, selectedGroupId, t]);
+
+  const handleTabChange = (tab: ChatTab) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    setSearchQuery("");
+    setUserResults([]);
+  };
+
+  const existingDmPeerIds = new Set(
+    rooms.filter(isDirectRoom).map((room) => room.peerUserId).filter(Boolean) as string[]
+  );
+  const selectedRoomTitle = selectedRoom ? roomLabel(selectedRoom) : "";
+  const selectedRoomSubtitle = selectedRoom
+    ? isDirectRoom(selectedRoom)
+      ? t("Tin nhắn riêng", "Direct message")
+      : `${selectedRoom.memberCount} ${t("thành viên", "members")}`
+    : "";
+
   return (
     <aside className={`${styles.container} ${fullPage ? styles.fullPage : ""}`}>
       {!fullPage && (
@@ -429,14 +661,14 @@ export function ChatPanel({
               <div className={styles.headerTitleBlock}>
                 <strong>
                   {fullPage && isNarrowMobile && !showMobileRooms && selectedRoom
-                    ? selectedRoom.name
+                    ? selectedRoomTitle
                     : t("Trò chuyện nhóm", "Group Chat")}
                 </strong>
                 <p className={styles.statusLine}>
                   <span className={isConnected ? styles.onlineDot : styles.offlineDot} />
                   <span>
                     {fullPage && isNarrowMobile && !showMobileRooms && selectedRoom
-                      ? `${selectedRoom.memberCount} ${t("thành viên", "members")}`
+                      ? selectedRoomSubtitle
                       : isConnected
                         ? t("Đang kết nối trực tuyến", "Connected live")
                         : connectionError
@@ -446,6 +678,23 @@ export function ChatPanel({
                 </p>
               </div>
             </div>
+
+            {fullPage && isNarrowMobile && !showMobileRooms && selectedGroupId && (
+              <button
+                type="button"
+                className={`${styles.headerIconBtn} ${isMembersOpen ? styles.headerIconBtnActive : ""}`}
+                onClick={() => setIsMembersOpen((current) => !current)}
+                aria-expanded={isMembersOpen}
+                aria-label={t("Thành viên", "Members")}
+                title={t("Thành viên", "Members")}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </button>
+            )}
 
             {!fullPage && (
               <button
@@ -473,18 +722,107 @@ export function ChatPanel({
               className={`${styles.roomList} ${fullPage && !showMobileRooms ? styles.mobileHidden : ""}`}
               aria-label="Danh sách nhóm chat"
             >
-              {rooms.length === 0 ? (
-                <p className={styles.empty}>{t("Chưa có cuộc trò chuyện nào.", "No chat rooms yet.")}</p>
+              <div className={styles.roomListTools}>
+                <div className={styles.tabs} role="tablist" aria-label={t("Loại hội thoại", "Conversation type")}>
+                  {(["group", "direct"] as ChatTab[]).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab}
+                      className={activeTab === tab ? styles.tabActive : styles.tab}
+                      onClick={() => handleTabChange(tab)}
+                    >
+                      {tab === "group" ? t("Nhóm", "Groups") : t("Cá nhân", "Direct")}
+                      {tabUnread[tab] > 0 && (
+                        <span className={styles.tabBadge}>
+                          {tabUnread[tab] > 99 ? "99+" : tabUnread[tab]}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={
+                    activeTab === "group"
+                      ? t("Tìm nhóm…", "Search groups…")
+                      : t("Tìm người hoặc tin nhắn riêng…", "Search people or chats…")
+                  }
+                  aria-label={t("Tìm kiếm hội thoại", "Search conversations")}
+                />
+              </div>
+
+              {activeTab === "direct" && normalizedQuery && (
+                <div className={styles.userResults}>
+                  <p className={styles.sectionLabel}>{t("Người dùng", "People")}</p>
+                  {isSearchingUsers ? (
+                    <p className={styles.emptySmall}>{t("Đang tìm…", "Searching…")}</p>
+                  ) : userResults.length === 0 ? (
+                    <p className={styles.emptySmall}>{t("Không tìm thấy người dùng.", "No users found.")}</p>
+                  ) : (
+                    userResults.map((user) => {
+                      const name = user.displayName || user.name || user.username || user.email || user.id;
+                      return (
+                        <button
+                          type="button"
+                          key={user.id}
+                          className={styles.userResult}
+                          disabled={isOpeningDirect}
+                          onClick={() => void openDirectChat(user.id, name)}
+                        >
+                          <span className={styles.userAvatar} aria-hidden="true">
+                            {(name.trim().charAt(0) || "U").toUpperCase()}
+                          </span>
+                          <span className={styles.userResultBody}>
+                            <strong>{name}</strong>
+                            <span>
+                              {existingDmPeerIds.has(user.id)
+                                ? t("Mở cuộc trò chuyện", "Open conversation")
+                                : user.username
+                                  ? `@${user.username}`
+                                  : t("Nhắn riêng", "Message")}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                  <p className={styles.sectionLabel}>{t("Hội thoại", "Conversations")}</p>
+                </div>
+              )}
+
+              {visibleRooms.length === 0 ? (
+                <p className={styles.empty}>
+                  {normalizedQuery
+                    ? t("Không có hội thoại phù hợp.", "No matching conversations.")
+                    : activeTab === "direct"
+                      ? t("Chưa có tin nhắn riêng. Tìm người để bắt đầu.", "No direct messages yet. Search for someone to start.")
+                      : t("Chưa có cuộc trò chuyện nào.", "No chat rooms yet.")}
+                </p>
               ) : (
-                rooms.map((room) => {
+                visibleRooms.map((room) => {
                   const roomUnread = unreadCounts[room.id] || 0;
                   const isRoomSelected =
                     room.id === selectedRoomId &&
                     (!fullPage || !isNarrowMobile || !showMobileRooms);
+                  const isDirect = isDirectRoom(room);
+                  const label = roomLabel(room);
+                  const lastSender =
+                    room.lastMessage?.senderId === currentUserId
+                      ? t("Bạn", "You")
+                      : room.lastMessage?.senderName || t("Thành viên", "Member");
                   const preview = room.lastMessage
-                    ? `${room.lastMessage.senderName || "Thành viên"}: ${room.lastMessage.content}`
-                    : `${room.memberCount} thành viên`;
-                  const initial = (room.name.trim().charAt(0) || "N").toUpperCase();
+                    ? isDirect && room.lastMessage.senderId !== currentUserId
+                      ? room.lastMessage.content
+                      : `${lastSender}: ${room.lastMessage.content}`
+                    : isDirect
+                      ? t("Tin nhắn riêng", "Direct message")
+                      : `${room.memberCount} ${t("thành viên", "members")}`;
+                  const initial = (label.trim().charAt(0) || "N").toUpperCase();
 
                   return (
                     <button
@@ -493,13 +831,16 @@ export function ChatPanel({
                       className={isRoomSelected ? styles.roomActive : styles.room}
                       onClick={() => selectRoom(room.id)}
                     >
-                      <span className={styles.roomAvatar} aria-hidden="true">
+                      <span
+                        className={`${styles.roomAvatar} ${isDirect ? styles.roomAvatarDirect : ""}`}
+                        aria-hidden="true"
+                      >
                         {initial}
                       </span>
                       <div className={styles.roomBody}>
                         <div className={styles.roomHeader}>
                           <strong className={roomUnread > 0 ? styles.roomNameUnread : undefined}>
-                            {room.name}
+                            {label}
                           </strong>
                           {roomUnread > 0 && (
                             <span className={styles.roomBadge}>
@@ -524,8 +865,80 @@ export function ChatPanel({
                 <>
                   {!(fullPage && isNarrowMobile) && (
                     <div className={styles.conversationHeader}>
-                      <strong>{selectedRoom.name}</strong>
-                      <span>{selectedRoom.memberCount} {t("thành viên", "members")}</span>
+                      <div className={styles.conversationTitle}>
+                        <strong>{selectedRoomTitle}</strong>
+                        <span>{selectedRoomSubtitle}</span>
+                      </div>
+                      {selectedGroupId && (
+                        <button
+                          type="button"
+                          className={`${styles.membersBtn} ${isMembersOpen ? styles.membersBtnActive : ""}`}
+                          onClick={() => setIsMembersOpen((current) => !current)}
+                          aria-expanded={isMembersOpen}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                          </svg>
+                          {t("Thành viên", "Members")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {isMembersOpen && selectedGroupId && (
+                    <div className={styles.membersPanel} role="dialog" aria-label={t("Thành viên nhóm", "Group members")}>
+                      <div className={styles.membersPanelHeader}>
+                        <strong>
+                          {t("Thành viên", "Members")}
+                          {members.length > 0 ? ` (${members.length})` : ""}
+                        </strong>
+                        <button
+                          type="button"
+                          className={styles.membersClose}
+                          onClick={() => setIsMembersOpen(false)}
+                          aria-label={t("Đóng", "Close")}
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className={styles.membersList}>
+                        {membersLoading ? (
+                          <p className={styles.emptySmall}>{t("Đang tải…", "Loading…")}</p>
+                        ) : membersError ? (
+                          <p className={styles.emptySmall}>{membersError}</p>
+                        ) : members.length === 0 ? (
+                          <p className={styles.emptySmall}>{t("Không có thành viên.", "No members.")}</p>
+                        ) : (
+                          members.map((member) => {
+                            const name = member.username || t("Thành viên", "Member");
+                            const isSelf = member.userId === currentUserId;
+                            return (
+                              <div key={member.id || member.userId} className={styles.memberRow}>
+                                <span className={styles.userAvatar} aria-hidden="true">
+                                  {(name.trim().charAt(0) || "U").toUpperCase()}
+                                </span>
+                                <span className={styles.memberInfo}>
+                                  <strong>{name}{isSelf ? ` (${t("bạn", "you")})` : ""}</strong>
+                                  {member.role && (
+                                    <span>{member.role === "owner" ? t("Trưởng nhóm", "Owner") : t("Thành viên", "Member")}</span>
+                                  )}
+                                </span>
+                                {!isSelf && (
+                                  <button
+                                    type="button"
+                                    className={styles.dmBtn}
+                                    disabled={isOpeningDirect}
+                                    onClick={() => void openDirectChat(member.userId, name)}
+                                  >
+                                    {t("Nhắn riêng", "Message")}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
                   )}
                   <div className={styles.messages}>
@@ -544,7 +957,9 @@ export function ChatPanel({
                           const isOwnMessage = message.senderId === currentUserId;
                           const prevMessage = index > 0 ? messages[index - 1] : undefined;
                           const showSenderName =
-                            !isOwnMessage && prevMessage?.senderId !== message.senderId;
+                            !isOwnMessage &&
+                            !isDirectRoom(selectedRoom) &&
+                            prevMessage?.senderId !== message.senderId;
                           const isLast = index === messages.length - 1;
 
                           return (
@@ -561,9 +976,27 @@ export function ChatPanel({
                                   }
                                 >
                                   {showSenderName && (
-                                    <strong className={styles.senderName}>
+                                    <button
+                                      type="button"
+                                      className={styles.senderName}
+                                      onClick={(event) =>
+                                        openDirectMenu(
+                                          event,
+                                          message.senderId,
+                                          message.senderName || t("Thành viên nhóm", "Group member")
+                                        )
+                                      }
+                                      onContextMenu={(event) =>
+                                        openDirectMenu(
+                                          event,
+                                          message.senderId,
+                                          message.senderName || t("Thành viên nhóm", "Group member")
+                                        )
+                                      }
+                                      title={t("Nhắn riêng", "Message privately")}
+                                    >
                                       {message.senderName || "Thành viên nhóm"}
-                                    </strong>
+                                    </button>
                                   )}
                                   <p>{message.content}</p>
                                   <time>{formatTime(message.createdAt)}</time>
@@ -599,6 +1032,26 @@ export function ChatPanel({
               )}
             </div>
           </div>
+          {directMenu && (
+            <div
+              className={styles.contextMenu}
+              style={{
+                top: Math.min(directMenu.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 60),
+                left: Math.min(directMenu.x, (typeof window !== "undefined" ? window.innerWidth : 1200) - 200),
+              }}
+              role="menu"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                disabled={isOpeningDirect}
+                onClick={() => void openDirectChat(directMenu.userId, directMenu.name)}
+              >
+                {t("Nhắn riêng", "Message")} · {directMenu.name}
+              </button>
+            </div>
+          )}
         </section>
       )}
     </aside>

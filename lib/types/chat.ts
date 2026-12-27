@@ -28,6 +28,10 @@ export interface ChatRoom {
   memberCount: number;
   lastMessage: Pick<ChatMessage, 'id' | 'content' | 'senderId' | 'senderName' | 'createdAt'> | null;
   unreadCount?: number;
+  /** Direct (1-1) rooms: the other participant from the viewer's perspective. */
+  peerUserId?: string | null;
+  peerName?: string | null;
+  displayName?: string;
 }
 
 export interface ChatMessagePage {

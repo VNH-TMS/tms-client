@@ -53,6 +53,16 @@ export function createChatRoom(
   });
 }
 
+export function createDirectRoom(
+  targetUserId: string,
+  targetUserName: string,
+): Promise<ChatRoom> {
+  return request<ChatRoom>('/rooms/direct', {
+    method: 'POST',
+    body: JSON.stringify({ targetUserId, targetUserName }),
+  });
+}
+
 export function createChatMessage(
   roomId: string,
   content: string,

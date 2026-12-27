@@ -21,6 +21,8 @@ interface UseChatSocketOptions {
   onMessage: (message: ChatMessage) => void;
   onTyping?: (event: ChatTypingEvent) => void;
   onMessagesRead?: (event: ChatMessagesReadEvent) => void;
+  /** Fired when a room the user belongs to was created/reopened (e.g. a new DM). */
+  onRoomUpdated?: (event: { roomId: string }) => void;
 }
 
 function chatSocketUrl(): string {
@@ -38,12 +40,14 @@ export function useChatSocket({
   onMessage,
   onTyping,
   onMessagesRead,
+  onRoomUpdated,
 }: UseChatSocketOptions) {
   const socketRef = useRef<Socket | null>(null);
   const roomRef = useRef(roomId);
   const onMessageRef = useRef(onMessage);
   const onTypingRef = useRef(onTyping);
   const onMessagesReadRef = useRef(onMessagesRead);
+  const onRoomUpdatedRef = useRef(onRoomUpdated);
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
@@ -63,6 +67,10 @@ export function useChatSocket({
   useEffect(() => {
     onMessagesReadRef.current = onMessagesRead;
   }, [onMessagesRead]);
+
+  useEffect(() => {
+    onRoomUpdatedRef.current = onRoomUpdated;
+  }, [onRoomUpdated]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -118,6 +126,9 @@ export function useChatSocket({
     });
     socket.on("chat:messages-read", (event: ChatMessagesReadEvent) => {
       onMessagesReadRef.current?.(event);
+    });
+    socket.on("chat:room-updated", (event: { roomId: string }) => {
+      onRoomUpdatedRef.current?.(event);
     });
     socket.connect();
 
