@@ -1316,17 +1316,24 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   useEffect(() => {
     const cleanup = () => resetTouchDrag();
-    window.addEventListener("touchend", cleanup);
+    // Defer touchend/pointerup cleanup by 1 tick so React's onTouchEnd (handleTouchEnd)
+    // ALWAYS reads touchDragRef.current and fires handleSmartStatusChange before clearing.
+    const deferredCleanup = () => {
+      window.setTimeout(() => {
+        if (touchDragRef.current) resetTouchDrag();
+      }, 60);
+    };
+    window.addEventListener("touchend", deferredCleanup);
     window.addEventListener("touchcancel", cleanup);
-    window.addEventListener("pointerup", cleanup);
+    window.addEventListener("pointerup", deferredCleanup);
     window.addEventListener("pointercancel", cleanup);
     window.addEventListener("dragend", cleanup);
     window.addEventListener("blur", cleanup);
     document.addEventListener("visibilitychange", cleanup);
     return () => {
-      window.removeEventListener("touchend", cleanup);
+      window.removeEventListener("touchend", deferredCleanup);
       window.removeEventListener("touchcancel", cleanup);
-      window.removeEventListener("pointerup", cleanup);
+      window.removeEventListener("pointerup", deferredCleanup);
       window.removeEventListener("pointercancel", cleanup);
       window.removeEventListener("dragend", cleanup);
       window.removeEventListener("blur", cleanup);
