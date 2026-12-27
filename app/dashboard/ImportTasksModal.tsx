@@ -17,8 +17,8 @@ interface ImportTasksModalProps {
 }
 
 const T = {
-  bg: "var(--tms-surface-subtle)", surface: "var(--tms-surface)", primary: "#0D9488",
-  primaryLight: "var(--tms-primary-soft)", primaryDark: "#0F766E",
+  bg: "var(--tms-surface-subtle)", surface: "var(--tms-surface)", primary: "var(--tms-primary, #4F46E5)",
+  primaryLight: "var(--tms-primary-soft)", primaryDark: "var(--tms-primary-hover, #4338CA)",
   success: "var(--tms-success)", successLight: "var(--tms-success-soft)",
   warning: "var(--tms-warning)", warningLight: "var(--tms-warning-soft)",
   danger: "var(--tms-danger)", dangerLight: "var(--tms-danger-soft)",
@@ -27,6 +27,11 @@ const T = {
   shadowLg: "var(--tms-shadow-lg)",
   radius: 12, radiusSm: 8,
 };
+
+function ModalIcon({ name, size = 16 }: { name: "file" | "close" | "upload" | "check"; size?: number }) {
+  const paths: Record<string, React.ReactNode> = { file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></>, close: <path d="m18 6-12 12M6 6l12 12"/>, upload: <><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 16v4h16v-4"/></>, check: <path d="m5 12 4 4L19 6"/> };
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
 
 export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, currentGroupName }: ImportTasksModalProps) {
   const { t } = useThemeLocale();
@@ -38,6 +43,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
   const [step, setStep] = useState<"upload" | "preview" | "importing" | "result">("upload");
   const [allowCrossGroup, setAllowCrossGroup] = useState(false);
   const [importResult, setImportResult] = useState<BulkImportResult | null>(null);
+  const [showInstructions, setShowInstructions] = useState(false);
 
   // Compute effective importable count based on cross-group filter
   const effectiveCount = (() => {
@@ -174,92 +180,18 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
           }}>{"✕"}</button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: isMobile ? "16px" : "20px 24px" }}>
-          <div style={{
-            background: T.bg, border: `1px solid ${T.border}`,
-            borderRadius: T.radiusSm, padding: isMobile ? 12 : 16, marginBottom: 20,
-          }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: T.text }}>
-              {"📋 Cấu trúc file Excel (5 cột)"}
-            </h3>
-            <div style={{ overflowX: "auto", marginBottom: 14 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, minWidth: 520 }}>
-                <thead><tr>
-                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700, width: 30 }}>{"Cột"}</th>
-                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700 }}>{"Tên cột"}</th>
-                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700, width: 65 }}>{"Bắt buộc"}</th>
-                  <th style={{ ...cell, background: T.borderLight, fontWeight: 700 }}>{"Mô tả"}</th>
-                </tr></thead>
-                <tbody>
-                  <tr><td style={cell}><strong>A</strong></td><td style={cell}>{"Tên dự án"}</td>
-                    <td style={{ ...cell, textAlign: "center" }}>{"✅ Có"}</td>
-                    <td style={cell}>{"Tên dự án đã có hoặc dự án mới (tự động tạo mới nếu chưa có). Hỗ trợ \"TênNhóm::TênDựÁn\" nếu trùng tên"}</td></tr>
-                  <tr><td style={cell}><strong>B</strong></td><td style={cell}>{"Task chung"}</td>
-                    <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
-                    <td style={cell}>{"Tiêu đề Task chung (Subtask) - sẽ là cha của các Task cá nhân bên dưới"}</td></tr>
-                  <tr><td style={cell}><strong>C</strong></td><td style={cell}>{"Task cá nhân"}</td>
-                    <td style={{ ...cell, textAlign: "center", color: T.warning }}>{"⚡ 1 trong 2"}</td>
-                    <td style={cell}>{"Tiêu đề Task cá nhân (Individual) - thuộc Task chung gần nhất phía trên"}</td></tr>
-                  <tr><td style={cell}><strong>D</strong></td><td style={cell}>{"Staff"}</td>
-                    <td style={{ ...cell, textAlign: "center" }}>{"🔗 Nếu C"}</td>
-                    <td style={cell}>{"Username staff (bắt buộc khi điền cột C)"}</td></tr>
-                  <tr><td style={cell}><strong>E</strong></td><td style={cell}>{"Bằng chứng"}</td>
-                    <td style={{ ...cell, textAlign: "center" }}>{"❌ Không"}</td>
-                    <td style={cell}>{"\u0110iền \"x\" nếu yêu cầu nộp bằng chứng"}</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div style={{
-              background: T.warningLight, border: "1px solid #FDE68A",
-              borderRadius: 6, padding: "10px 12px", marginBottom: 14,
-              fontSize: 12, color: "#92400E", lineHeight: 1.6,
-            }}>
-              <strong>{"⚠️ Quy tắc quan trọng:"}</strong>
-              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                <li>{"Mỗi dòng chỉ điền "}<strong>{"1 trong 2"}</strong>{" cột B hoặc C"}</li>
-                <li>{"Dự án (cột A): nếu chưa tồn tại sẽ "}<strong>{"tự động tạo dự án mới"}</strong>{" trong nhóm hiện tại"}</li>
-                <li>{"Task cá nhân (cột C) thuộc về "}<strong>{"Task chung gần nhất phía trên"}</strong>{" cùng dự án"}</li>
-                <li>{"Cột D (Staff) "}<strong>{"bắt buộc"}</strong>{" khi điền cột C"}</li>
-                <li>{"Tối đa "}<strong>{"100 dòng"}</strong>{" dữ liệu, file ≤ "}<strong>{"5MB"}</strong></li>
-              </ul>
-            </div>
-            <h4 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, color: T.textSecondary }}>
-              {"📝 Ví dụ minh họa:"}
-            </h4>
-            <div style={{ overflowX: "auto", marginBottom: 12 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, minWidth: 520 }}>
-                <thead><tr>
-                  <th style={hCell}>{"A. Tên dự án"}</th>
-                  <th style={hCell}>{"B. Task chung"}</th>
-                  <th style={hCell}>{"C. Task cá nhân"}</th>
-                  <th style={hCell}>{"D. Staff"}</th>
-                  <th style={hCell}>{"E. Bằng chứng"}</th>
-                </tr></thead>
-                <tbody>
-                  <tr>
-                    <td style={eCell}>{"[Tên dự án của bạn]"}</td>
-                    <td style={{ ...eCell, fontWeight: 600, color: T.primary }}>{"Thiết kế giao diện"}</td>
-                    <td style={eCell}></td><td style={eCell}></td><td style={eCell}></td>
-                  </tr>
-                  <tr>
-                    <td style={eCell}>{"[Tên dự án của bạn]"}</td><td style={eCell}></td>
-                    <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Thiết kế banner"}</td>
-                    <td style={eCell}>{"[username staff]"}</td><td style={eCell}>{"x"}</td>
-                  </tr>
-                  <tr>
-                    <td style={eCell}>{"[Tên dự án của bạn]"}</td><td style={eCell}></td>
-                    <td style={{ ...eCell, fontWeight: 600, color: T.success }}>{"Viết content"}</td>
-                    <td style={eCell}>{"[username staff]"}</td><td style={eCell}></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p style={{ margin: "6px 0 0", fontSize: 12, fontWeight: 600, color: T.primaryDark }}>
-              {"💡 Lưu ý: Thay [Tên dự án của bạn] và [username staff] bằng dữ liệu thật (dự án chưa có sẽ tự động tạo mới)"}
-            </p>
-            <p style={{ margin: 0, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>
-              {"→ Kết quả: tạo 1 Task chung + 2 Task cá nhân bên dưới (cấu trúc 3 tầng: Dự án → Task chung → Task cá nhân)"}
-            </p>
-          </div>
+          <details style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: T.radiusSm, marginBottom: 16 }}>
+            <summary onClick={(event) => { event.preventDefault(); setShowInstructions(!showInstructions); }} style={{ cursor: "pointer", padding: "12px 14px", color: T.text, fontSize: 13, fontWeight: 650, listStyle: "none" }}>
+              {showInstructions ? "\u1ea8n h\u01b0\u1edbng d\u1eabn \u0111\u1ecbnh d\u1ea1ng 7 c\u1ed9t" : "Xem h\u01b0\u1edbng d\u1eabn \u0111\u1ecbnh d\u1ea1ng 7 c\u1ed9t"}
+            </summary>
+            {showInstructions && <div style={{ padding: "0 14px 14px", color: T.textSecondary, fontSize: 12, lineHeight: 1.6 }}>
+              <p style={{ margin: "0 0 8px" }}>D\u1ef1 \u00e1n | Task chung | Task c\u00e1 nh\u00e2n | Staff (username) | Ng\u00e0y b\u1eaft \u0111\u1ea7u (YYYY-MM-DD) | H\u1ea1n ch\u00f3t (YYYY-MM-DD) | C\u1ea7n minh ch\u1ee9ng (C\u00f3/Kh\u00f4ng)</p>
+              <p style={{ margin: "0 0 10px" }}>C\u00f3 th\u1ec3 \u0111i\u1ec1n c\u1ea3 <strong>Task chung</strong> v\u00e0 <strong>Task c\u00e1 nh\u00e2n</strong> tr\u00ean c\u00f9ng m\u1ed9t d\u00f2ng. B\u1ea3ng ph\u1eb3ng gi\u00fap s\u1eafp x\u1ebfp/l\u1ecdc an to\u00e0n trong Excel m\u00e0 kh\u00f4ng l\u00e0m h\u1ecfng c\u1ea5u tr\u00fac. File 5 c\u1ed9t c\u0169 v\u1eabn \u0111\u01b0\u1ee3c h\u1ed7 tr\u1ee3 t\u1ef1 \u0111\u1ed9ng.</p>
+              <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 690 }}><thead><tr>{["D\u1ef1 \u00e1n", "Task chung", "Task c\u00e1 nh\u00e2n", "Staff", "Ng\u00e0y b\u1eaft \u0111\u1ea7u", "H\u1ea1n ch\u00f3t", "C\u1ea7n minh ch\u1ee9ng"].map(h => <th key={h} style={hCell}>{h}</th>)}</tr></thead><tbody>
+                <tr>{["Thi\u1ebft k\u1ebf", "Landing page", "Wireframe", "linh", "2025-04-01", "2025-04-10", "C\u00f3"].map((v,i) => <td key={i} style={eCell}>{v}</td>)}</tr><tr>{["Thi\u1ebft k\u1ebf", "Landing page", "Giao di\u1ec7n", "minh", "2025-04-02", "2025-04-12", "Kh\u00f4ng"].map((v,i) => <td key={i} style={eCell}>{v}</td>)}</tr>
+              </tbody></table></div>
+            </div>}
+          </details>
 
           {step === "upload" && (
             <>
@@ -327,7 +259,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   fontSize: 13, fontWeight: 600,
                   cursor: file && !loading ? "pointer" : "not-allowed",
                   minHeight: isMobile ? 44 : "auto",
-                }}>{loading ? "⏳ \u0110ang kiểm tra..." : "🔍 Xem trước & Kiểm tra"}</button>
+                }}>{loading ? "?ang ki?m tra..." : "Xem tr??c & Ki?m tra"}</button>
               </div>
             </>
           )}
@@ -376,7 +308,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   : [];
 
                 // Helper: build project hierarchy tree from a list of tasks
-                type SubtaskEntry = { taskChungTitle: string; row: number; individuals: Array<{ row: number; taskCaNhanTitle: string; staffUsername?: string; requiresEvidence: boolean; isMember: boolean }> };
+                type SubtaskEntry = { taskChungTitle: string; row: number; individuals: Array<{ row: number; taskCaNhanTitle: string; staffUsername?: string; requiresEvidence: boolean; isMember: boolean; startDate?: string; dueDate?: string }> };
                 type ProjectEntry = { projectName: string; groupName: string; subtasks: Map<string, SubtaskEntry> };
                 const buildProjectMap = (tasks: typeof previewResult.validTasks) => {
                   const pm = new Map<string, ProjectEntry>();
@@ -385,10 +317,11 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                     if (!pm.has(key)) pm.set(key, { projectName: task.projectName, groupName: task.groupName, subtasks: new Map() });
                     const proj = pm.get(key)!;
                     if (task.taskChungTitle) {
-                      proj.subtasks.set(task.taskChungTitle, { taskChungTitle: task.taskChungTitle, row: task.row, individuals: [] });
+                      if (!proj.subtasks.has(task.taskChungTitle)) proj.subtasks.set(task.taskChungTitle, { taskChungTitle: task.taskChungTitle, row: task.row, individuals: [] });
+                      if (task.taskCaNhanTitle) proj.subtasks.get(task.taskChungTitle)!.individuals.push({ row: task.row, taskCaNhanTitle: task.taskCaNhanTitle, staffUsername: task.staffUsername, requiresEvidence: task.requiresEvidence, isMember: task.isMember, startDate: task.startDate, dueDate: task.dueDate });
                     } else if (task.taskCaNhanTitle) {
                       const lastKey = Array.from(proj.subtasks.keys()).pop();
-                      if (lastKey) proj.subtasks.get(lastKey)!.individuals.push({ row: task.row, taskCaNhanTitle: task.taskCaNhanTitle, staffUsername: task.staffUsername, requiresEvidence: task.requiresEvidence, isMember: task.isMember });
+                      if (lastKey) proj.subtasks.get(lastKey)!.individuals.push({ row: task.row, taskCaNhanTitle: task.taskCaNhanTitle, staffUsername: task.staffUsername, requiresEvidence: task.requiresEvidence, isMember: task.isMember, startDate: task.startDate, dueDate: task.dueDate });
                     }
                   });
                   return pm;
@@ -399,7 +332,7 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                   Array.from(pm.values()).map((project, pIdx) => (
                     <div key={pIdx} style={{ marginBottom: 12 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: isNewProject ? "#2563EB" : isCrossGroup ? T.warning : T.primary, marginBottom: 4 }}>
-                        {isNewProject ? "🆕" : "📂"} {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isNewProject ? "#3B82F6" : isCrossGroup ? "#92400E" : T.textSecondary }}>({isNewProject ? "dự án mới" : project.groupName})</span>
+                        {isNewProject ? "D? ?n m?i" : "D? ?n"} {project.projectName} <span style={{ fontSize: 11, fontWeight: 500, color: isNewProject ? "#3B82F6" : isCrossGroup ? "#92400E" : T.textSecondary }}>({isNewProject ? "dự án mới" : project.groupName})</span>
                       </div>
                       {Array.from(project.subtasks.values()).map((subtask, sIdx) => (
                         <div key={sIdx} style={{ marginLeft: 12, marginBottom: 6 }}>
@@ -409,6 +342,8 @@ export default function ImportTasksModal({ onClose, onSuccess, currentGroupId, c
                           {subtask.individuals.map((ind, iIdx) => (
                             <div key={iIdx} style={{ marginLeft: 24, fontSize: 11, color: T.textSecondary, marginBottom: 1, display: "flex", alignItems: "center", gap: 4 }}>
                               <span><strong style={{ color: T.success }}>Dòng {ind.row}:</strong> ✅ {ind.taskCaNhanTitle}</span>
+                              {ind.startDate && <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: "var(--tms-primary-soft, #EEF2FF)", color: T.primary }}>{ind.startDate}</span>}
+                              {ind.dueDate && <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: T.bg, color: T.textSecondary }}>{ind.dueDate}</span>}
                               {ind.staffUsername && (
                                 <span style={{ fontSize: 10, padding: "1px 4px", borderRadius: 3, background: ind.isMember ? "#DBEAFE" : "#FEF3C7", color: ind.isMember ? "#1E40AF" : "#92400E", fontWeight: 600 }}>
                                   {ind.staffUsername} {!ind.isMember && "(cần mời)"}

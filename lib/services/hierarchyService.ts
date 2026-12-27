@@ -416,6 +416,8 @@ export interface ValidTaskPreview {
   taskChungTitle?: string;
   taskCaNhanTitle?: string;
   staffUsername?: string;
+  startDate?: string;
+  dueDate?: string;
   requiresEvidence: boolean;
   isMember: boolean;
   isNewProject: boolean;

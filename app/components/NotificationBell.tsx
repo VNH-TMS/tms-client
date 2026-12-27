@@ -365,39 +365,16 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   };
 
   const getTaskNotificationIcon = (triggerType: string) => {
+    const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
     switch (triggerType) {
-      case 'task_assigned':
-        return '📋';
-      case 'task_submitted':
-        return '✅';
-      case 'task_approved':
-        return '👍';
-      case 'task_rejected':
-        return '❌';
-      case 'task_completed':
-        return '🎉';
-      case 'subtask_member_added':
-        return '👥';
-      case 'assignment_failed':
-        return '⚠️';
-      case 'INVITATION_ACCEPTED':
-        return '✅';
-      case 'INVITATION_REJECTED':
-        return '❌';
-      case 'PROPOSAL_RECEIVED':
-        return '📩';
-      case 'PROPOSAL_APPROVED':
-        return '✅';
-      case 'PROPOSAL_REJECTED':
-        return '❌';
-      case 'TASK_PROPOSAL_RECEIVED':
-        return '📝';
-      case 'TASK_PROPOSAL_APPROVED':
-        return '✅';
-      case 'TASK_PROPOSAL_REJECTED':
-        return '❌';
-      default:
-        return '🔔';
+      case 'task_assigned': return <svg {...common}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5h6M9 10h6M9 14h6" /></svg>;
+      case 'task_submitted': case 'task_approved': case 'INVITATION_ACCEPTED': case 'PROPOSAL_APPROVED': case 'TASK_PROPOSAL_APPROVED': return <svg {...common} style={{ color: 'var(--tms-success-text)' }}><path d="m5 12 4 4L19 6" /></svg>;
+      case 'task_rejected': case 'INVITATION_REJECTED': case 'PROPOSAL_REJECTED': case 'TASK_PROPOSAL_REJECTED': return <svg {...common} style={{ color: 'var(--tms-danger-text)' }}><path d="m6 6 12 12M18 6 6 18" /></svg>;
+      case 'task_completed': return <svg {...common} style={{ color: 'var(--tms-success-text)' }}><path d="m5 12 4 4L19 6" /><circle cx="12" cy="12" r="10" /></svg>;
+      case 'subtask_member_added': return <svg {...common}><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1m4-11v6m-3-3h6" /></svg>;
+      case 'assignment_failed': return <svg {...common} style={{ color: 'var(--tms-warning-text)' }}><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4m0 3h.01" /></svg>;
+      case 'PROPOSAL_RECEIVED': case 'TASK_PROPOSAL_RECEIVED': return <svg {...common}><path d="M4 5h16v14H4zM4 7l8 6 8-6" /></svg>;
+      default: return <svg {...common}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9m-8 12a2 2 0 0 0 4 0" /></svg>;
     }
   };
 
@@ -551,7 +528,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                   </svg>
                 </button>
               )}
-              <span style={{ fontSize: 18 }}>🔔</span>
+              <BellIcon hasNew={false} isOpen={isOpen} />
               <span
                 style={{
                   fontWeight: 700,
@@ -702,7 +679,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                       fontSize: 14,
                     }}
                   >
-                    <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🎉</div>
+                    <div style={{ marginBottom: 12, opacity: 0.5, display: 'flex', justifyContent: 'center', color: 'var(--tms-success-text)' }}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /><circle cx="12" cy="12" r="10" /></svg></div>
                     <p style={{ margin: 0, fontWeight: 600 }}>{t('Chưa có lời mời nào', 'No invitations yet')}</p>
                     <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
                       {t('Lời mời tham gia nhóm sẽ xuất hiện tại đây', 'Group invitations will appear here')}
@@ -746,7 +723,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                           textOverflow: 'ellipsis',
                         }}
                       >
-                        👥 {invitation.groupName}
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'text-bottom', marginRight: 3 }}><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1m4-11v6m-3-3h6" /></svg> {invitation.groupName}
                       </p>
                       <p
                         style={{
@@ -910,7 +887,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                       fontSize: 14,
                     }}
                   >
-                    <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.5 }}>🔔</div>
+                    <div style={{ marginBottom: 12, opacity: 0.5, display: 'flex', justifyContent: 'center' }}><BellIcon hasNew={false} isOpen={false} /></div>
                     <p style={{ margin: 0, fontWeight: 600 }}>{t('Chưa có thông báo nào', 'No notifications yet')}</p>
                     <p style={{ margin: '4px 0 0', fontSize: 12, fontWeight: 400 }}>
                       {t('Tất cả thông báo sẽ xuất hiện tại đây', 'All notifications will appear here')}

@@ -468,7 +468,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           badge = {
             text: "Giao thất bại",
             color: "#EF4444",
-            icon: "❌",
+            icon: "×",
             tooltip: `Không thể giao cho ${item.assignedToUsername || "staff"} (từ chối lời mời hoặc lời mời hết hạn)`,
           };
         } else if (execStatus === "done" && approval === "pending") {
@@ -1322,7 +1322,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      ================================================================ */
   const getStatusInfo = (s: string) => {
     const raw = STATUS_CONFIG[s];
-    if (!raw) return { label: s, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "📋", accent: "#64748B" };
+    if (!raw) return { label: s, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "□", accent: "#64748B" };
     return { ...raw, label: locale === "en" ? raw.labelEn : raw.label };
   };
   const getPriorityInfo = (p: string) => {
@@ -1530,7 +1530,9 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               border: `1px solid ${task.badge.color}40`,
             }}
           >
-            {task.badge.icon} {task.badge.text}
+            <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 3, color: task.badge.color }}>
+              {task.badge.icon === "×" ? <Icons.Close /> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>}
+            </span>{task.badge.text}
           </div>
         )}
 
@@ -1851,16 +1853,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
               onClick={() => { setInviteModalTab("members"); setShowInviteModal(true); }}
               style={{ display: "flex", alignItems: "center", marginRight: 4, background: "transparent", padding: "2px 4px", borderRadius: 999 }}
             >
-              {members.slice(0, 5).map((m, i) => (
-                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i, border: "2px solid var(--tms-surface)", borderRadius: "50%" }}>
-                  <Avatar name={m.username} size={26} color={["#0D9488", "#0284C7", "#475569", "#059669", "#D97706"][i % 5]} />
+              {members.slice(0, 4).map((m, i) => (
+                <div key={m.id} style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 4 - i, border: "2px solid var(--tms-surface)", borderRadius: "50%" }}>
+                  <Avatar name={m.username} size={26} color={["#0D9488", "#0284C7", "#475569", "#059669"][i % 4]} />
                 </div>
               ))}
-              {members.length > 5 && (
-                <div style={{
-                  marginLeft: -8, width: 28, height: 28, borderRadius: "50%", background: T.border,
+              {members.length > 4 && (
+                <div title={members.slice(4).map((m) => m.username || t("Thành viên", "Member")).join(", ")} style={{
+                  marginLeft: -8, width: 28, height: 28, borderRadius: "50%", border: "2px solid var(--tms-surface)", background: T.border,
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: T.textSecondary,
-                }}>+{members.length - 5}</div>
+                }}>+{members.length - 4}</div>
               )}
             </button>
           )}
