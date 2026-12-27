@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Group,
   fetchMyGroups,
   createGroup,
 } from "@/lib/services/groupService";
+import {
+  getRealtimeEventType,
+  isBoardRealtimeType,
+  TMS_REALTIME_EVENT,
+} from "@/lib/hooks/useNotificationSocket";
 import { useThemeLocale } from "../components/ThemeLocaleContext";
 import styles from "./GroupsBoard.module.css";
 
@@ -16,6 +21,8 @@ export default function GroupsBoard() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const groupsSignatureRef = useRef<string>("");
+  const isSyncingRef = useRef(false);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newName, setNewName] = useState("");
@@ -24,25 +31,63 @@ export default function GroupsBoard() {
 
   const dateLocale = locale === "en" ? "en-GB" : "vi-VN";
 
-  const loadGroups = useCallback(async () => {
+  const loadGroups = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent);
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const data = await fetchMyGroups();
-      setGroups(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      let sig = "";
+      try { sig = JSON.stringify(list); } catch { sig = String(Date.now()); }
+      if (sig !== groupsSignatureRef.current) {
+        groupsSignatureRef.current = sig;
+        setGroups(list);
+      }
     } catch (err) {
+      if (silent) return;
       setError(
         err instanceof Error
           ? err.message
           : t("Không thể tải danh sách nhóm", "Unable to load workgroups"),
       );
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [t]);
 
   useEffect(() => {
     void loadGroups();
+  }, [loadGroups]);
+
+  /* ── Light realtime sync: visible-tab polling + `tms:realtime` events ── */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const runSilentSync = () => {
+      if (document.hidden || isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      void loadGroups({ silent: true }).finally(() => {
+        isSyncingRef.current = false;
+      });
+    };
+    const interval = setInterval(runSilentSync, 6000);
+    const onVisibility = () => {
+      if (!document.hidden) runSilentSync();
+    };
+    const onRealtime = (evt: Event) => {
+      if (isBoardRealtimeType(getRealtimeEventType((evt as CustomEvent).detail))) {
+        runSilentSync();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener(TMS_REALTIME_EVENT, onRealtime);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(TMS_REALTIME_EVENT, onRealtime);
+    };
   }, [loadGroups]);
 
   const openHierarchyView = (groupId: string) => {

@@ -8,6 +8,11 @@ import {
   createTask,
   deleteTask,
 } from "@/lib/services/taskService";
+import {
+  getRealtimeEventType,
+  isBoardRealtimeType,
+  TMS_REALTIME_EVENT,
+} from "@/lib/hooks/useNotificationSocket";
 import { useThemeLocale } from "../components/ThemeLocaleContext";
 import TaskCard from "./TaskCard";
 import styles from "./TasksBoard.module.css";
@@ -56,6 +61,10 @@ export default function TasksBoard() {
 
   const boardRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Map<StatusType, HTMLDivElement>>(new Map());
+  const draggedTaskIdRef = useRef<string | null>(null);
+  const updatingTaskIdRef = useRef<string | null>(null);
+  const tasksSignatureRef = useRef<string>("");
+  const isSyncingRef = useRef(false);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -97,25 +106,76 @@ export default function TasksBoard() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent);
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const response = await fetchPersonalTasks(1, 100);
-      setTasks(response.data || []);
+      const list = response.data || [];
+      // Drop silent results if a drag/status update started while fetching
+      if (silent && (draggedTaskIdRef.current || touchStateRef.current.isDragging || updatingTaskIdRef.current)) {
+        return;
+      }
+      let sig = "";
+      try { sig = JSON.stringify(list); } catch { sig = String(Date.now()); }
+      if (sig !== tasksSignatureRef.current) {
+        tasksSignatureRef.current = sig;
+        setTasks(list);
+      }
     } catch (err) {
+      if (silent) return;
       setError(
         err instanceof Error
           ? err.message
           : t("Không thể tải danh sách công việc", "Unable to load tasks"),
       );
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [t]);
 
   useEffect(() => {
     void loadTasks();
+  }, [loadTasks]);
+
+  useEffect(() => {
+    draggedTaskIdRef.current = draggedTaskId;
+  }, [draggedTaskId]);
+
+  useEffect(() => {
+    updatingTaskIdRef.current = updatingTaskId;
+  }, [updatingTaskId]);
+
+  /* ── Light realtime sync: visible-tab polling + `tms:realtime` events (skips active drags) ── */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const runSilentSync = () => {
+      if (document.hidden || isSyncingRef.current) return;
+      if (draggedTaskIdRef.current || touchStateRef.current.isDragging || updatingTaskIdRef.current) return;
+      isSyncingRef.current = true;
+      void loadTasks({ silent: true }).finally(() => {
+        isSyncingRef.current = false;
+      });
+    };
+    const interval = setInterval(runSilentSync, 6000);
+    const onVisibility = () => {
+      if (!document.hidden) runSilentSync();
+    };
+    const onRealtime = (evt: Event) => {
+      if (isBoardRealtimeType(getRealtimeEventType((evt as CustomEvent).detail))) {
+        runSilentSync();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener(TMS_REALTIME_EVENT, onRealtime);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(TMS_REALTIME_EVENT, onRealtime);
+    };
   }, [loadTasks]);
 
   const handleStatusChange = useCallback(

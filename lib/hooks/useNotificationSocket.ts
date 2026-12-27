@@ -20,6 +20,46 @@ interface UseNotificationSocketOptions {
   enabled?: boolean;
 }
 
+/** Socket events emitted by tms-notification that carry a notification payload. */
+export const NOTIFICATION_SOCKET_EVENTS = ['notification', 'notification:new'] as const;
+
+/** Window CustomEvent name used to fan realtime notifications out to boards. */
+export const TMS_REALTIME_EVENT = 'tms:realtime';
+
+/**
+ * Notification types that must update the unread badge immediately and be
+ * re-broadcast as `tms:realtime` so boards (groups/projects/tasks) refresh.
+ */
+export function isBoardRealtimeType(type: string | null | undefined): boolean {
+  if (!type) return false;
+  if (type === 'INVITATION_ACCEPTED' || type === 'GROUP_INVITATION') return true;
+  return /^task_/i.test(type) || type === 'subtask_member_added';
+}
+
+/** Extract the notification type from a `tms:realtime` CustomEvent detail. */
+export function getRealtimeEventType(detail: unknown): string {
+  if (!detail || typeof detail !== 'object') return '';
+  const d = detail as Record<string, unknown>;
+  return String(d.type || d.triggerType || '');
+}
+
+/**
+ * Normalize a raw socket payload. Backend persists `triggerType`, legacy
+ * emitters may send `type`, so both are accepted.
+ */
+export function normalizeRealtimeNotification(raw: unknown): RealtimeNotification {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    id: String(obj.id || ''),
+    type: String(obj.type || obj.triggerType || 'unknown'),
+    title: String(obj.title || ''),
+    message: String(obj.message || ''),
+    data: (obj.data as Record<string, unknown> | undefined) ?? obj,
+    isRead: Boolean(obj.isRead ?? false),
+    createdAt: String(obj.createdAt || new Date().toISOString()),
+  };
+}
+
 export function useNotificationSocket({
   userId,
   token,
@@ -29,17 +69,29 @@ export function useNotificationSocket({
   const socketRef = useRef<Socket | null>(null);
   const onNotificationRef = useRef(onNotification);
   const [isConnected, setIsConnected] = useState(false);
+  // Dedupe: the same notification can arrive on both `notification` and `notification:new`.
+  const recentIdsRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     onNotificationRef.current = onNotification;
   }, [onNotification]);
 
-  const connect = useCallback(() => {
-    if (!userId || !enabled) return;
+  const disconnect = useCallback(() => {
+    const socket = socketRef.current;
+    if (socket) {
+      socket.removeAllListeners();
+      socket.disconnect();
+      socketRef.current = null;
+    }
+    setIsConnected(false);
+  }, []);
 
-    const wsUrl =
-      process.env.NEXT_PUBLIC_NOTIFICATION_WS_URL ||
-      (typeof window !== 'undefined' ? window.location.origin : '');
+  const connect = useCallback(() => {
+    if (!userId || !enabled || typeof window === 'undefined') return;
+    // Never open a second socket for the same hook instance
+    if (socketRef.current) return;
+
+    const wsUrl = process.env.NEXT_PUBLIC_NOTIFICATION_WS_URL || window.location.origin;
 
     const socket = io(`${wsUrl}/notifications`, {
       path: '/notification-ws/socket.io',
@@ -48,55 +100,58 @@ export function useNotificationSocket({
       query: { userId },
       transports: ['polling', 'websocket'],
       reconnection: true,
-      reconnectionAttempts: 10,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 2000,
-      reconnectionDelayMax: 10000,
+      reconnectionDelayMax: 15000,
+      randomizationFactor: 0.5,
+      timeout: 20000,
     });
 
     socket.on('connect', () => {
-      console.log('[NotificationSocket] Connected:', socket.id);
       setIsConnected(true);
-
-      // Subscribe to user's notification channel
+      // Server auto-joins `user:${userId}` from the JWT; subscribe kept for compatibility
       socket.emit('notification:subscribe', { userId });
     });
 
     socket.on('disconnect', (reason) => {
-      console.log('[NotificationSocket] Disconnected:', reason);
       setIsConnected(false);
+      // Server-initiated disconnects are not auto-retried by socket.io-client
+      if (reason === 'io server disconnect') {
+        setTimeout(() => {
+          if (socketRef.current === socket && !socket.connected) socket.connect();
+        }, 3000);
+      }
     });
 
     socket.on('connect_error', (error) => {
-      console.error('[NotificationSocket] Connection error:', error.message);
+      console.warn('[NotificationSocket] Connection error:', error.message);
       setIsConnected(false);
     });
 
-    const handleIncoming = (raw: Record<string, unknown>) => {
-      const normalized: RealtimeNotification = {
-        id: String(raw.id || ''),
-        type: String(raw.type || raw.triggerType || 'unknown'),
-        title: String(raw.title || ''),
-        message: String(raw.message || ''),
-        data: (raw.data as Record<string, unknown> | undefined) ?? raw,
-        isRead: Boolean(raw.isRead ?? false),
-        createdAt: String(raw.createdAt || new Date().toISOString()),
-      };
-      onNotificationRef.current?.(normalized);
+    const handleIncoming = (raw: unknown) => {
+      const normalized = normalizeRealtimeNotification(raw);
+      if (normalized.id) {
+        const now = Date.now();
+        const seen = recentIdsRef.current;
+        for (const [id, ts] of seen) {
+          if (now - ts > 10000) seen.delete(id);
+        }
+        if (seen.has(normalized.id)) return;
+        seen.set(normalized.id, now);
+      }
+      try {
+        onNotificationRef.current?.(normalized);
+      } catch (err) {
+        console.error('[NotificationSocket] onNotification handler failed:', err);
+      }
     };
 
-    socket.on('notification', handleIncoming);
-    socket.on('notification:new', handleIncoming);
+    for (const evt of NOTIFICATION_SOCKET_EVENTS) {
+      socket.on(evt, handleIncoming);
+    }
 
     socketRef.current = socket;
   }, [userId, token, enabled]);
-
-  const disconnect = useCallback(() => {
-    if (socketRef.current) {
-      socketRef.current.disconnect();
-      socketRef.current = null;
-      setIsConnected(false);
-    }
-  }, []);
 
   useEffect(() => {
     connect();
@@ -104,6 +159,23 @@ export function useNotificationSocket({
       disconnect();
     };
   }, [connect, disconnect]);
+
+  // When the tab becomes visible / network comes back, make sure the socket is alive
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const revive = () => {
+      if (document.hidden) return;
+      const socket = socketRef.current;
+      if (socket && !socket.connected) socket.connect();
+      else if (!socket) connect();
+    };
+    document.addEventListener('visibilitychange', revive);
+    window.addEventListener('online', revive);
+    return () => {
+      document.removeEventListener('visibilitychange', revive);
+      window.removeEventListener('online', revive);
+    };
+  }, [connect]);
 
   return {
     isConnected,

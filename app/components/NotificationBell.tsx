@@ -6,6 +6,8 @@ import type { GroupInvitation } from '@/lib/types/invitation';
 import type { TaskNotification } from '@/lib/types/notification';
 import {
   useNotificationSocket,
+  isBoardRealtimeType,
+  TMS_REALTIME_EVENT,
   type RealtimeNotification,
 } from '@/lib/hooks/useNotificationSocket';
 import { useThemeLocale } from './ThemeLocaleContext';
@@ -73,6 +75,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'invitations' | 'tasks'>('invitations');
+  const [optimisticInvitationBump, setOptimisticInvitationBump] = useState(0);
   const hasAutoSelectedTab = useRef(false);
 
   // Get auth info from cookie/session
@@ -108,6 +111,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
       if (res.ok) {
         const data = await res.json();
         setInvitations(data.data || []);
+        // Server list is now authoritative; drop optimistic bump
+        setOptimisticInvitationBump(0);
       }
     } catch (error) {
       console.error('Failed to fetch invitations:', error);
@@ -143,8 +148,24 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   // Handle realtime notification via WebSocket
   const handleRealtimeNotification = useCallback(
     (notification: RealtimeNotification) => {
-      // When we receive a realtime notification, refresh the appropriate list
-      if (notification.type === 'GROUP_INVITATION') {
+      const type = notification.type;
+      const boardRelevant = isBoardRealtimeType(type);
+
+      // Instant optimistic badge update for board-relevant events; the fetches
+      // below reconcile with the server shortly after.
+      if (boardRelevant && !notification.isRead) {
+        if (type === 'GROUP_INVITATION') {
+          setOptimisticInvitationBump((n) => n + 1);
+        } else {
+          setUnreadTaskCount((n) => n + 1);
+        }
+      }
+
+      if (boardRelevant && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(TMS_REALTIME_EVENT, { detail: notification }));
+      }
+
+      if (type === 'GROUP_INVITATION') {
         // GROUP_INVITATION is for pending invitations (actionable items)
         fetchInvitations();
       } else {
@@ -158,29 +179,39 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
   );
 
   // Connect to notification WebSocket
-  const { isConnected } = useNotificationSocket({
+  useNotificationSocket({
     userId,
     token,
     onNotification: handleRealtimeNotification,
     enabled: !!userId,
   });
 
+  // Light polling fallback (every ~5.5s) only while the tab is visible.
   useEffect(() => {
-    fetchInvitations();
-    fetchTaskNotifications();
-    fetchUnreadCount();
-    // If WebSocket is connected, poll less frequently (fallback every 30s)
-    // If not connected, poll every 5s as before
-    const pollInterval = isConnected ? 30000 : 5000;
-    const interval = setInterval(() => {
-      fetchInvitations();
-      fetchTaskNotifications();
-      fetchUnreadCount();
-    }, pollInterval);
-    return () => clearInterval(interval);
-  }, [isConnected]);
+    let inFlight = false;
+    const refresh = async () => {
+      if (inFlight || document.hidden) return;
+      inFlight = true;
+      try {
+        await Promise.all([fetchInvitations(), fetchTaskNotifications(), fetchUnreadCount()]);
+      } finally {
+        inFlight = false;
+      }
+    };
+    refresh();
+    const interval = setInterval(refresh, 5500);
+    const onVisibility = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
-  const pendingInvitationCount = invitations.filter((inv) => inv.status === 'pending').length;
+  const pendingInvitationCount =
+    invitations.filter((inv) => inv.status === 'pending').length + optimisticInvitationBump;
   const totalBadgeCount = pendingInvitationCount + unreadTaskCount;
 
   useEffect(() => {

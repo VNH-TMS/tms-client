@@ -10,6 +10,11 @@ import { ChatPanel } from "../components/ChatPanel";
 import { ThemeLocaleControls, useThemeLocale } from "../components/ThemeLocaleContext";
 import InviteMemberModal from "./InviteMemberModal";
 import ImportTasksModal from "./ImportTasksModal";
+import {
+  getRealtimeEventType,
+  isBoardRealtimeType,
+  TMS_REALTIME_EVENT,
+} from "@/lib/hooks/useNotificationSocket";
 
 /* ================================================================
    SHARED SUB-COMPONENTS (must be outside main component to avoid
@@ -142,13 +147,13 @@ const T = {
 
 const STATUS_COLS: string[] = ["todo", "processing", "review", "done"];
 
-const STATUS_CONFIG: Record<string, { label: string; labelEn: string; color: string; bg: string; icon: string }> = {
-  todo: { label: "Chờ xử lý", labelEn: "To Do", color: "var(--tms-text-secondary)", bg: "var(--tms-surface-muted)", icon: "○" },
-  processing: { label: "Đang thực hiện", labelEn: "In Progress", color: "var(--tms-info-text)", bg: "var(--tms-info-soft)", icon: "◐" },
-  review: { label: "Chờ duyệt", labelEn: "Pending Review", color: "var(--tms-warning-text)", bg: "var(--tms-warning-soft)", icon: "◉" },
-  done: { label: "Hoàn thành", labelEn: "Completed", color: "var(--tms-success-text)", bg: "var(--tms-success-soft)", icon: "✓" },
-  rejected: { label: "Từ chối", labelEn: "Rejected", color: "var(--tms-danger-text)", bg: "var(--tms-danger-soft)", icon: "✕" },
-  CANCELLED: { label: "Đã hủy", labelEn: "Cancelled", color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "—" },
+const STATUS_CONFIG: Record<string, { label: string; labelEn: string; color: string; bg: string; icon: string; accent: string }> = {
+  todo: { label: "Chờ xử lý", labelEn: "To Do", color: "var(--tms-text-secondary)", bg: "var(--tms-surface-muted)", icon: "○", accent: "#64748B" },
+  processing: { label: "Đang thực hiện", labelEn: "In Progress", color: "var(--tms-info-text)", bg: "var(--tms-info-soft)", icon: "◐", accent: "#2563EB" },
+  review: { label: "Chờ duyệt", labelEn: "Pending Review", color: "var(--tms-warning-text)", bg: "var(--tms-warning-soft)", icon: "◉", accent: "#D97706" },
+  done: { label: "Hoàn thành", labelEn: "Completed", color: "var(--tms-success-text)", bg: "var(--tms-success-soft)", icon: "✓", accent: "#059669" },
+  rejected: { label: "Từ chối", labelEn: "Rejected", color: "var(--tms-danger-text)", bg: "var(--tms-danger-soft)", icon: "✕", accent: "#E11D48" },
+  CANCELLED: { label: "Đã hủy", labelEn: "Cancelled", color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "—", accent: "#64748B" },
 };
 
 const PRIORITY_CONFIG: Record<string, { label: string; labelEn: string; color: string; bg: string }> = {
@@ -202,16 +207,17 @@ const GLOBAL_CSS = `
 }
 
 .pbv-card { 
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   content-visibility: auto;
   contain-intrinsic-size: auto 104px;
 }
 .pbv-board-dragging .pbv-card {
   content-visibility: visible;
 }
-.pbv-card:hover { border-color: var(--tms-border-strong) !important; box-shadow: var(--tms-shadow-md) !important; }
+.pbv-card:hover { border-color: var(--tms-border-strong) !important; box-shadow: var(--tms-shadow-md) !important; transform: translateY(-2px); }
+.pbv-board-dragging .pbv-card:hover { transform: none; }
 @media (hover: none) and (pointer: coarse) {
-  .pbv-card:hover { border-color: ${T.borderLight} !important; box-shadow: ${T.shadow} !important; }
+  .pbv-card:hover { border-color: ${T.borderLight} !important; box-shadow: ${T.shadow} !important; transform: none; }
   .pbv-project-item:hover { background: transparent; }
   .pbv-btn:active { transform: scale(0.98); }
 }
@@ -302,6 +308,8 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
   const evidenceCacheRef = useRef<Map<string, string>>(new Map());
   const isFetchingSubtasksRef = useRef(false);
   const lastBoardSignatureRef = useRef<string>("");
+  const lastMembersSignatureRef = useRef<string>("");
+  const lastProjectsSignatureRef = useRef<string>("");
   const [showSidebar, setShowSidebar] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
@@ -408,7 +416,12 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
         const data = await res.json();
         const list: Project[] = Array.isArray(data) ? data : data.data || [];
         projectsRef.current = list;
-        setProjects(list);
+        let projectsSig = "";
+        try { projectsSig = JSON.stringify(list); } catch { projectsSig = String(Math.random()); }
+        if (projectsSig !== lastProjectsSignatureRef.current) {
+          lastProjectsSignatureRef.current = projectsSig;
+          setProjects(list);
+        }
         setSelectedProject((prev) => {
           if (list.length === 0) return null;
           const targetId = deepLinkProjectIdRef.current;
@@ -561,10 +574,16 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
 
   const fetchMembers = useCallback(async () => {
     try {
-      const res = await fetch(`/api/groups/${groupId}/members`);
+      const res = await fetch(`/api/groups/${groupId}/members`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setMembers(Array.isArray(data) ? data : data.data || data.members || []);
+        const list: Member[] = Array.isArray(data) ? data : data.data || data.members || [];
+        // Signature compare: skip setState (and re-render) when members are unchanged
+        let sig = "";
+        try { sig = JSON.stringify(list); } catch { sig = String(Math.random()); }
+        if (sig === lastMembersSignatureRef.current) return;
+        lastMembersSignatureRef.current = sig;
+        setMembers(list);
       }
     } catch { /* silent */ }
   }, [groupId]);
@@ -786,10 +805,11 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       if (typeof document !== "undefined" && document.hidden) return;
       if (dragItemRef.current || touchDragRef.current?.isDragging) return;
       void fetchSubtasks(selectedProjectId, { silentPoll: true });
+      void fetchMembers();
       void fetchPendingProposalsCount();
     };
 
-    const interval = setInterval(runSilentSync, 6000);
+    const interval = setInterval(runSilentSync, 3750);
     const onVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         runSilentSync();
@@ -801,7 +821,25 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [selectedProjectId, fetchSubtasks, fetchPendingProposalsCount]);
+  }, [selectedProjectId, fetchSubtasks, fetchMembers, fetchPendingProposalsCount]);
+
+  /* ── Instant refresh on realtime notifications (dispatched by NotificationBell) ── */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onRealtime = (evt: Event) => {
+      const type = getRealtimeEventType((evt as CustomEvent).detail);
+      if (!isBoardRealtimeType(type)) return;
+      // Never mutate the board while a card is being dragged
+      if (dragItemRef.current || touchDragRef.current?.isDragging) return;
+      void fetchMembers();
+      void fetchProjects();
+      const pid = selectedProjectIdRef.current;
+      if (pid) void fetchSubtasks(pid, { silentPoll: true });
+      void fetchPendingProposalsCount();
+    };
+    window.addEventListener(TMS_REALTIME_EVENT, onRealtime);
+    return () => window.removeEventListener(TMS_REALTIME_EVENT, onRealtime);
+  }, [fetchMembers, fetchProjects, fetchSubtasks, fetchPendingProposalsCount]);
 
   /* ================================================================
      HANDLERS
@@ -1284,7 +1322,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
      ================================================================ */
   const getStatusInfo = (s: string) => {
     const raw = STATUS_CONFIG[s];
-    if (!raw) return { label: s, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "📋" };
+    if (!raw) return { label: s, color: "var(--tms-text-muted)", bg: "var(--tms-surface-muted)", icon: "📋", accent: "#64748B" };
     return { ...raw, label: locale === "en" ? raw.labelEn : raw.label };
   };
   const getPriorityInfo = (p: string) => {
@@ -1631,6 +1669,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           background: isDragOver ? T.primaryLight : "var(--tms-kanban-col-bg)",
           borderRadius: T.radiusLg, padding: 10,
           border: isDragOver ? `1.5px dashed ${T.primary}` : `1px solid ${T.border}`,
+          borderTop: `3px solid ${info.accent}`,
           transition: T.transition,
           display: "flex",
           flexDirection: "column",
@@ -1645,7 +1684,7 @@ export default function ProjectBoardView({ groupId, groupName, isOwner = false, 
           background: T.surface, border: `1px solid ${T.border}`,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: info.color, flexShrink: 0 }} />
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: info.accent, flexShrink: 0 }} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text }}>{info.label}</span>
           </div>
           <span style={{
