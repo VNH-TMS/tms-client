@@ -675,7 +675,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     style={{
                       padding: '48px 20px',
                       textAlign: 'center',
-                      color: '#94A3B8',
+                      color: 'var(--tms-text-muted)',
                       fontSize: 14,
                     }}
                   >
@@ -729,7 +729,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         style={{
                           margin: '4px 0 0',
                           fontSize: 12,
-                          color: '#64748B',
+                          color: 'var(--tms-text-secondary)',
                         }}
                       >
                         từ{' '}
@@ -741,7 +741,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                     <span
                       style={{
                         fontSize: 11,
-                        color: '#94A3B8',
+                        color: 'var(--tms-text-muted)',
                         flexShrink: 0,
                         marginLeft: 8,
                         fontWeight: 500,
@@ -757,7 +757,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                       style={{
                         margin: '8px 0',
                         fontSize: 12,
-                        color: '#475569',
+                        color: 'var(--tms-text-secondary)',
                         background: 'rgba(13,148,136,0.08)',
                         borderLeft: '3px solid #0D9488',
                         padding: '8px 12px',
@@ -961,7 +961,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                               style={{
                                 margin: '4px 0 0',
                                 fontSize: 12,
-                                color: '#64748B',
+                                color: 'var(--tms-text-secondary)',
                                 lineHeight: 1.5,
                               }}
                             >
@@ -972,7 +972,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                         <span
                           style={{
                             fontSize: 11,
-                            color: '#94A3B8',
+                            color: 'var(--tms-text-muted)',
                             flexShrink: 0,
                             marginLeft: 8,
                             fontWeight: 500,
