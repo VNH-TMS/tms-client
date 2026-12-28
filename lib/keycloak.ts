@@ -3,7 +3,9 @@ const KEYCLOAK_URL = (
   process.env.NEXT_PUBLIC_KEYCLOAK_URL ||
   (process.env.KEYCLOAK_ISSUER
     ? process.env.KEYCLOAK_ISSUER.replace(/\/realms\/[^/]+\/?$/, "")
-    : "https://auth.clound.io.vn/auth")
+    : process.env.NODE_ENV === "production"
+      ? "https://auth.clound.io.vn/auth"
+      : "http://localhost:8080")
 ).replace(/\/$/, "");
 const KEYCLOAK_REALM =
   process.env.KEYCLOAK_REALM || process.env.NEXT_PUBLIC_KEYCLOAK_REALM || "tms";
