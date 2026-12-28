@@ -113,7 +113,9 @@ export function ChatPanel({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [showMobileRooms, setShowMobileRooms] = useState(true);
-  const [isNarrowMobile, setIsNarrowMobile] = useState(false);
+  const [isNarrowMobile, setIsNarrowMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false
+  );
   const [activeTab, setActiveTab] = useState<ChatTab>("group");
   const [searchQuery, setSearchQuery] = useState("");
   const [userResults, setUserResults] = useState<UserSearchResult[]>([]);
@@ -128,6 +130,27 @@ export function ChatPanel({
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const markReadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const roomsRef = useRef<ChatRoom[]>([]);
+  const isOpenRef = useRef(isOpen);
+  const activeTabRef = useRef<ChatTab>(activeTab);
+  const selectedRoomIdRef = useRef<string | null>(selectedRoomId);
+  const isConversationVisibleRef = useRef(false);
+
+  useEffect(() => {
+    roomsRef.current = rooms;
+  }, [rooms]);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    selectedRoomIdRef.current = selectedRoomId;
+  }, [selectedRoomId]);
 
   useEffect(() => {
     const checkViewport = () => {
@@ -140,6 +163,7 @@ export function ChatPanel({
 
   const isConversationVisible =
     isOpen && (!fullPage || !isNarrowMobile || !showMobileRooms);
+  isConversationVisibleRef.current = isConversationVisible;
 
   const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
 
@@ -162,6 +186,11 @@ export function ChatPanel({
         markReadTimerRef.current = setTimeout(() => {
           void markRoomAsRead(message.roomId).catch(() => {});
         }, 300);
+      }
+
+      if (!roomsRef.current.some((room) => room.id === message.roomId)) {
+        void loadRoomsRef.current();
+        return;
       }
 
       setRooms((current) =>
@@ -253,21 +282,17 @@ export function ChatPanel({
       const nextRooms = await getChatRooms();
       setRooms(nextRooms);
 
+      const viewingRoomId = isConversationVisibleRef.current
+        ? selectedRoomIdRef.current
+        : null;
       const serverUnreads: Record<string, number> = {};
       for (const room of nextRooms) {
+        if (room.id === viewingRoomId) continue;
         if (room.unreadCount && room.unreadCount > 0) {
           serverUnreads[room.id] = room.unreadCount;
         }
       }
-      setUnreadCounts((current) => {
-        const merged = { ...serverUnreads };
-        for (const [roomId, count] of Object.entries(current)) {
-          if (!(roomId in merged) && count > 0) {
-            merged[roomId] = count;
-          }
-        }
-        return merged;
-      });
+      setUnreadCounts(serverUnreads);
 
       const narrowNow =
         typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
@@ -275,10 +300,17 @@ export function ChatPanel({
         if (current && nextRooms.some((room) => room.id === current)) {
           return current;
         }
-        if (fullPage && narrowNow) {
+        if (narrowNow || (!isOpenRef.current && !fullPage)) {
           return null;
         }
-        return nextRooms[0]?.id ?? null;
+        // Only auto-select an already-read room in the active tab so unread badges
+        // on Group ("Nhóm") and Personal ("Cá nhân") are never wiped silently.
+        const currentTab = activeTabRef.current;
+        const safeDefault = nextRooms.find((room) => {
+          const inTab = currentTab === "direct" ? isDirectRoom(room) : !isDirectRoom(room);
+          return inTab && !(room.unreadCount && room.unreadCount > 0);
+        });
+        return safeDefault?.id ?? null;
       });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Không thể tải danh sách chat");
@@ -296,6 +328,20 @@ export function ChatPanel({
   useEffect(() => {
     if (isOpen) void loadRooms();
   }, [isOpen, loadRooms]);
+
+  useEffect(() => {
+    const syncOnWake = () => {
+      if (document.visibilityState === "visible") {
+        void loadRoomsRef.current();
+      }
+    };
+    window.addEventListener("focus", syncOnWake);
+    document.addEventListener("visibilitychange", syncOnWake);
+    return () => {
+      window.removeEventListener("focus", syncOnWake);
+      document.removeEventListener("visibilitychange", syncOnWake);
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedRoomId || !isConversationVisible) {
@@ -417,6 +463,7 @@ export function ChatPanel({
   const handleHeaderBack = () => {
     if (fullPage && isNarrowMobile && !showMobileRooms) {
       setShowMobileRooms(true);
+      setSelectedRoomId(null);
       return;
     }
     handleExitFullPage();
@@ -724,23 +771,28 @@ export function ChatPanel({
             >
               <div className={styles.roomListTools}>
                 <div className={styles.tabs} role="tablist" aria-label={t("Loại hội thoại", "Conversation type")}>
-                  {(["group", "direct"] as ChatTab[]).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === tab}
-                      className={activeTab === tab ? styles.tabActive : styles.tab}
-                      onClick={() => handleTabChange(tab)}
-                    >
-                      {tab === "group" ? t("Nhóm", "Groups") : t("Cá nhân", "Direct")}
-                      {tabUnread[tab] > 0 && (
-                        <span className={styles.tabBadge}>
-                          {tabUnread[tab] > 99 ? "99+" : tabUnread[tab]}
-                        </span>
-                      )}
-                    </button>
-                  ))}
+                  {(["group", "direct"] as ChatTab[]).map((tab) => {
+                    const count = tabUnread[tab];
+                    const labelText = tab === "group" ? t("Nhóm", "Groups") : t("Cá nhân", "Direct");
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === tab}
+                        aria-label={count > 0 ? `${labelText} (${count})` : labelText}
+                        className={activeTab === tab ? styles.tabActive : styles.tab}
+                        onClick={() => handleTabChange(tab)}
+                      >
+                        <span>{labelText}</span>
+                        {count > 0 && (
+                          <span className={styles.tabBadge}>
+                            {count > 99 ? "99+" : count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
                 <input
                   type="search"
@@ -1028,7 +1080,11 @@ export function ChatPanel({
                   </form>
                 </>
               ) : (
-                <p className={styles.empty}>{t("Chọn một nhóm để trò chuyện.", "Select a group to start chatting.")}</p>
+                <p className={styles.empty}>
+                  {activeTab === "direct"
+                    ? t("Chọn một cuộc trò chuyện riêng để bắt đầu.", "Select a direct message to start chatting.")
+                    : t("Chọn một nhóm để trò chuyện.", "Select a group to start chatting.")}
+                </p>
               )}
             </div>
           </div>

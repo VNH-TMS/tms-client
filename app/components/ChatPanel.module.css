@@ -560,17 +560,20 @@
 }
 
 .tabBadge {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
   background: #ef4444;
+  box-shadow: 0 1px 3px rgba(239, 68, 68, 0.35);
   line-height: 1;
 }
 
