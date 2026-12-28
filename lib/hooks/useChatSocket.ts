@@ -191,7 +191,7 @@ export function useChatSocket({
   }, [roomId]);
 
   const sendMessage = useCallback(
-    (content: string): Promise<ChatMessage> =>
+    (content: string, mentionUserIds?: string[]): Promise<ChatMessage> =>
       new Promise((resolve, reject) => {
         const socket = socketRef.current;
         if (!roomId || !socket?.connected) {
@@ -203,7 +203,11 @@ export function useChatSocket({
           .timeout(10000)
           .emit(
             "chat:send-message",
-            { roomId, content },
+            {
+              roomId,
+              content,
+              ...(mentionUserIds && mentionUserIds.length > 0 ? { mentionUserIds } : {}),
+            },
             (error: Error | null, result: SocketResult & { message?: ChatMessage }) => {
               if (error) {
                 reject(new Error("Message delivery timed out"));

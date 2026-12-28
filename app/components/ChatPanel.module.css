@@ -1128,3 +1128,175 @@
   text-decoration: none;
   font-weight: 600;
 }
+
+/* ── Room Mute Menu, @Mention Picker & Voice Recorder ──────────────────── */
+.conversationActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.muteWrapper {
+  position: relative;
+}
+
+.muteBtnActive {
+  color: #d97706 !important;
+  border-color: rgba(217, 119, 6, 0.45) !important;
+  background: rgba(217, 119, 6, 0.12) !important;
+}
+
+.muteMenu {
+  position: absolute;
+  top: 36px;
+  right: 0;
+  z-index: 30;
+  min-width: 185px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--tms-border);
+  background: var(--tms-surface);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.muteMenu button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tms-text);
+  font-size: 12.5px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.muteMenu button:hover {
+  background: var(--tms-primary-soft);
+  color: var(--tms-primary-text);
+}
+
+.mutedIcon {
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.audioPlayer {
+  display: block;
+  width: min(250px, 64vw);
+  height: 36px;
+  border-radius: 8px;
+}
+
+.mentionList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  margin: 0 10px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--tms-border);
+  background: var(--tms-surface);
+  box-shadow: 0 -6px 20px rgba(2, 6, 23, 0.12);
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.mentionItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tms-text);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mentionItem:hover {
+  background: var(--tms-primary-soft);
+  color: var(--tms-primary-text);
+}
+
+.mentionAt {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tms-primary-soft);
+  color: var(--tms-primary-text);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.recordingBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--tms-border);
+  background: var(--tms-surface-subtle);
+}
+
+.recordDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: recPulse 1s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes recPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.recordTimer {
+  font-family: var(--tms-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.recordHint {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--tms-text-muted);
+}
+
+.recordCancelBtn,
+.recordSendBtn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.recordCancelBtn {
+  background: transparent;
+  border-color: var(--tms-border-strong);
+  color: var(--tms-text);
+}
+
+.recordSendBtn {
+  background: var(--tms-primary);
+  color: #ffffff;
+}

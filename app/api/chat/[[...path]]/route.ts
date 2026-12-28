@@ -8,9 +8,9 @@ import {
 const CHAT_SERVICE_URL =
   process.env.CHAT_SERVICE_URL || 'http://tms-chat:3050';
 
-// Chat proxy paths: rooms, socket-ticket, messages, read, and encrypted attachments
+// Chat proxy paths: rooms, socket-ticket, messages, read, mute, and encrypted attachments
 const CHAT_PATH =
-  /^\/(?:rooms|socket-ticket|attachments)(?:\/[A-Za-z0-9_-]+(?:\/(?:messages|read|attachments))?)?$/;
+  /^\/(?:rooms|socket-ticket|attachments)(?:\/[A-Za-z0-9_-]+(?:\/(?:messages|read|mute|attachments))?)?$/;
 
 function targetPath(path: string[] | undefined): string | null {
   const value = `/${(path || []).join('/')}`;

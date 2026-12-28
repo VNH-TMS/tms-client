@@ -10,6 +10,7 @@ export interface ChatAttachment {
   mimeType: string;
   sizeBytes: number;
   isImage: boolean;
+  isAudio?: boolean;
   url: string;
 }
 
@@ -38,6 +39,7 @@ export interface ChatRoom {
   memberCount: number;
   lastMessage: Pick<ChatMessage, 'id' | 'content' | 'senderId' | 'senderName' | 'createdAt'> | null;
   unreadCount?: number;
+  mutedUntil?: string | null;
   /** Direct (1-1) rooms: the other participant from the viewer's perspective. */
   peerUserId?: string | null;
   peerName?: string | null;
@@ -60,6 +62,8 @@ export interface ChatTypingEvent {
   userName: string;
   isTyping: boolean;
 }
+
+export type ChatMuteDuration = '1h' | '8h' | '24h' | 'forever' | 'off';
 
 export interface ChatMessagesReadEvent {
   roomId: string;

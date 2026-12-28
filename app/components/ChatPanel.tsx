@@ -2,9 +2,9 @@
 
 import { ChangeEvent, FormEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createChatMessage, createDirectRoom, getChatMessages, getChatRooms, markRoomAsRead, uploadChatAttachment } from "@/lib/api/chat";
+import { createChatMessage, createDirectRoom, getChatMessages, getChatRooms, markRoomAsRead, setChatRoomMute, uploadChatAttachment } from "@/lib/api/chat";
 import { useChatSocket } from "@/lib/hooks/useChatSocket";
-import type { ChatAttachment, ChatMessage, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
+import type { ChatAttachment, ChatMessage, ChatMuteDuration, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
 import { useThemeLocale } from "./ThemeLocaleContext";
 import styles from "./ChatPanel.module.css";
 
@@ -210,6 +210,17 @@ export function ChatPanel({
   const [isOpeningDirect, setIsOpeningDirect] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [previewImage, setPreviewImage] = useState<ChatAttachment | null>(null);
+  const [isMuteMenuOpen, setIsMuteMenuOpen] = useState(false);
+  const [isUpdatingMute, setIsUpdatingMute] = useState(false);
+  const [selectedMentions, setSelectedMentions] = useState<Map<string, string>>(new Map());
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cancelRecordRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
@@ -542,6 +553,13 @@ export function ChatPanel({
 
   const handleDraftChange = (value: string) => {
     setDraft(value);
+    // Detect active @mention token at the end of draft
+    const match = value.match(/(?:^|\s)@([^\s@]{0,30})$/);
+    if (match && selectedRoom && !isDirectRoom(selectedRoom)) {
+      setMentionQuery((match[1] ?? "").toLowerCase());
+    } else {
+      setMentionQuery(null);
+    }
     if (!isTypingRef.current) {
       isTypingRef.current = true;
       setTyping(true);
@@ -566,19 +584,161 @@ export function ChatPanel({
     const content = draft.trim();
     if (!content || !selectedRoomId || isSending) return;
 
+    const mentionUserIds = Array.from(selectedMentions.entries())
+      .filter(([, label]) => content.includes(`@${label}`))
+      .map(([id]) => id);
+
     setIsSending(true);
     setError(null);
+    setMentionQuery(null);
     stopTyping();
     try {
       const message = isRoomReady
-        ? await sendMessage(content)
-        : await createChatMessage(selectedRoomId, content);
+        ? await sendMessage(content, mentionUserIds)
+        : await createChatMessage(selectedRoomId, content, mentionUserIds);
       setMessages((current) => appendMessage(current, message));
       setDraft("");
+      setSelectedMentions(new Map());
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "Không thể gửi tin nhắn");
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleSelectMention = (member: GroupMemberItem) => {
+    const label = (member.username || "").trim();
+    if (!label || !member.userId) return;
+    setDraft((prev) => prev.replace(/(?:^|(\s))@[^\s@]*$/, `$1@${label} `));
+    setSelectedMentions((prev) => {
+      const next = new Map(prev);
+      next.set(member.userId, label);
+      return next;
+    });
+    setMentionQuery(null);
+  };
+
+  const isRoomMuted = (room: ChatRoom | null | undefined): boolean => {
+    if (!room?.mutedUntil) return false;
+    const ts = new Date(room.mutedUntil).getTime();
+    return Number.isFinite(ts) && ts > Date.now();
+  };
+
+  const handleMuteRoom = async (duration: ChatMuteDuration) => {
+    if (!selectedRoomId || isUpdatingMute) return;
+    setIsUpdatingMute(true);
+    setIsMuteMenuOpen(false);
+    setError(null);
+    try {
+      const { mutedUntil } = await setChatRoomMute(selectedRoomId, duration);
+      setRooms((current) =>
+        current.map((r) => (r.id === selectedRoomId ? { ...r, mutedUntil } : r)),
+      );
+    } catch (muteError) {
+      setError(
+        muteError instanceof Error
+          ? muteError.message
+          : t("Không thể cập nhật cài đặt thông báo.", "Unable to update notification settings."),
+      );
+    } finally {
+      setIsUpdatingMute(false);
+    }
+  };
+
+  const cleanupRecording = () => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+    mediaRecorderRef.current = null;
+    setIsRecording(false);
+    setRecordSeconds(0);
+  };
+
+  const startVoiceRecording = async () => {
+    if (!selectedRoomId || isRecording || isUploading) return;
+    if (
+      typeof window === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setError(
+        t(
+          "Trình duyệt này chưa hỗ trợ ghi âm.",
+          "Voice recording is not supported in this browser.",
+        ),
+      );
+      return;
+    }
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      audioChunksRef.current = [];
+      cancelRecordRef.current = false;
+
+      const mimeOptions = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const pickedMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const recorder = pickedMime
+        ? new MediaRecorder(stream, { mimeType: pickedMime })
+        : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        const shouldCancel = cancelRecordRef.current;
+        const mime = recorder.mimeType || pickedMime || "audio/mp4";
+        const ext = mime.includes("webm") ? ".webm" : mime.includes("ogg") ? ".ogg" : ".mp4";
+        const blob = new Blob(audioChunksRef.current, { type: mime.split(";")[0] });
+        cleanupRecording();
+        if (shouldCancel || blob.size === 0 || !selectedRoomId) return;
+
+        const voiceFile = new File([blob], `voice-${Date.now()}${ext}`, {
+          type: mime.split(";")[0],
+          lastModified: Date.now(),
+        });
+        setIsUploading(true);
+        void uploadChatAttachment(selectedRoomId, voiceFile)
+          .then((msg) => setMessages((current) => appendMessage(current, msg)))
+          .catch((err) => {
+            setError(
+              err instanceof Error
+                ? err.message
+                : t("Không thể gửi tin nhắn thoại.", "Unable to send voice message."),
+            );
+          })
+          .finally(() => setIsUploading(false));
+      };
+
+      recorder.start();
+      setIsRecording(true);
+      setRecordSeconds(0);
+      recordTimerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1);
+      }, 1000);
+    } catch {
+      cleanupRecording();
+      setError(
+        t(
+          "Không thể truy cập micro. Vui lòng cấp quyền micro trong cài đặt trình duyệt.",
+          "Microphone access denied. Please allow microphone permission.",
+        ),
+      );
+    }
+  };
+
+  const stopVoiceRecording = (cancel: boolean) => {
+    cancelRecordRef.current = cancel;
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      rec.stop();
+    } else {
+      cleanupRecording();
     }
   };
 
@@ -774,12 +934,15 @@ export function ChatPanel({
 
   useEffect(() => {
     setIsMembersOpen(false);
+    setIsMuteMenuOpen(false);
+    setMentionQuery(null);
+    setSelectedMentions(new Map());
     setMembers([]);
     setMembersError(null);
   }, [selectedRoomId]);
 
   useEffect(() => {
-    if (!isMembersOpen || !selectedGroupId) return;
+    if (!selectedGroupId) return;
     let cancelled = false;
     setMembersLoading(true);
     setMembersError(null);
@@ -808,7 +971,7 @@ export function ChatPanel({
     return () => {
       cancelled = true;
     };
-  }, [isMembersOpen, selectedGroupId, t]);
+  }, [selectedGroupId, t]);
 
   const handleTabChange = (tab: ChatTab) => {
     if (tab === activeTab) return;
@@ -1072,6 +1235,15 @@ export function ChatPanel({
                         <div className={styles.roomHeader}>
                           <strong className={roomUnread > 0 ? styles.roomNameUnread : undefined}>
                             {label}
+                            {isRoomMuted(room) && (
+                              <span
+                                className={styles.mutedIcon}
+                                title={t("Đang tắt thông báo", "Muted")}
+                                aria-label={t("Đang tắt thông báo", "Muted")}
+                              >
+                                🔕
+                              </span>
+                            )}
                           </strong>
                           {roomUnread > 0 && (
                             <span className={styles.roomBadge}>
@@ -1100,21 +1272,69 @@ export function ChatPanel({
                         <strong>{selectedRoomTitle}</strong>
                         <span>{selectedRoomSubtitle}</span>
                       </div>
-                      {selectedGroupId && (
-                        <button
-                          type="button"
-                          className={`${styles.membersBtn} ${isMembersOpen ? styles.membersBtnActive : ""}`}
-                          onClick={() => setIsMembersOpen((current) => !current)}
-                          aria-expanded={isMembersOpen}
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                            <circle cx="9" cy="7" r="4" />
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                          </svg>
-                          {t("Thành viên", "Members")}
-                        </button>
-                      )}
+                      <div className={styles.conversationActions}>
+                        <div className={styles.muteWrapper}>
+                          <button
+                            type="button"
+                            className={`${styles.membersBtn} ${isRoomMuted(selectedRoom) ? styles.muteBtnActive : ""}`}
+                            onClick={() => setIsMuteMenuOpen((v) => !v)}
+                            disabled={isUpdatingMute}
+                            title={isRoomMuted(selectedRoom) ? t("Đang tắt thông báo", "Notifications muted") : t("Tắt thông báo", "Mute notifications")}
+                            aria-label={t("Tùy chọn thông báo phòng", "Room notification settings")}
+                          >
+                            {isRoomMuted(selectedRoom) ? (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                                <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+                                <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+                                <path d="M18 8a6 6 0 0 0-9.33-5" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                              </svg>
+                            ) : (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                              </svg>
+                            )}
+                          </button>
+                          {isMuteMenuOpen && (
+                            <div className={styles.muteMenu} role="menu">
+                              {isRoomMuted(selectedRoom) && (
+                                <button type="button" role="menuitem" onClick={() => void handleMuteRoom("off")}>
+                                  {t("Bật lại thông báo", "Unmute notifications")}
+                                </button>
+                              )}
+                              <button type="button" role="menuitem" onClick={() => void handleMuteRoom("1h")}>
+                                {t("Tắt 1 giờ", "Mute for 1 hour")}
+                              </button>
+                              <button type="button" role="menuitem" onClick={() => void handleMuteRoom("8h")}>
+                                {t("Tắt 8 giờ", "Mute for 8 hours")}
+                              </button>
+                              <button type="button" role="menuitem" onClick={() => void handleMuteRoom("24h")}>
+                                {t("Tắt 24 giờ", "Mute for 24 hours")}
+                              </button>
+                              <button type="button" role="menuitem" onClick={() => void handleMuteRoom("forever")}>
+                                {t("Tắt đến khi bật lại", "Mute until turned on")}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {selectedGroupId && (
+                          <button
+                            type="button"
+                            className={`${styles.membersBtn} ${isMembersOpen ? styles.membersBtnActive : ""}`}
+                            onClick={() => setIsMembersOpen((current) => !current)}
+                            aria-expanded={isMembersOpen}
+                          >
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                              <circle cx="9" cy="7" r="4" />
+                              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                            {t("Thành viên", "Members")}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                   {isMembersOpen && selectedGroupId && (
@@ -1250,6 +1470,17 @@ export function ChatPanel({
                                             </button>
                                           );
                                         }
+                                        if (att.isAudio || att.mimeType.startsWith("audio/")) {
+                                          return (
+                                            <audio
+                                              key={att.id}
+                                              controls
+                                              preload="metadata"
+                                              src={att.url}
+                                              className={styles.audioPlayer}
+                                            />
+                                          );
+                                        }
                                         const badge = attachmentBadge(att.mimeType, att.originalName);
                                         return (
                                           <a
@@ -1277,6 +1508,7 @@ export function ChatPanel({
                                   {!(
                                     message.attachments?.length &&
                                     (message.content === "[Hình ảnh]" ||
+                                      message.content === "[Tin nhắn thoại]" ||
                                       message.attachments.some((a) => a.originalName === message.content))
                                   ) && <p>{message.content}</p>}
                                   <time>{formatTime(message.createdAt)}</time>
@@ -1293,6 +1525,49 @@ export function ChatPanel({
                     {typingLabel && <p className={styles.typing}>{typingLabel} đang nhập…</p>}
                     <div ref={bottomRef} />
                   </div>
+                  {mentionQuery !== null && selectedGroupId && members.length > 0 && (
+                    <div className={styles.mentionList} role="listbox" aria-label={t("Nhắc tên thành viên", "Mention member")}>
+                      {members
+                        .filter((m) => m.userId !== currentUserId)
+                        .filter((m) => (m.username || "").toLowerCase().includes(mentionQuery))
+                        .slice(0, 6)
+                        .map((m) => (
+                          <button
+                            key={m.userId}
+                            type="button"
+                            className={styles.mentionItem}
+                            onClick={() => handleSelectMention(m)}
+                          >
+                            <span className={styles.mentionAt}>@</span>
+                            <strong>{m.username || m.userId}</strong>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                  {isRecording ? (
+                    <div className={styles.recordingBar}>
+                      <span className={styles.recordDot} aria-hidden="true" />
+                      <span className={styles.recordTimer}>
+                        {String(Math.floor(recordSeconds / 60)).padStart(2, "0")}:
+                        {String(recordSeconds % 60).padStart(2, "0")}
+                      </span>
+                      <span className={styles.recordHint}>{t("Đang ghi âm…", "Recording…")}</span>
+                      <button
+                        type="button"
+                        className={styles.recordCancelBtn}
+                        onClick={() => stopVoiceRecording(true)}
+                      >
+                        {t("Hủy", "Cancel")}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.recordSendBtn}
+                        onClick={() => stopVoiceRecording(false)}
+                      >
+                        {t("Gửi", "Send")}
+                      </button>
+                    </div>
+                  ) : (
                   <form className={styles.composer} onSubmit={handleSend}>
                     <input
                       ref={fileInputRef}
@@ -1319,11 +1594,25 @@ export function ChatPanel({
                         </svg>
                       )}
                     </button>
+                    <button
+                      type="button"
+                      className={styles.attachBtn}
+                      onClick={() => void startVoiceRecording()}
+                      disabled={isUploading || isSending}
+                      title={t("Ghi âm gửi tin nhắn thoại", "Record voice message")}
+                      aria-label={t("Ghi âm", "Record voice")}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" x2="12" y1="19" y2="22" />
+                      </svg>
+                    </button>
                     <input
                       value={draft}
                       onChange={(event) => handleDraftChange(event.target.value)}
                       onBlur={stopTyping}
-                      placeholder={t("Nhập tin nhắn…", "Type a message…")}
+                      placeholder={t("Nhập tin nhắn… (gõ @ để nhắc tên)", "Type a message… (type @ to mention)")}
                       maxLength={4000}
                       disabled={isSending || isUploading}
                     />
@@ -1331,6 +1620,7 @@ export function ChatPanel({
                       {t("Gửi", "Send")}
                     </button>
                   </form>
+                  )}
                 </>
               ) : (
                 <p className={styles.empty}>

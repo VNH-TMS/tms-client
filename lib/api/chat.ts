@@ -1,6 +1,7 @@
 import type {
   ChatMessage,
   ChatMessagePage,
+  ChatMuteDuration,
   ChatRoom,
   ChatSocketTicket,
 } from '@/lib/types/chat';
@@ -66,11 +67,28 @@ export function createDirectRoom(
 export function createChatMessage(
   roomId: string,
   content: string,
+  mentionUserIds?: string[],
 ): Promise<ChatMessage> {
   return request<ChatMessage>(`/rooms/${encodeURIComponent(roomId)}/messages`, {
     method: 'POST',
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({
+      content,
+      ...(mentionUserIds && mentionUserIds.length > 0 ? { mentionUserIds } : {}),
+    }),
   });
+}
+
+export function setChatRoomMute(
+  roomId: string,
+  duration: ChatMuteDuration,
+): Promise<{ mutedUntil: string | null }> {
+  return request<{ mutedUntil: string | null }>(
+    `/rooms/${encodeURIComponent(roomId)}/mute`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ duration }),
+    },
+  );
 }
 
 export async function uploadChatAttachment(
