@@ -250,9 +250,9 @@ function DashboardInner() {
             <div className={styles.brand}>
               <div className={styles.logo}>
                 <img
-                  src="/logo.png"
+                  src="/logo.svg"
                   alt="VNH-TMS"
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
                 />
               </div>
               <span className={styles.brandTitle}>VNH-TMS</span>

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "VNH-TMS",
   },
   icons: {
-    icon: "/icons/icon-192.png",
+    icon: "/logo.svg",
     apple: "/icons/apple-touch-icon.png",
   },
 };
