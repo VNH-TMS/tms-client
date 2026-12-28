@@ -1,10 +1,10 @@
 "use client";
 
-import { FormEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createChatMessage, createDirectRoom, getChatMessages, getChatRooms, markRoomAsRead } from "@/lib/api/chat";
+import { createChatMessage, createDirectRoom, getChatMessages, getChatRooms, markRoomAsRead, uploadChatAttachment } from "@/lib/api/chat";
 import { useChatSocket } from "@/lib/hooks/useChatSocket";
-import type { ChatMessage, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
+import type { ChatAttachment, ChatMessage, ChatRoom, ChatTypingEvent, ChatMessagesReadEvent, ReadReceiptUser } from "@/lib/types/chat";
 import { useThemeLocale } from "./ThemeLocaleContext";
 import styles from "./ChatPanel.module.css";
 
@@ -55,6 +55,20 @@ function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessa
   return [...messages, message].sort(
     (first, second) => new Date(first.createdAt).getTime() - new Date(second.createdAt).getTime()
   );
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function attachmentBadge(mimeType: string, name: string): { label: string; kind: "pdf" | "doc" | "xls" | "file" } {
+  const lower = name.toLowerCase();
+  if (mimeType.includes("pdf") || lower.endsWith(".pdf")) return { label: "PDF", kind: "pdf" };
+  if (mimeType.includes("word") || lower.endsWith(".doc") || lower.endsWith(".docx")) return { label: "DOC", kind: "doc" };
+  if (mimeType.includes("excel") || mimeType.includes("spreadsheet") || lower.endsWith(".xls") || lower.endsWith(".xlsx")) return { label: "XLS", kind: "xls" };
+  return { label: "FILE", kind: "file" };
 }
 
 function formatTime(value: string): string {
@@ -126,6 +140,9 @@ export function ChatPanel({
   const [membersError, setMembersError] = useState<string | null>(null);
   const [directMenu, setDirectMenu] = useState<DirectMenuState | null>(null);
   const [isOpeningDirect, setIsOpeningDirect] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewImage, setPreviewImage] = useState<ChatAttachment | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -494,6 +511,33 @@ export function ChatPanel({
       setError(sendError instanceof Error ? sendError.message : "Không thể gửi tin nhắn");
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !selectedRoomId || isUploading) return;
+
+    if (file.size > 15 * 1024 * 1024) {
+      setError(t("Tệp vượt quá giới hạn 15 MB.", "File exceeds the 15 MB limit."));
+      return;
+    }
+
+    setIsUploading(true);
+    setError(null);
+    try {
+      const message = await uploadChatAttachment(selectedRoomId, file, draft.trim() || undefined);
+      setMessages((current) => appendMessage(current, message));
+      setDraft("");
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : t("Không thể tải tệp lên.", "Unable to upload file."),
+      );
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -1105,7 +1149,56 @@ export function ChatPanel({
                                       {message.senderName || "Thành viên nhóm"}
                                     </button>
                                   )}
-                                  <p>{message.content}</p>
+                                  {message.attachments && message.attachments.length > 0 && (
+                                    <div className={styles.attachmentList}>
+                                      {message.attachments.map((att) => {
+                                        if (att.isImage) {
+                                          return (
+                                            <button
+                                              key={att.id}
+                                              type="button"
+                                              className={styles.imageAttachmentBtn}
+                                              onClick={() => setPreviewImage(att)}
+                                              title={att.originalName}
+                                            >
+                                              <img
+                                                src={att.url}
+                                                alt={att.originalName}
+                                                className={styles.imageAttachment}
+                                                loading="lazy"
+                                              />
+                                            </button>
+                                          );
+                                        }
+                                        const badge = attachmentBadge(att.mimeType, att.originalName);
+                                        return (
+                                          <a
+                                            key={att.id}
+                                            href={att.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download={att.originalName}
+                                            className={`${styles.fileAttachment} ${isOwnMessage ? styles.fileAttachmentOwn : ""}`}
+                                          >
+                                            <span
+                                              className={`${styles.fileBadge} ${styles[`fileBadge_${badge.kind}`]}`}
+                                            >
+                                              {badge.label}
+                                            </span>
+                                            <span className={styles.fileMeta}>
+                                              <strong className={styles.fileName}>{att.originalName}</strong>
+                                              <span className={styles.fileSize}>{formatFileSize(att.sizeBytes)}</span>
+                                            </span>
+                                          </a>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                  {!(
+                                    message.attachments?.length &&
+                                    (message.content === "[Hình ảnh]" ||
+                                      message.attachments.some((a) => a.originalName === message.content))
+                                  ) && <p>{message.content}</p>}
                                   <time>{formatTime(message.createdAt)}</time>
                                 </article>
                               </div>
@@ -1122,14 +1215,39 @@ export function ChatPanel({
                   </div>
                   <form className={styles.composer} onSubmit={handleSend}>
                     <input
+                      ref={fileInputRef}
+                      type="file"
+                      className={styles.hiddenFileInput}
+                      accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx"
+                      onChange={handleFileChange}
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    />
+                    <button
+                      type="button"
+                      className={styles.attachBtn}
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading || isSending}
+                      title={t("Gửi ảnh hoặc tệp (PDF, Word, Excel ≤ 15MB)", "Attach image or file (PDF, Word, Excel ≤ 15MB)")}
+                      aria-label={t("Đính kèm tệp", "Attach file")}
+                    >
+                      {isUploading ? (
+                        <span className={styles.attachSpinner} aria-hidden="true" />
+                      ) : (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                        </svg>
+                      )}
+                    </button>
+                    <input
                       value={draft}
                       onChange={(event) => handleDraftChange(event.target.value)}
                       onBlur={stopTyping}
                       placeholder={t("Nhập tin nhắn…", "Type a message…")}
                       maxLength={4000}
-                      disabled={isSending}
+                      disabled={isSending || isUploading}
                     />
-                    <button type="submit" disabled={!draft.trim() || isSending}>
+                    <button type="submit" disabled={!draft.trim() || isSending || isUploading}>
                       {t("Gửi", "Send")}
                     </button>
                   </form>
@@ -1161,6 +1279,33 @@ export function ChatPanel({
               >
                 {t("Nhắn riêng", "Message")} · {directMenu.name}
               </button>
+            </div>
+          )}
+          {previewImage && (
+            <div
+              className={styles.lightboxBackdrop}
+              role="dialog"
+              aria-modal="true"
+              aria-label={previewImage.originalName}
+              onClick={() => setPreviewImage(null)}
+            >
+              <div className={styles.lightboxContent} onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={styles.lightboxClose}
+                  onClick={() => setPreviewImage(null)}
+                  aria-label={t("Đóng", "Close")}
+                >
+                  ×
+                </button>
+                <img src={previewImage.url} alt={previewImage.originalName} className={styles.lightboxImg} />
+                <div className={styles.lightboxFooter}>
+                  <span>{previewImage.originalName}</span>
+                  <a href={previewImage.url} download={previewImage.originalName}>
+                    {t("Tải về", "Download")}
+                  </a>
+                </div>
+              </div>
             </div>
           )}
         </section>

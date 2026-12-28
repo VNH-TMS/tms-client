@@ -73,6 +73,34 @@ export function createChatMessage(
   });
 }
 
+export async function uploadChatAttachment(
+  roomId: string,
+  file: File,
+  caption?: string,
+): Promise<ChatMessage> {
+  const form = new FormData();
+  form.append('file', file);
+  if (caption && caption.trim()) {
+    form.append('caption', caption.trim());
+  }
+  const response = await fetch(
+    `/api/chat/rooms/${encodeURIComponent(roomId)}/attachments`,
+    {
+      method: 'POST',
+      body: form,
+      cache: 'no-store',
+    },
+  );
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as ApiErrorPayload;
+    const message = Array.isArray(payload.message)
+      ? payload.message.join(', ')
+      : payload.message || payload.error || 'Tải tệp lên thất bại';
+    throw new Error(message);
+  }
+  return response.json() as Promise<ChatMessage>;
+}
+
 export function markRoomAsRead(
   roomId: string,
 ): Promise<{ ok: boolean; markedCount: number }> {

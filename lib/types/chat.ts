@@ -4,6 +4,15 @@ export interface ReadReceiptUser {
   readAt: string;
 }
 
+export interface ChatAttachment {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  isImage: boolean;
+  url: string;
+}
+
 export interface ChatMessage {
   id: string;
   roomId: string;
@@ -15,6 +24,7 @@ export interface ChatMessage {
   editedAt: string | null;
   createdAt: string;
   readBy?: ReadReceiptUser[];
+  attachments?: ChatAttachment[];
 }
 
 export interface ChatRoom {
