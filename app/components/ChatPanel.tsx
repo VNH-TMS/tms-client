@@ -135,6 +135,61 @@ export function ChatPanel({
   const activeTabRef = useRef<ChatTab>(activeTab);
   const selectedRoomIdRef = useRef<string | null>(selectedRoomId);
   const isConversationVisibleRef = useRef(false);
+  const pendingRoomIdRef = useRef<string | null>(null);
+
+  // Capture ?roomId= deep-link from Web Push notifications on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramRoomId = params.get("roomId")?.trim();
+    if (paramRoomId) {
+      pendingRoomIdRef.current = paramRoomId;
+    }
+
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type !== "TMS_OPEN_URL" || !data.url) return;
+      try {
+        const parsed = new URL(data.url, window.location.origin);
+        if (parsed.pathname === "/chat") {
+          const nextRoomId = parsed.searchParams.get("roomId")?.trim();
+          if (nextRoomId) {
+            pendingRoomIdRef.current = nextRoomId;
+            setIsOpen(true);
+            void loadRoomsRef.current();
+          }
+        }
+      } catch {
+        // ignore malformed message URL
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
+    return () => {
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+    };
+  }, []);
+
+  // Apply pending ?roomId= deep-link once rooms are loaded
+  useEffect(() => {
+    const targetRoomId = pendingRoomIdRef.current;
+    if (!targetRoomId || rooms.length === 0) return;
+    const targetRoom = rooms.find((room) => room.id === targetRoomId);
+    if (!targetRoom) return;
+
+    pendingRoomIdRef.current = null;
+    setActiveTab(isDirectRoom(targetRoom) ? "direct" : "group");
+    setSearchQuery("");
+    setUserResults([]);
+    setSelectedRoomId(targetRoom.id);
+    if (fullPage && typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches) {
+      setShowMobileRooms(false);
+    }
+    if (typeof window !== "undefined" && window.location.search.includes("roomId=")) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("roomId");
+      window.history.replaceState({}, "", `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+    }
+  }, [rooms, fullPage]);
 
   useEffect(() => {
     roomsRef.current = rooms;

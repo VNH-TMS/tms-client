@@ -54,7 +54,10 @@ self.addEventListener('notificationclick', (event) => {
       .then((windowClients) => {
         for (const client of windowClients) {
           if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-            if ('navigate' in client) {
+            if ('postMessage' in client) {
+              client.postMessage({ type: 'TMS_OPEN_URL', url: safePath });
+            }
+            if ('navigate' in client && client.url !== targetUrl) {
               return client.navigate(targetUrl).then((c) => (c ? c.focus() : undefined));
             }
             return client.focus();
