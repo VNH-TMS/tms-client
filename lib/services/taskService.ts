@@ -1,7 +1,7 @@
 /**
- * Task Service — gọi qua Next.js API proxy
+ * Task Service — calls backend via Next.js API proxy
  * Client → /api/tasks/personal (Next.js route) → tms-task backend
- * Next.js route đọc HttpOnly JWT cookie server-side để lấy user ID
+ * Next.js route reads HttpOnly JWT cookie server-side to extract user ID
  */
 
 export interface Task {

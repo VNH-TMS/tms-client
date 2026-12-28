@@ -1,7 +1,7 @@
 /**
- * Group Service — gọi qua Next.js API proxy
+ * Group Service — calls backend via Next.js API proxy
  * Client → /api/groups (Next.js route) → tms-group backend
- * Next.js route đọc HttpOnly JWT cookie server-side để lấy user ID
+ * Next.js route reads HttpOnly JWT cookie server-side to extract user ID
  */
 
 export interface Group {

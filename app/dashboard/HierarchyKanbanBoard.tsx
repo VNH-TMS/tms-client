@@ -206,7 +206,7 @@ export default function HierarchyKanbanBoard({
 
     return (
       <div key={task.id} className={cardClasses}>
-        {/* "Chờ Owner Duyệt" absolute badge for pending column */}
+        {/* "Pending Owner Approval" absolute badge for pending column */}
         {columnKey === 'pending' && (
           <div className="absolute -top-2 right-2 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
             Chờ Owner Duyệt
@@ -327,7 +327,7 @@ export default function HierarchyKanbanBoard({
                 col.tasks.map(task => renderTaskCard(task, col.key))
               )}
 
-              {/* Create task button in "Cần làm" column (owner only) */}
+              {/* Create task button in "To Do" column (owner only) */}
               {col.showCreateBtn && (
                 <button className="w-full mt-2 text-xs text-indigo-600 text-center py-2 border-2 border-dashed border-indigo-200 rounded-lg hover:bg-indigo-50 transition font-medium">
                   <i className="fas fa-plus mr-1"></i> Giao Task Mới

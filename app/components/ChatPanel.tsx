@@ -65,9 +65,9 @@ function formatTime(value: string): string {
 }
 
 /**
- * Format "đã xem" label based on who has read the message.
+ * Format the "seen" status label based on who has read the message.
  * Filters out:
- *  - the message sender (they wrote it, no need to say "sender đã xem")
+ *  - the message sender (they wrote it, no need to say "sender seen")
  *  - the current viewer (I'm looking at the chat right now, obviously I've seen it)
  */
 function formatSeenLabel(

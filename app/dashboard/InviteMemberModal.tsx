@@ -248,7 +248,7 @@ export default function InviteMemberModal({
 
       const data = await res.json();
       // Backend returns { data: [...], count: N }. Only pending invitations
-      // belong in the "Đã gửi" view; processed invitations disappear automatically.
+      // belong in the "Sent" view; processed invitations disappear automatically.
       const invitations = data.data || data || [];
       setSentInvitations(
         Array.isArray(invitations)
