@@ -592,8 +592,8 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 style={{
                   flex: 1,
                   padding: '10px 16px',
-                  background: activeTab === 'invitations' ? 'var(--tms-surface)' : 'rgba(255,255,255,0.12)',
-                  color: activeTab === 'invitations' ? 'var(--tms-text)' : '#CBD5E1',
+                  background: activeTab === 'invitations' ? 'var(--tms-surface)' : 'rgba(255,255,255,0.16)',
+                  color: activeTab === 'invitations' ? 'var(--tms-text)' : '#F1F5F9',
                   border: 'none',
                   borderRadius: '8px 8px 0 0',
                   fontSize: 13,
@@ -610,7 +610,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 {pendingInvitationCount > 0 && (
                   <span
                     style={{
-                      background: activeTab === 'invitations' ? '#0D9488' : 'rgba(255,255,255,0.22)',
+                      background: activeTab === 'invitations' ? 'var(--tms-primary, #4F46E5)' : 'rgba(255,255,255,0.24)',
                       color: '#ffffff',
                       fontSize: 10,
                       fontWeight: 700,
