@@ -127,14 +127,14 @@ function LoginPage() {
           <div className={styles.cardHeader}>
             <h2 className={styles.cardTitle}>
               {mode === "oauth"
-                ? t("Chào mừng trở lại", "Welcome back")
+                ? t("Bắt đầu ngay", "Get started")
                 : t("Tạo tài khoản", "Create account")}
             </h2>
             <p className={styles.cardSubtitle}>
               {mode === "oauth"
                 ? t(
-                    "Đăng nhập để tiếp tục không gian làm việc của bạn.",
-                    "Sign in to continue to your workspace.",
+                    "Đăng nhập hoặc tạo tài khoản để truy cập không gian làm việc.",
+                    "Sign in or create an account to access your workspace.",
                   )
                 : t(
                     "Bắt đầu quản lý công việc cùng đội nhóm của bạn.",
