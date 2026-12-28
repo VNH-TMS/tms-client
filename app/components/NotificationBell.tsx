@@ -11,6 +11,7 @@ import {
   type RealtimeNotification,
 } from '@/lib/hooks/useNotificationSocket';
 import { useThemeLocale } from './ThemeLocaleContext';
+import { PushNotificationToggle } from './PushNotificationToggle';
 
 function localizeNotification(n: TaskNotification, locale: 'vi' | 'en'): { title: string; message: string } {
   if (locale === 'en') {
@@ -556,6 +557,7 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
                 </span>
               )}
               <div style={{ flex: 1 }} />
+              <PushNotificationToggle />
               {!fullPage && (
                 <button
                   type="button"

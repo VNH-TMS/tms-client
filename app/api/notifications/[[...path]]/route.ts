@@ -8,8 +8,9 @@ import {
 const NOTIFICATION_SERVICE_URL =
   process.env.NOTIFICATION_SERVICE_URL || 'http://tms-notification:3040';
 
-// Allowed notification endpoints
-const NOTIF_PATH = /^\/(?:list|unread-count|mark-read|mark-all-read)$/;
+// Allowed notification & Web Push endpoints
+const NOTIF_PATH =
+  /^\/(?:list|unread-count|mark-read|mark-all-read|push\/vapid-public-key|push\/subscribe|push\/unsubscribe)$/;
 
 function targetPath(path: string[] | undefined): string | null {
   const value = `/${(path || []).join('/')}`;

@@ -1,0 +1,25 @@
+{
+  "name": "VNH-TMS | Quản lý Công việc",
+  "short_name": "VNH-TMS",
+  "description": "Nền tảng quản lý dự án, phân công công việc và trò chuyện thời gian thực",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080D1A",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
