@@ -211,6 +211,29 @@ export function NotificationBell({ fullPage = false }: { fullPage?: boolean }) {
     };
   }, []);
 
+  // Always keep this device's active Web Push endpoint bound to the currently signed-in user
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window)
+    ) {
+      return;
+    }
+    navigator.serviceWorker
+      .getRegistration('/')
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => {
+        if (!sub) return;
+        return fetch('/api/notifications/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sub.toJSON()),
+        });
+      })
+      .catch(() => undefined);
+  }, []);
+
   const pendingInvitationCount =
     invitations.filter((inv) => inv.status === 'pending').length + optimisticInvitationBump;
   const totalBadgeCount = pendingInvitationCount + unreadTaskCount;

@@ -26,10 +26,26 @@ export function getAccessToken(): string | null {
 }
 
 /**
- * Logout: clear auth cookies
+ * Logout: detach Web Push subscription for this browser, then clear auth cookies
  */
 export async function logout(): Promise<void> {
   try {
+    if (
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator &&
+      "PushManager" in window
+    ) {
+      const reg = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);
+      const sub = await reg?.pushManager.getSubscription().catch(() => null);
+      if (sub) {
+        await fetch("/api/notifications/push/unsubscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+        }).catch(() => undefined);
+        await sub.unsubscribe().catch(() => undefined);
+      }
+    }
     const response = await fetch("/api/auth/logout", { method: "POST" });
     const logoutUrl = response.headers.get("x-logout-url");
     if (logoutUrl) {
