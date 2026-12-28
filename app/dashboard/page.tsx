@@ -248,7 +248,13 @@ function DashboardInner() {
         <div className={styles.headerContent}>
           <div className={styles.headerLeft}>
             <div className={styles.brand}>
-              <div className={styles.logo}>TMS</div>
+              <div className={styles.logo}>
+                <img
+                  src="/logo.png"
+                  alt="VNH-TMS"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
+              </div>
               <span className={styles.brandTitle}>VNH-TMS</span>
             </div>
 

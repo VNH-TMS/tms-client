@@ -48,11 +48,14 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #0D9488;
+  background: #080D1A;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  overflow: hidden;
   color: #FFFFFF;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .brandName {

@@ -46,12 +46,13 @@
   height: 32px;
   display: grid;
   place-items: center;
-  background: #0D9488;
+  background: #080D1A;
   color: #FFFFFF;
   font-weight: 700;
   font-size: 0.76rem;
   letter-spacing: 0.03em;
   border-radius: 8px;
+  overflow: hidden;
   flex-shrink: 0;
 }
 

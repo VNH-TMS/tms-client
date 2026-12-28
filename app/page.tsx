@@ -113,7 +113,13 @@ function LoginPage() {
       <section className={styles.heroPanel}>
         <div className={styles.heroTop}>
           <div className={styles.brandRow}>
-            <div className={styles.brandMark}>VNH</div>
+            <div className={styles.brandMark}>
+              <img
+                src="/logo.png"
+                alt="VNH-TMS"
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </div>
             <span className={styles.brandName}>VNH-TMS</span>
           </div>
 
