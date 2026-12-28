@@ -69,6 +69,21 @@ function LoginPage() {
         ? styles.successBanner
         : styles.errorBanner;
 
+  const highlights = [
+    t(
+      "Sắp xếp đầu việc mạch lạc, nhìn là nắm bắt ngay tiến độ.",
+      "Organize tasks logically so progress is clear at a glance.",
+    ),
+    t(
+      "Theo dõi hạn chót và nhận thông báo tức thì, không lo bỏ sót.",
+      "Stay ahead of deadlines with instant alerts so nothing slips.",
+    ),
+    t(
+      "Trao đổi nhóm và nộp kết quả gọn gàng trên cùng một không gian.",
+      "Collaborate in chat and submit deliverables in one unified space.",
+    ),
+  ];
+
   return (
     <main className={styles.shell}>
       <div className={styles.ambientGlow} aria-hidden="true" />
@@ -77,73 +92,116 @@ function LoginPage() {
         <ThemeLocaleControls />
       </div>
 
-      <section className={styles.card}>
-        <div className={styles.brandHeader}>
-          <img src="/logo.svg" alt="VNH-TMS" className={styles.logoMark} />
-          <h1 className={styles.brandTitle}>VNH-TMS</h1>
-          <p className={styles.brandSubtitle}>
-            {t("Quản lý công việc & đội nhóm", "Task & team workspace")}
+      <div className={styles.layout}>
+        <section className={styles.intro}>
+          <div className={styles.brandRow}>
+            <img src="/logo.svg" alt="VNH-TMS" className={styles.logoMark} />
+            <span className={styles.brandWordmark}>VNH-TMS</span>
+          </div>
+
+          <h1 className={styles.headline}>
+            {t(
+              "Sắp xếp công việc rõ ràng. Không bỏ sót một đầu việc nào.",
+              "Organize work clearly. Never miss a single task.",
+            )}
+          </h1>
+
+          <p className={styles.lead}>
+            {t(
+              "Giúp bạn và đội nhóm nắm bắt công việc có trình tự hơn, phân công thuận tiện và hoàn thành đúng hẹn mỗi ngày.",
+              "Helping you and your team stay structured, coordinate smoothly, and deliver on time every day.",
+            )}
           </p>
-        </div>
 
-        {mode === "oauth" && banner.kind !== "idle" ? (
-          <div className={bannerClassName} role="status" aria-live="polite">
-            {isSuccessText ? (
-              <span className={styles.bannerIcon} aria-hidden="true">
-                ✓
-              </span>
-            ) : null}
-            <span>{banner.message}</span>
+          <ul className={styles.highlightList}>
+            {highlights.map((text) => (
+              <li key={text} className={styles.highlightItem}>
+                <span className={styles.highlightDot} aria-hidden="true" />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>
+              {mode === "oauth"
+                ? t("Chào mừng trở lại", "Welcome back")
+                : t("Tạo tài khoản", "Create account")}
+            </h2>
+            <p className={styles.cardSubtitle}>
+              {mode === "oauth"
+                ? t(
+                    "Đăng nhập để tiếp tục không gian làm việc của bạn.",
+                    "Sign in to continue to your workspace.",
+                  )
+                : t(
+                    "Bắt đầu quản lý công việc cùng đội nhóm của bạn.",
+                    "Start managing tasks with your team.",
+                  )}
+            </p>
           </div>
-        ) : null}
 
-        {mode === "oauth" ? (
-          <div className={styles.actionStack}>
-            <button
-              type="button"
-              onClick={() => {
-                setIsLoading(true);
-                void startAuthFlow("login");
-              }}
-              className={styles.primaryButton}
-              disabled={isLoading}
-            >
-              {isLoading
-                ? t("Đang chuyển hướng...", "Redirecting...")
-                : t("Đăng nhập", "Sign in")}
-            </button>
-
-            <div className={styles.divider} aria-hidden="true">
-              <span>{t("hoặc", "or")}</span>
+          {mode === "oauth" && banner.kind !== "idle" ? (
+            <div className={bannerClassName} role="status" aria-live="polite">
+              {isSuccessText ? (
+                <span className={styles.bannerIcon} aria-hidden="true">
+                  ✓
+                </span>
+              ) : null}
+              <span>{banner.message}</span>
             </div>
+          ) : null}
 
-            <button
-              type="button"
-              onClick={() => {
-                setBanner({ kind: "idle", message: "" });
-                setMode("register");
+          {mode === "oauth" ? (
+            <div className={styles.actionStack}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLoading(true);
+                  void startAuthFlow("login");
+                }}
+                className={styles.primaryButton}
+                disabled={isLoading}
+              >
+                {isLoading
+                  ? t("Đang chuyển hướng...", "Redirecting...")
+                  : t("Đăng nhập", "Sign in")}
+              </button>
+
+              <div className={styles.divider} aria-hidden="true">
+                <span>{t("hoặc", "or")}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBanner({ kind: "idle", message: "" });
+                  setMode("register");
+                }}
+                className={styles.secondaryButton}
+                disabled={isLoading}
+              >
+                {t("Tạo tài khoản mới", "Create account")}
+              </button>
+            </div>
+          ) : (
+            <RegisterForm
+              onSuccess={() => {
+                setMode("oauth");
               }}
-              className={styles.secondaryButton}
-              disabled={isLoading}
-            >
-              {t("Tạo tài khoản mới", "Create account")}
-            </button>
-          </div>
-        ) : (
-          <RegisterForm
-            onSuccess={() => {
-              setMode("oauth");
-            }}
-            onRegisteredNotice={(msg) => {
-              setBanner({ kind: "success", message: msg });
-            }}
-            onSwitchToLogin={() => {
-              setMode("oauth");
-              setBanner({ kind: "idle", message: "" });
-            }}
-          />
-        )}
-      </section>
+              onRegisteredNotice={(msg) => {
+                setBanner({ kind: "success", message: msg });
+              }}
+              onSwitchToLogin={() => {
+                setMode("oauth");
+                setBanner({ kind: "idle", message: "" });
+              }}
+            />
+          )}
+        </section>
+      </div>
     </main>
   );
 }
