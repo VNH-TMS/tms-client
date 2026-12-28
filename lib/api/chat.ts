@@ -93,7 +93,7 @@ export async function uploadChatAttachment(
   );
   if (!response.ok) {
     if (response.status === 413) {
-      const msg = 'Tệp/hình ảnh quá nặng, vượt quá giới hạn tải lên của máy chủ (tối đa 15 MB).';
+      const msg = 'Tệp/hình ảnh quá nặng, vượt quá giới hạn tải lên của máy chủ (tối đa 25 MB).';
       console.error('[ChatUpload] HTTP 413:', msg);
       throw new Error(msg);
     }

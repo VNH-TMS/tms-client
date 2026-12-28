@@ -57,6 +57,74 @@ function appendMessage(messages: ChatMessage[], message: ChatMessage): ChatMessa
   );
 }
 
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+
+/**
+ * Compress large photos (such as 24MP iPhone HEIF/JPEG/PNG transcoded by Safari)
+ * to crisp HD JPEG (max 1920px, quality 0.82) before upload.
+ */
+async function compressImageIfNeeded(file: File): Promise<File> {
+  const isImage =
+    file.type.startsWith("image/") ||
+    /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+  if (!isImage || file.type === "image/gif" || /\.gif$/i.test(file.name)) {
+    return file;
+  }
+  if (file.size <= 1.8 * 1024 * 1024 && !/\.(heic|heif)$/i.test(file.name)) {
+    return file;
+  }
+  return new Promise<File>((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const MAX_DIM = 1920;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+            const compressed = new File([blob], `${baseName}.jpg`, {
+              type: "image/jpeg",
+              lastModified: Date.now(),
+            });
+            resolve(compressed.size < file.size ? compressed : file);
+          },
+          "image/jpeg",
+          0.82,
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -515,25 +583,26 @@ export function ChatPanel({
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const selectedFile = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !selectedRoomId || isUploading) return;
-
-    if (file.size > 15 * 1024 * 1024) {
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      setError(
-        t(
-          `Hình ảnh/tệp quá nặng (${sizeMb} MB). Giới hạn tối đa là 15 MB.`,
-          `File is too large (${sizeMb} MB). Maximum size is 15 MB.`,
-        ),
-      );
-      return;
-    }
+    if (!selectedFile || !selectedRoomId || isUploading) return;
 
     setIsUploading(true);
     setError(null);
     try {
-      const message = await uploadChatAttachment(selectedRoomId, file, draft.trim() || undefined);
+      const fileToUpload = await compressImageIfNeeded(selectedFile);
+      if (fileToUpload.size > MAX_UPLOAD_BYTES) {
+        const sizeMb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+        setError(
+          t(
+            `Hình ảnh/tệp quá nặng (${sizeMb} MB). Giới hạn tối đa là 25 MB.`,
+            `File is too large (${sizeMb} MB). Maximum size is 25 MB.`,
+          ),
+        );
+        return;
+      }
+
+      const message = await uploadChatAttachment(selectedRoomId, fileToUpload, draft.trim() || undefined);
       setMessages((current) => appendMessage(current, message));
       setDraft("");
     } catch (uploadError) {
@@ -1239,7 +1308,7 @@ export function ChatPanel({
                       className={styles.attachBtn}
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isUploading || isSending}
-                      title={t("Gửi ảnh hoặc tệp (PDF, Word, Excel ≤ 15MB)", "Attach image or file (PDF, Word, Excel ≤ 15MB)")}
+                      title={t("Gửi ảnh hoặc tệp (PDF, Word, Excel ≤ 25MB)", "Attach image or file (PDF, Word, Excel ≤ 25MB)")}
                       aria-label={t("Đính kèm tệp", "Attach file")}
                     >
                       {isUploading ? (
