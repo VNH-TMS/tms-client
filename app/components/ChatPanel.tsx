@@ -520,7 +520,13 @@ export function ChatPanel({
     if (!file || !selectedRoomId || isUploading) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      setError(t("Tệp vượt quá giới hạn 15 MB.", "File exceeds the 15 MB limit."));
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setError(
+        t(
+          `Hình ảnh/tệp quá nặng (${sizeMb} MB). Giới hạn tối đa là 15 MB.`,
+          `File is too large (${sizeMb} MB). Maximum size is 15 MB.`,
+        ),
+      );
       return;
     }
 
@@ -531,10 +537,15 @@ export function ChatPanel({
       setMessages((current) => appendMessage(current, message));
       setDraft("");
     } catch (uploadError) {
+      const raw = uploadError instanceof Error ? uploadError.message : "";
+      console.error("[ChatPanel] Attachment upload error:", raw);
       setError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : t("Không thể tải tệp lên.", "Unable to upload file."),
+        raw && raw !== "Failed to fetch"
+          ? raw
+          : t(
+              "Lỗi kết nối khi tải tệp lên. Vui lòng thử lại hoặc chọn tệp nhẹ hơn.",
+              "Connection error while uploading file. Please retry or choose a smaller file.",
+            ),
       );
     } finally {
       setIsUploading(false);
@@ -1218,7 +1229,7 @@ export function ChatPanel({
                       ref={fileInputRef}
                       type="file"
                       className={styles.hiddenFileInput}
-                      accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx"
+                      accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx"
                       onChange={handleFileChange}
                       aria-hidden="true"
                       tabIndex={-1}

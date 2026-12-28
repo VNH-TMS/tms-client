@@ -92,10 +92,16 @@ export async function uploadChatAttachment(
     },
   );
   if (!response.ok) {
+    if (response.status === 413) {
+      const msg = 'Tệp/hình ảnh quá nặng, vượt quá giới hạn tải lên của máy chủ (tối đa 15 MB).';
+      console.error('[ChatUpload] HTTP 413:', msg);
+      throw new Error(msg);
+    }
     const payload = (await response.json().catch(() => ({}))) as ApiErrorPayload;
     const message = Array.isArray(payload.message)
       ? payload.message.join(', ')
-      : payload.message || payload.error || 'Tải tệp lên thất bại';
+      : payload.message || payload.error || `Tải tệp lên thất bại (mã lỗi ${response.status}).`;
+    console.error('[ChatUpload] Failed:', response.status, message);
     throw new Error(message);
   }
   return response.json() as Promise<ChatMessage>;

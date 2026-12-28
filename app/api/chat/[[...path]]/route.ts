@@ -48,6 +48,8 @@ async function proxy(request: NextRequest, method: 'GET' | 'POST') {
     const upstreamHeaders = buildUpstreamHeaders(request);
     if (isMultipartUpload) {
       const contentType = request.headers.get('content-type');
+      const contentLength = request.headers.get('content-length') || 'unknown';
+      console.log(`[ChatUploadProxy] contentType="${contentType || ''}" contentLength=${contentLength}`);
       if (contentType) {
         upstreamHeaders['Content-Type'] = contentType;
       } else {
