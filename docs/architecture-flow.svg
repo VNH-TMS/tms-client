@@ -1,0 +1,42 @@
+<svg viewBox="0 0 920 270" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <style>
+      .fl { fill: none; stroke: #3a6b80; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.4s linear infinite; }
+      .fy { fill: none; stroke: #34d399; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.2s linear infinite; }
+      .fn { fill: none; stroke: #f87171; stroke-width: 1.8; stroke-dasharray: 5 5; animation: dm 1.5s linear infinite; }
+      .fa { fill: none; stroke: #e6bf73; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.6s linear infinite; }
+      @keyframes dm { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+      .bx { rx: 8; ry: 8; fill: #162c42; stroke: #3a6b80; stroke-width: 1.4; }
+      .ba { rx: 8; ry: 8; fill: #1b354d; stroke: #c99432; stroke-width: 1.6; }
+      .bo { rx: 7; ry: 7; fill: #13382c; stroke: #34d399; stroke-width: 1.4; }
+      .be { rx: 7; ry: 7; fill: #3b1c22; stroke: #f87171; stroke-width: 1.4; }
+      .t { font-size: 12px; font-weight: 700; fill: #f1f5f9; }
+      .s { font-size: 9.5px; fill: #9eb4c4; }
+      .l { font-size: 9px; font-weight: 700; }
+    </style>
+    <marker id="ab" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#5da0ba"/></marker>
+    <marker id="ag" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#34d399"/></marker>
+    <marker id="ar" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#f87171"/></marker>
+    <marker id="ay" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#e6bf73"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="270" rx="14" fill="#0d1824" stroke="#243f56" stroke-width="1.5"/>
+  <text x="26" y="34" font-size="15.5" font-weight="700" fill="#e6bf73">tms-client — Animated BFF, Auth &amp; PWA Request Flow</text>
+  <text x="26" y="51" font-size="10" fill="#9eb4c4">Next.js 14 App Router · Keycloak OIDC · HEIF auto-compress · Web Push deep-link routing</text>
+  <path class="fl" d="M 148 122 L 194 122" marker-end="url(#ab)"/>
+  <path class="fl" d="M 332 122 L 380 122" marker-end="url(#ab)"/>
+  <path class="fy" d="M 512 122 L 568 122" marker-end="url(#ag)"/>
+  <path class="fn" d="M 446 156 L 446 196 L 568 196" marker-end="url(#ar)"/>
+  <path class="fa" d="M 712 122 L 758 122" marker-end="url(#ay)"/>
+  <circle r="3.6" fill="#7dd3fc"><animateMotion dur="2s" repeatCount="indefinite" path="M 148 122 L 380 122"/></circle>
+  <circle r="3.6" fill="#34d399"><animateMotion dur="2s" begin="0.9s" repeatCount="indefinite" path="M 512 122 L 758 122"/></circle>
+  <circle r="3.2" fill="#f87171"><animateMotion dur="2.5s" begin="0.4s" repeatCount="indefinite" path="M 446 156 L 446 196 L 568 196"/></circle>
+  <rect class="bx" x="26" y="96" width="122" height="52"/><text class="t" x="87" y="119" text-anchor="middle">Browser / PWA</text><text class="s" x="87" y="135" text-anchor="middle">iOS 16.4+ · Desktop</text>
+  <rect class="ba" x="196" y="96" width="136" height="52"/><text class="t" x="264" y="119" text-anchor="middle">Next.js 14 BFF</text><text class="s" x="264" y="135" text-anchor="middle">App Router (:3000)</text>
+  <polygon points="446,88 512,122 446,156 380,122" fill="#233b52" stroke="#e6bf73" stroke-width="1.6"/>
+  <text class="l" x="446" y="120" text-anchor="middle" fill="#fff">Session Valid?</text><text font-size="8" x="446" y="132" text-anchor="middle" fill="#e6bf73">OIDC / 24h</text>
+  <text class="l" x="538" y="114" text-anchor="middle" fill="#34d399">YES</text><text class="l" x="466" y="185" fill="#f87171">NO</text>
+  <rect class="bo" x="570" y="96" width="142" height="52"/><text class="t" x="641" y="119" text-anchor="middle">HEIF / API Call</text><text class="s" x="641" y="135" text-anchor="middle">Compress + JWT</text>
+  <rect class="bx" x="760" y="96" width="134" height="52"/><text class="t" x="827" y="119" text-anchor="middle">Microservices</text><text class="s" x="827" y="135" text-anchor="middle">task · group · chat · notif</text>
+  <rect class="be" x="570" y="177" width="180" height="38"/><text class="l" x="660" y="200" text-anchor="middle" fill="#fecaca">Redirect → Keycloak Login</text>
+  <text x="26" y="250" font-size="9" fill="#7c96a8">Pure vector animated SVG · Zero external dependencies · Renders natively on GitHub</text>
+</svg>

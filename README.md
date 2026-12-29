@@ -11,15 +11,7 @@ User-facing web application and Backend-for-Frontend (BFF) for **VNH-TMS** — a
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    B["Browser / iOS PWA"] --> CL["tms-client (:3000)\nNext.js 14 App Router + BFF"]
-    CL -->|"OIDC / JWT"| KC["Keycloak 26.6"]
-    CL -->|"HTTP (BFF)"| TA["tms-task (:3010)"]
-    CL -->|"HTTP (BFF)"| GR["tms-group (:3020)"]
-    CL -->|"HTTP + Socket.IO"| CH["tms-chat (:3050)"]
-    CL -->|"HTTP + Socket.IO + Push"| NO["tms-notification (:3040)"]
-```
+![tms-client Animated Architecture Flow](./docs/architecture-flow.svg)
 
 ## Core Features
 
