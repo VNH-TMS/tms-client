@@ -1,86 +1,35 @@
-# TMS Client - Next.js Frontend
+# tms-client
 
-Simple Next.js frontend for the Task Management System. Displays a hello world interface with gateway health status.
+User-facing web application and Backend-for-Frontend (BFF) for **VNH-TMS**, built with **Next.js 14 (App Router)**, **React**, and **TypeScript**.
 
-## 📋 Quick Start
+## Key Features
 
-### 1. Install Dependencies
+- **3-Tier Task Management & Kanban:** Project → Shared Task → Personal Task hierarchy with drag-and-drop Kanban (mobile touch delay tuning), `?slim=1` lightweight board loading, and evidence attachments.
+- **Bulk Excel Import:** 7-column template preview, validation errors per row, UTC normalization, and automatic group/task creation via `tms-task`.
+- **Real-time Chat & Voice Messages:** Group and 1-1 direct messages over Socket.IO with unread count badges per tab (`Group` / `Personal`), `@username` mention autocomplete, per-room mute durations (`1h | 8h | 24h | forever | off`), encrypted image/document uploads (up to `25 MB` with client-side HD compression for large iPhone HEIF photos), and inline voice message recording/playback.
+- **Mobile PWA & Web Push:** Installable on iOS 16.4+ ("Add to Home Screen"), Android, and desktop with `manifest.json`, `sw.js`, VAPID Web Push toggle, deep-linking (`?roomId=`), and logout unsubscribe / login rebind protection.
+- **Auth & Theme:** Keycloak OIDC integration (24h sessions), clean editorial login page, Light/Dark mode, and VI/EN localization.
+
+## Tech Stack
+
+- Next.js `14.2.35` (App Router + Server Route Handlers as BFF)
+- React, TypeScript, Tailwind CSS
+- Socket.IO Client, Web Push API / Service Worker
+
+## Local Development
+
 ```bash
-npm install
+cp .env.example .env.local   # Configure local URLs & Keycloak client
+pnpm install
+pnpm dev                     # Runs on http://localhost:3000
 ```
 
-### 2. Configure Environment
+## Build & Verify
+
 ```bash
-cp .env.example .env.local
-# Edit .env.local with your gateway URL
+pnpm build
 ```
 
-### 3. Run Development Server
-```bash
-npm run dev
-```
+## CI/CD
 
-Access: http://localhost:3000
-
-### 4. Build for Production
-```bash
-npm run build
-npm start
-```
-
-## 📦 Project Structure
-
-```
-tms-client/
-├─ app/
-│  ├─ layout.tsx          # Root layout
-│  ├─ page.tsx            # Home page with hello world
-│  ├─ page.module.css     # Component styles
-│  ├─ globals.css         # Global styles
-│  └─ api/
-│     └─ health/
-│        └─ route.ts      # Health check endpoint
-├─ .env.example           # Environment variables template
-├─ package.json
-├─ next.config.js
-├─ tsconfig.json
-└─ README.md
-```
-
-## 🔗 API Integration
-
-The frontend health check connects to the gateway at:
-- **Development:** http://localhost:3001/health
-- **Production:** https://api.clound.io.vn/health
-
-## 🎨 Features
-
-- ✅ Hello World interface
-- ✅ Gateway status indicator
-- ✅ System info display
-- ✅ Responsive design
-- ✅ Real-time health checks
-- ✅ API response preview
-
-## 📝 Environment Variables
-
-| Variable | Purpose | Example |
-|----------|---------|---------|
-| `NEXT_PUBLIC_GATEWAY_URL` | Gateway base URL | `http://localhost:3001` |
-| `NEXT_PUBLIC_KEYCLOAK_URL` | Keycloak server URL | `http://localhost:8081/auth` |
-| `NEXT_PUBLIC_KEYCLOAK_REALM` | Keycloak realm | `tms` |
-| `NEXT_PUBLIC_KEYCLOAK_CLIENT_ID` | Keycloak client ID | `tms-client` |
-| `NEXT_PUBLIC_API_URL` | API base URL | `http://localhost:3001/api` |
-
-## 🧪 Testing
-
-Visit http://localhost:3000 and click "Refresh Status" to test the gateway connection.
-
-Expected behavior:
-- ✅ If gateway is running: Shows "✅ Online" with response data
-- ❌ If gateway is down: Shows "❌ Offline"
-
-## 📚 Documentation
-
-See: [TMS-DOCUMENTATION/guides/onboarding/](../../TMS-DOCUMENTATION/guides/onboarding/)
-
+GitHub Actions builds and pushes the Docker image to Docker Hub on pushes to `develop` and `main` (pull requests checked on `main` only, with `concurrency` enabled to avoid duplicate runs).
